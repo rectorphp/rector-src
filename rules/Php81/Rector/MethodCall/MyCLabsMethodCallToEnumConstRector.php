@@ -130,6 +130,17 @@ CODE_SAMPLE
         return str_contains(str_replace('\\', '/', $fileName), '/vendor/');
     }
 
+    private function isVendorEnumExpr(Expr $expr): bool
+    {
+        foreach ($this->getType($expr)->getObjectClassNames() as $className) {
+            if ($this->reflectionProvider->hasClass($className) && $this->isVendorClass($className)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function refactorGetKeyMethodCall(MethodCall $methodCall): ?PropertyFetch
     {
         if (! $methodCall->var instanceof StaticCall) {
@@ -300,6 +311,10 @@ CODE_SAMPLE
         }
 
         if (! $this->isObjectType($methodCall->var, new ObjectType('MyCLabs\Enum\Enum'))) {
+            return null;
+        }
+
+        if ($this->isVendorEnumExpr($methodCall->var)) {
             return null;
         }
 
