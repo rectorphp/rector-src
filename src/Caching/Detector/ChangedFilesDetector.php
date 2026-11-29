@@ -53,7 +53,10 @@ final class ChangedFilesDetector
             : '|only:' . implode(',', $onlyRules) . '|suffix:' . ($onlySuffix ?? '') . '|filter:' . implode(',', $filters);
     }
 
-    public function cacheFile(string $filePath): void
+    /**
+     * @param string[] $dependentFilePaths
+     */
+    public function cacheFile(string $filePath, array $dependentFilePaths = []): void
     {
         $filePathCacheKey = $this->getFilePathCacheKey($filePath);
 
@@ -64,6 +67,7 @@ final class ChangedFilesDetector
         $hash = $this->hashFile($filePath);
 
         $this->cache->save($filePathCacheKey, CacheKey::FILE_HASH_KEY, $hash);
+        $this->storeDependentFileHashes($filePathCacheKey, $dependentFilePaths);
     }
 
     public function addCacheableFile(string $filePath): void
@@ -74,18 +78,24 @@ final class ChangedFilesDetector
 
     public function hasFileChanged(string $filePath): bool
     {
-        $cachedValue = $this->cache->load($this->getFilePathCacheKey($filePath), CacheKey::FILE_HASH_KEY);
+        $filePathCacheKey = $this->getFilePathCacheKey($filePath);
+        $cachedValue = $this->cache->load($filePathCacheKey, CacheKey::FILE_HASH_KEY);
 
         // a scoped (--only) run reuses the full-run cache: a file left clean by all rules stays
         // clean under a single rule too, and the content is still compared below
         if ($cachedValue === null && $this->scopeSuffix !== '') {
-            $unscopedCacheKey = $this->fileHasher->hash($this->cacheKeyPath($filePath));
-            $cachedValue = $this->cache->load($unscopedCacheKey, CacheKey::FILE_HASH_KEY);
+            $filePathCacheKey = $this->fileHasher->hash($this->cacheKeyPath($filePath));
+            $cachedValue = $this->cache->load($filePathCacheKey, CacheKey::FILE_HASH_KEY);
         }
 
         if ($cachedValue !== null) {
             $currentFileHash = $this->hashFile($filePath);
-            return $currentFileHash !== $cachedValue;
+            if ($currentFileHash !== $cachedValue) {
+                return true;
+            }
+
+            // the file is the same, but its parent, interface or trait might have changed
+            return $this->haveDependentFilesChanged($filePathCacheKey);
         }
 
         // we don't have a value to compare against. Be defensive and assume its changed
@@ -96,6 +106,7 @@ final class ChangedFilesDetector
     {
         $fileInfoCacheKey = $this->getFilePathCacheKey($filePath);
         $this->cache->clean($fileInfoCacheKey);
+        $this->cache->clean(CacheKey::DEPENDENT_FILES_KEY . '_' . $fileInfoCacheKey);
         unset($this->cacheableFiles[$fileInfoCacheKey]);
     }
 
@@ -118,6 +129,50 @@ final class ChangedFilesDetector
         // the first config is core to all → if it was changed, just invalidate it
         $configurationSnapshot = $this->createConfigurationSnapshot($filePath);
         $this->storeConfigurationDataHash($filePath, $configurationSnapshot);
+    }
+
+    /**
+     * @param string[] $dependentFilePaths
+     */
+    private function storeDependentFileHashes(string $filePathCacheKey, array $dependentFilePaths): void
+    {
+        $dependentFilesCacheKey = CacheKey::DEPENDENT_FILES_KEY . '_' . $filePathCacheKey;
+
+        if ($dependentFilePaths === []) {
+            $this->cache->clean($dependentFilesCacheKey);
+            return;
+        }
+
+        $dependentFileHashes = [];
+        foreach ($dependentFilePaths as $dependentFilePath) {
+            $dependentFileHashes[$this->cacheKeyPath($dependentFilePath)] = $this->hashFile($dependentFilePath);
+        }
+
+        $this->cache->save($dependentFilesCacheKey, CacheKey::DEPENDENT_FILES_KEY, $dependentFileHashes);
+    }
+
+    private function haveDependentFilesChanged(string $filePathCacheKey): bool
+    {
+        $dependentFileHashes = $this->cache->load(
+            CacheKey::DEPENDENT_FILES_KEY . '_' . $filePathCacheKey,
+            CacheKey::DEPENDENT_FILES_KEY
+        );
+
+        if (! is_array($dependentFileHashes)) {
+            return false;
+        }
+
+        foreach ($dependentFileHashes as $dependentFilePath => $dependentFileHash) {
+            if (! is_string($dependentFilePath) || ! is_file($dependentFilePath)) {
+                return true;
+            }
+
+            if ($this->hashFile($dependentFilePath) !== $dependentFileHash) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function getFilePathCacheKey(string $filePath): string
