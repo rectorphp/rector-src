@@ -52,6 +52,11 @@ use Rector\Util\Reflection\PrivatesAccessor;
 final class BetterStandardPrinter extends Standard
 {
     /**
+     * Same as php-parser default tab width, used to compute original indent level
+     */
+    private const int TAB_WIDTH = 4;
+
+    /**
      * Remove extra spaces before new Nop_ nodes
      * @see https://regex101.com/r/iSvroO/1
      */
@@ -195,7 +200,7 @@ final class BetterStandardPrinter extends Standard
     {
         $level = max($level, 0);
         $this->indentLevel = $level;
-        $this->nl = "\n" . str_repeat($this->getIndentCharacter(), $level);
+        $this->nl = "\n" . $this->resolveIndentString($level);
     }
 
     /**
@@ -205,7 +210,7 @@ final class BetterStandardPrinter extends Standard
     {
         $indentSize = SimpleParameterProvider::provideIntParameter(Option::INDENT_SIZE);
 
-        $this->indentLevel += $indentSize;
+        $this->indentLevel += $this->resolveIndentWidth();
         $this->nl .= str_repeat($this->getIndentCharacter(), $indentSize);
     }
 
@@ -214,17 +219,10 @@ final class BetterStandardPrinter extends Standard
      */
     protected function outdent(): void
     {
-        if ($this->getIndentCharacter() === ' ') {
-            $indentSize = SimpleParameterProvider::provideIntParameter(Option::INDENT_SIZE);
-            assert($this->indentLevel >= $indentSize);
-            $this->indentLevel -= $indentSize;
-        } else {
-            // - 1 tab
-            assert($this->indentLevel >= 1);
-            --$this->indentLevel;
-        }
+        $indentWidth = $this->resolveIndentWidth();
+        assert($this->indentLevel >= $indentWidth);
 
-        $this->nl = "\n" . str_repeat($this->getIndentCharacter(), $this->indentLevel);
+        $this->setIndentLevel($this->indentLevel - $indentWidth);
     }
 
     /**
@@ -637,11 +635,33 @@ final class BetterStandardPrinter extends Standard
         $indentSize = SimpleParameterProvider::provideIntParameter(Option::INDENT_SIZE);
 
         if ($onlyLevel) {
-            return str_repeat($this->getIndentCharacter(), $this->indentLevel);
+            return $this->resolveIndentString($this->indentLevel);
         }
 
-        return str_repeat($this->getIndentCharacter(), $this->indentLevel) .
+        return $this->resolveIndentString($this->indentLevel) .
             str_repeat($this->getIndentCharacter(), $indentSize);
+    }
+
+    /**
+     * Indent level is in columns, same as in php-parser, where a tab counts as TAB_WIDTH
+     */
+    private function resolveIndentWidth(): int
+    {
+        $indentSize = SimpleParameterProvider::provideIntParameter(Option::INDENT_SIZE);
+        if ($this->getIndentCharacter() === "\t") {
+            return $indentSize * self::TAB_WIDTH;
+        }
+
+        return $indentSize;
+    }
+
+    private function resolveIndentString(int $level): string
+    {
+        if ($this->getIndentCharacter() === "\t") {
+            return str_repeat("\t", intdiv($level, self::TAB_WIDTH)) . str_repeat(' ', $level % self::TAB_WIDTH);
+        }
+
+        return str_repeat($this->getIndentCharacter(), $level);
     }
 
     /**
