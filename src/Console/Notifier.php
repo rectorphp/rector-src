@@ -31,8 +31,8 @@ final class Notifier
     public static function notifyDeprecatedPhpSet(string $set): void
     {
         $message = sprintf(
-            'The per-version PHP set "%s" is deprecated. Use "withPhpSets()" or "withPhpLevel()" instead, '
-                . 'they pick the rules by your PHP version automatically.',
+            'The per-version PHP set "%s" is deprecated. Remove it from "withSets()" and use "withPhpSets()" with no arguments instead. '
+                . 'It picks only the rules safe for the PHP version in your composer.json "require.php".',
             $set
         );
 
