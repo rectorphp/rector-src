@@ -132,13 +132,7 @@ CODE_SAMPLE
 
     private function isVendorEnumExpr(Expr $expr): bool
     {
-        foreach ($this->getType($expr)->getObjectClassNames() as $className) {
-            if ($this->reflectionProvider->hasClass($className) && $this->isVendorClass($className)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->getType($expr)->getObjectClassNames(), fn(string $className): bool => $this->reflectionProvider->hasClass($className) && $this->isVendorClass($className));
     }
 
     private function refactorGetKeyMethodCall(MethodCall $methodCall): ?PropertyFetch
