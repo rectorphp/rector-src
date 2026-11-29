@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Rector\Tests\Bin;
 
 use Iterator;
+use Nette\Utils\FileSystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Rector\Tests\Bin\Fixture\CacheWritingRector;
 use Symfony\Component\Process\Process;
 
 final class RectorTest extends TestCase
@@ -99,5 +101,41 @@ final class RectorTest extends TestCase
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(count($expectedMessages), $result['totals']['errors']);
         $this->assertSame($expectedMessages, array_column($result['errors'], 'message'));
+    }
+
+    public function testClearCacheKeepsWhatARuleStoredWhileTheContainerWasBuilt(): void
+    {
+        $cacheDirectory = sys_get_temp_dir() . '/rector-clear-cache-test-' . bin2hex(random_bytes(6));
+        FileSystem::write($cacheDirectory . '/stale-entry', 'stale');
+
+        $process = new Process(
+            [
+                PHP_BINARY,
+                'bin/rector',
+                'process',
+                '--config',
+                __DIR__ . '/config/clear-cache.php',
+                '--dry-run',
+                '--clear-cache',
+                '--no-progress-bar',
+            ],
+            env: [
+                'RECTOR_CLEAR_CACHE_TEST_DIRECTORY' => $cacheDirectory,
+            ],
+        );
+        $process->setTimeout(60);
+        $process->run();
+
+        try {
+            $this->assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+
+            // the cache from before the run is gone...
+            $this->assertFileDoesNotExist($cacheDirectory . '/stale-entry');
+
+            // ...but not what a rule stored while the container was built
+            $this->assertFileExists($cacheDirectory . '/' . CacheWritingRector::MARKER_FILE_NAME);
+        } finally {
+            FileSystem::delete($cacheDirectory);
+        }
     }
 }
