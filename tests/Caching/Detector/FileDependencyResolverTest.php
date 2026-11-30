@@ -32,6 +32,22 @@ final class FileDependencyResolverTest extends AbstractLazyTestCase
         );
     }
 
+    public function testTraitsOfParentAndNestedTraits(): void
+    {
+        $file = $this->testingParser->parseFilePathToFile(
+            __DIR__ . '/Source/Dependency/ChildOfParentWithTraitFixture.php'
+        );
+
+        $this->assertEqualsCanonicalizing(
+            [
+                realpath(__DIR__ . '/Source/Dependency/ParentWithTraitFixture.php'),
+                realpath(__DIR__ . '/Source/Dependency/SomeTraitFixture.php'),
+                realpath(__DIR__ . '/Source/Dependency/NestedTraitFixture.php'),
+            ],
+            $this->fileDependencyResolver->resolveDependentFilePaths($file)
+        );
+    }
+
     public function testNoAncestors(): void
     {
         $file = $this->testingParser->parseFilePathToFile(__DIR__ . '/Source/Dependency/ParentClassFixture.php');
