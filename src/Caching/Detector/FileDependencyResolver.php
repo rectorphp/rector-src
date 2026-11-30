@@ -46,7 +46,8 @@ final readonly class FileDependencyResolver
                 $ancestorReflections = [
                     ...$classReflection->getParents(),
                     ...$classReflection->getInterfaces(),
-                    ...$classReflection->getTraits(),
+                    // recursive: traits used by traits and by parent classes too
+                    ...$classReflection->getTraits(true),
                 ];
             } catch (Throwable) {
                 continue;
