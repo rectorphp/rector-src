@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rector\FileSystem;
 
 use Nette\Utils\FileSystem;
-use Rector\Caching\Detector\ChangedFilesDetector;
 use Rector\Caching\UnchangedFilesFilter;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
@@ -24,7 +23,6 @@ final readonly class FilesFinder
         private FileAndDirectoryFilter $fileAndDirectoryFilter,
         private Skipper $skipper,
         private FilePathHelper $filePathHelper,
-        private ChangedFilesDetector $changedFilesDetector,
         private FilePathFilter $filePathFilter,
     ) {
     }
@@ -118,10 +116,6 @@ final readonly class FilesFinder
      */
     public function findFilesInPaths(array $paths, Configuration $configuration): array
     {
-        if ($configuration->shouldClearCache()) {
-            $this->changedFilesDetector->clear();
-        }
-
         return $this->findInDirectoriesAndFiles(
             $paths,
             $configuration->getFileExtensions(),
