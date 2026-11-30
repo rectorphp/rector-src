@@ -54,8 +54,14 @@ final readonly class FileDependencyResolver
 
             foreach ($ancestorReflections as $ancestorReflection) {
                 $fileName = $ancestorReflection->getFileName();
-                if ($fileName !== null) {
-                    $dependentFilePaths[$this->normalizePath($fileName)] = true;
+                if ($fileName === null) {
+                    continue;
+                }
+
+                // skip files outside the disk, e.g. stubs inside phpstan.phar - they can't be hashed back
+                $realPath = realpath($fileName);
+                if ($realPath !== false) {
+                    $dependentFilePaths[$realPath] = true;
                 }
             }
         }

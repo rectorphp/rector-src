@@ -65,9 +65,21 @@ final class ChangedFilesDetector
         }
 
         $hash = $this->hashFile($filePath);
+        if ($dependentFilePaths === []) {
+            $this->cache->save($filePathCacheKey, CacheKey::FILE_HASH_KEY, $hash);
+            return;
+        }
 
-        $this->cache->save($filePathCacheKey, CacheKey::FILE_HASH_KEY, $hash);
-        $this->storeDependentFileHashes($filePathCacheKey, $dependentFilePaths);
+        $dependencyHashes = [];
+        foreach ($dependentFilePaths as $dependentFilePath) {
+            $dependencyHashes[$this->cacheKeyPath($dependentFilePath)] = $this->hashFile($dependentFilePath);
+        }
+
+        // one entry with both, so a warm run needs a single cache load per file
+        $this->cache->save($filePathCacheKey, CacheKey::FILE_HASH_KEY, [
+            'hash' => $hash,
+            'dependencies' => $dependencyHashes,
+        ]);
     }
 
     public function addCacheableFile(string $filePath): void
@@ -89,13 +101,13 @@ final class ChangedFilesDetector
         }
 
         if ($cachedValue !== null) {
-            $currentFileHash = $this->hashFile($filePath);
-            if ($currentFileHash !== $cachedValue) {
+            $cachedHash = is_array($cachedValue) ? ($cachedValue['hash'] ?? null) : $cachedValue;
+            if ($this->hashFile($filePath) !== $cachedHash) {
                 return true;
             }
 
             // the file is the same, but its parent, interface or trait might have changed
-            return $this->haveDependentFilesChanged($filePathCacheKey);
+            return is_array($cachedValue) && $this->haveDependentFilesChanged($cachedValue['dependencies'] ?? []);
         }
 
         // we don't have a value to compare against. Be defensive and assume its changed
@@ -106,7 +118,6 @@ final class ChangedFilesDetector
     {
         $fileInfoCacheKey = $this->getFilePathCacheKey($filePath);
         $this->cache->clean($fileInfoCacheKey);
-        $this->cache->clean(CacheKey::DEPENDENT_FILES_KEY . '_' . $fileInfoCacheKey);
         unset($this->cacheableFiles[$fileInfoCacheKey]);
     }
 
@@ -131,38 +142,13 @@ final class ChangedFilesDetector
         $this->storeConfigurationDataHash($filePath, $configurationSnapshot);
     }
 
-    /**
-     * @param string[] $dependentFilePaths
-     */
-    private function storeDependentFileHashes(string $filePathCacheKey, array $dependentFilePaths): void
+    private function haveDependentFilesChanged(mixed $dependencyHashes): bool
     {
-        $dependentFilesCacheKey = CacheKey::DEPENDENT_FILES_KEY . '_' . $filePathCacheKey;
-
-        if ($dependentFilePaths === []) {
-            $this->cache->clean($dependentFilesCacheKey);
-            return;
+        if (! is_array($dependencyHashes)) {
+            return true;
         }
 
-        $dependentFileHashes = [];
-        foreach ($dependentFilePaths as $dependentFilePath) {
-            $dependentFileHashes[$this->cacheKeyPath($dependentFilePath)] = $this->hashFile($dependentFilePath);
-        }
-
-        $this->cache->save($dependentFilesCacheKey, CacheKey::DEPENDENT_FILES_KEY, $dependentFileHashes);
-    }
-
-    private function haveDependentFilesChanged(string $filePathCacheKey): bool
-    {
-        $dependentFileHashes = $this->cache->load(
-            CacheKey::DEPENDENT_FILES_KEY . '_' . $filePathCacheKey,
-            CacheKey::DEPENDENT_FILES_KEY
-        );
-
-        if (! is_array($dependentFileHashes)) {
-            return false;
-        }
-
-        foreach ($dependentFileHashes as $dependentFilePath => $dependentFileHash) {
+        foreach ($dependencyHashes as $dependentFilePath => $dependentFileHash) {
             if (! is_string($dependentFilePath) || ! is_file($dependentFilePath)) {
                 return true;
             }

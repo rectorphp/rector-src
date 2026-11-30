@@ -38,4 +38,12 @@ final class FileDependencyResolverTest extends AbstractLazyTestCase
 
         $this->assertSame([], $this->fileDependencyResolver->resolveDependentFilePaths($file));
     }
+
+    public function testSkipStubOutsideDisk(): void
+    {
+        // \Stringable comes from a stub inside phpstan.phar
+        $file = $this->testingParser->parseFilePathToFile(__DIR__ . '/Source/Dependency/StringableFixture.php');
+
+        $this->assertSame([], $this->fileDependencyResolver->resolveDependentFilePaths($file));
+    }
 }
