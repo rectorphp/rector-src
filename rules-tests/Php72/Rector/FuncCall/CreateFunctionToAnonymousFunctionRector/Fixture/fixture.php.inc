@@ -24,8 +24,6 @@ class Fixture
         $all_ids = array_map( create_function( '$o', 'return $o->ID;' ), $posts);
 
         $missing = create_function( '$m', 'return $m->type === \'post\';');
-
-        create_function('$caps', "return '$caps';");
     }
 }
 
@@ -65,10 +63,6 @@ class Fixture
 
         $missing = function ($m) {
             return $m->type === 'post';
-        };
-
-        function ($caps) {
-            return $caps;
         };
     }
 }

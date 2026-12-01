@@ -32,7 +32,7 @@ class WordPress
         };
 
         $php_with = 'abc';
-        $function = function ($x) use ($php_with) {
+        $function = function ($x) {
             return $php_with . $x;
         };
 

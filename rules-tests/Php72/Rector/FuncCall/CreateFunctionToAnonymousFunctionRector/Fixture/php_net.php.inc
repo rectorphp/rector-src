@@ -21,8 +21,6 @@ class PhpNet
 
         create_function('$a,$b', '; return "CRCs: " . crc32($a) . ", ".crc32($b);');
 
-        create_function('$a,$b', '; return "similar(a,b) = " . similar_text($a, $b, &$p) . "($p%)";');
-
         create_function('&$v,$k', '$v = $v . "mango";');
     }
 }
@@ -73,10 +71,6 @@ class PhpNet
 
         function ($a, $b) {
             return "CRCs: " . crc32($a) . ", " . crc32($b);
-        };
-
-        function ($a, $b) use ($p) {
-            return "similar(a,b) = " . similar_text($a, $b, &$p) . "({$p}%)";
         };
 
         function (&$v, $k) {
