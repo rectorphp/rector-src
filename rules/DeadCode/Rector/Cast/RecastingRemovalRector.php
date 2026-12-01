@@ -29,6 +29,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\PropertyFetchAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -113,7 +114,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            return $node->expr;
+            return $this->removeCast($node);
         }
 
         $sameNodeType = self::CAST_CLASS_TO_NODE_TYPE[$nodeClass];
@@ -129,7 +130,18 @@ CODE_SAMPLE
             return null;
         }
 
-        return $node->expr;
+        return $this->removeCast($node);
+    }
+
+    /**
+     * Reprint the expression, so the printer adds parentheses only where the operator precedence needs them
+     */
+    private function removeCast(Cast $cast): Expr
+    {
+        $expr = $cast->expr;
+        $expr->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+
+        return $expr;
     }
 
     private function shouldSkipCall(Expr $expr): bool
