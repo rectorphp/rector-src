@@ -43,7 +43,6 @@ use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\FileNode;
-use Rector\Util\NewLineSplitter;
 use Rector\Util\Reflection\PrivatesAccessor;
 
 /**
@@ -622,12 +621,12 @@ final class BetterStandardPrinter extends Standard
         }
     }
 
+    /**
+     * Remove only the indentation added by the printer, leading whitespace inside the string is part of its value
+     */
     private function cleanStartIndentationOnHeredocNowDoc(string $content): string
     {
-        $lines = NewLineSplitter::split($content);
-        $trimmedLines = array_map(ltrim(...), $lines);
-
-        return implode("\n", $trimmedLines);
+        return str_replace($this->nl, $this->newline, $content);
     }
 
     private function resolveIndentSpaces(bool $onlyLevel = false): string
