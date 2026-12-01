@@ -134,23 +134,12 @@ CODE_SAMPLE
     }
 
     /**
-     * Keeps the parentheses around the expression, e.g. in "(int) (1 << $bits) - 1",
-     * otherwise the operator precedence changes
+     * Reprint the expression, so the printer adds parentheses only where the operator precedence needs them
      */
     private function removeCast(Cast $cast): Expr
     {
         $expr = $cast->expr;
-        $oldTokens = $this->getFile()
-            ->getOldTokens();
-
-        $tokenPos = $cast->getStartTokenPos();
-        $exprStartTokenPos = $expr->getStartTokenPos();
-        while (++$tokenPos < $exprStartTokenPos) {
-            if (isset($oldTokens[$tokenPos]) && (string) $oldTokens[$tokenPos] === '(') {
-                $expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-                break;
-            }
-        }
+        $expr->setAttribute(AttributeKey::ORIGINAL_NODE, null);
 
         return $expr;
     }
