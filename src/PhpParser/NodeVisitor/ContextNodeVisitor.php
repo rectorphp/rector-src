@@ -9,6 +9,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Attribute;
 use PhpParser\Node\ComplexType;
+use PhpParser\Node\Const_;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -30,7 +31,9 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
+use PhpParser\Node\PropertyItem;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Class_;
@@ -64,6 +67,16 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
     private int $attributeDepth = 0;
 
     /**
+     * Depth of constant expressions: property and param defaults, constants and static vars
+     */
+    private int $constExprDepth = 0;
+
+    /**
+     * @var int[]
+     */
+    private array $outerConstExprDepths = [];
+
+    /**
      * @var array<array{int, int}>
      */
     private array $outerLoopAndTryDepths = [];
@@ -83,6 +96,8 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
         $this->loopDepth = 0;
         $this->tryDepth = 0;
         $this->attributeDepth = 0;
+        $this->constExprDepth = 0;
+        $this->outerConstExprDepths = [];
         $this->outerLoopAndTryDepths = [];
         $this->returnsArrayStack = [];
 
@@ -100,7 +115,15 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
         }
 
         if ($node instanceof FunctionLike) {
+            // function body is not part of the outer constant expression
+            $this->outerConstExprDepths[] = $this->constExprDepth;
+            $this->constExprDepth = 0;
+
             $this->processReturnTypeArray($node);
+        }
+
+        if ($node instanceof PropertyItem || $node instanceof Const_ || $node instanceof Param || $node instanceof StaticVar) {
+            ++$this->constExprDepth;
         }
 
         if ($node instanceof Return_ && $node->expr instanceof Array_ && end($this->returnsArrayStack)) {
@@ -207,8 +230,13 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
             return null;
         }
 
+        if ($node instanceof PropertyItem || $node instanceof Const_ || $node instanceof Param || $node instanceof StaticVar) {
+            --$this->constExprDepth;
+        }
+
         if ($node instanceof FunctionLike) {
             array_pop($this->returnsArrayStack);
+            $this->constExprDepth = array_pop($this->outerConstExprDepths) ?? 0;
         }
 
         if ($node instanceof Class_ || $node instanceof FunctionLike) {
@@ -236,6 +264,10 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
 
         if ($this->loopDepth > 0 && ($node instanceof If_ || $node instanceof Break_)) {
             $node->setAttribute(AttributeKey::IS_IN_LOOP_OR_SWITCH, true);
+        }
+
+        if ($this->constExprDepth > 0 && $node instanceof Closure) {
+            $node->setAttribute(AttributeKey::IS_CLOSURE_IN_CONST_EXPR, true);
         }
 
         if ($this->attributeDepth > 0) {
