@@ -29,6 +29,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\PropertyFetchAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -113,7 +114,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            return $node->expr;
+            return $this->removeCast($node);
         }
 
         $sameNodeType = self::CAST_CLASS_TO_NODE_TYPE[$nodeClass];
@@ -129,7 +130,29 @@ CODE_SAMPLE
             return null;
         }
 
-        return $node->expr;
+        return $this->removeCast($node);
+    }
+
+    /**
+     * Keeps the parentheses around the expression, e.g. in "(int) (1 << $bits) - 1",
+     * otherwise the operator precedence changes
+     */
+    private function removeCast(Cast $cast): Expr
+    {
+        $expr = $cast->expr;
+        $oldTokens = $this->getFile()
+            ->getOldTokens();
+
+        $tokenPos = $cast->getStartTokenPos();
+        $exprStartTokenPos = $expr->getStartTokenPos();
+        while (++$tokenPos < $exprStartTokenPos) {
+            if (isset($oldTokens[$tokenPos]) && (string) $oldTokens[$tokenPos] === '(') {
+                $expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
+                break;
+            }
+        }
+
+        return $expr;
     }
 
     private function shouldSkipCall(Expr $expr): bool
