@@ -30,11 +30,15 @@ final readonly class DumpConfigCommand implements CommandInterface
     }
 
     /**
+     * @param string $config Path to config file, read by the container before the command runs
+     *
+     * @option $config -c
+     *
      * @api invoked via reflection by the Entropy console application
      *
      * @return ExitCode::*
      */
-    public function run(): int
+    public function run(string $config = ''): int
     {
         echo Json::encode($this->configDumper->dump(), pretty: true) . PHP_EOL;
 
