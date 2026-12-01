@@ -67,14 +67,14 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
     private int $attributeDepth = 0;
 
     /**
-     * Depth of constant expressions: property and param defaults, constants and static vars
+     * Node owning the current constant expression: property or param default, constant or static var
      */
-    private int $constExprDepth = 0;
+    private ?Node $constExprOwner = null;
 
     /**
-     * @var int[]
+     * @var array<Node|null>
      */
-    private array $outerConstExprDepths = [];
+    private array $outerConstExprOwners = [];
 
     /**
      * @var array<array{int, int}>
@@ -96,8 +96,8 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
         $this->loopDepth = 0;
         $this->tryDepth = 0;
         $this->attributeDepth = 0;
-        $this->constExprDepth = 0;
-        $this->outerConstExprDepths = [];
+        $this->constExprOwner = null;
+        $this->outerConstExprOwners = [];
         $this->outerLoopAndTryDepths = [];
         $this->returnsArrayStack = [];
 
@@ -116,14 +116,14 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
 
         if ($node instanceof FunctionLike) {
             // function body is not part of the outer constant expression
-            $this->outerConstExprDepths[] = $this->constExprDepth;
-            $this->constExprDepth = 0;
+            $this->outerConstExprOwners[] = $this->constExprOwner;
+            $this->constExprOwner = null;
 
             $this->processReturnTypeArray($node);
         }
 
-        if ($node instanceof PropertyItem || $node instanceof Const_ || $node instanceof Param || $node instanceof StaticVar) {
-            ++$this->constExprDepth;
+        if ($node instanceof Const_ || (($node instanceof Param || $node instanceof PropertyItem || $node instanceof StaticVar) && $node->default instanceof Expr)) {
+            $this->constExprOwner = $node;
         }
 
         if ($node instanceof Return_ && $node->expr instanceof Array_ && end($this->returnsArrayStack)) {
@@ -230,13 +230,13 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
             return null;
         }
 
-        if ($node instanceof PropertyItem || $node instanceof Const_ || $node instanceof Param || $node instanceof StaticVar) {
-            --$this->constExprDepth;
+        if ($this->constExprOwner === $node) {
+            $this->constExprOwner = null;
         }
 
         if ($node instanceof FunctionLike) {
             array_pop($this->returnsArrayStack);
-            $this->constExprDepth = array_pop($this->outerConstExprDepths) ?? 0;
+            $this->constExprOwner = array_pop($this->outerConstExprOwners);
         }
 
         if ($node instanceof Class_ || $node instanceof FunctionLike) {
@@ -266,7 +266,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements Decorating
             $node->setAttribute(AttributeKey::IS_IN_LOOP_OR_SWITCH, true);
         }
 
-        if ($this->constExprDepth > 0 && $node instanceof Closure) {
+        if ($this->constExprOwner instanceof Node && $node instanceof Closure) {
             $node->setAttribute(AttributeKey::IS_CLOSURE_IN_CONST_EXPR, true);
         }
 
