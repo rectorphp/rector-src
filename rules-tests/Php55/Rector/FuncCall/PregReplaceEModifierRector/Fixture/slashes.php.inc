@@ -21,7 +21,7 @@ class Slashes
     public static function camelize($word)
     {
         return preg_replace_callback('#a#', function ($matches) {
-            return strtoupper($matches[0]);
+            return strtoupper($matches[0] . '___');
         }, $word);
     }
 }

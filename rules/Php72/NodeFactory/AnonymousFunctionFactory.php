@@ -10,6 +10,7 @@ use PhpParser\Node\ClosureUse;
 use PhpParser\Node\ComplexType;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -29,6 +30,7 @@ use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Parser\InlineCodeParser;
 use Rector\PhpParser\Parser\SimplePhpParser;
+use Rector\Util\StringUtils;
 
 final readonly class AnonymousFunctionFactory
 {
@@ -36,6 +38,8 @@ final readonly class AnonymousFunctionFactory
      * @see https://regex101.com/r/jkLLlM/2
      */
     private const string DIM_FETCH_REGEX = '#(\\$|\\\\|\\x0)(?<number>\d+)#';
+
+    private const string QUOTED_BACKREFERENCE_REGEX = '#"\\\\\d+"#';
 
     public function __construct(
         private NodeNameResolver $nodeNameResolver,
@@ -94,20 +98,19 @@ final readonly class AnonymousFunctionFactory
 
         $stmt = $firstNode->expr;
 
-        $this->simpleCallableNodeTraverser->traverseNodesWithCallable($stmt, static function (Node $node): Node {
-            if (! $node instanceof String_) {
-                return $node;
-            }
+        // stringify() wraps a bare backreference in quotes, which end up in the value of an enclosing string
+        $areQuotesAdded = ! $expr instanceof String_ || ! StringUtils::isMatch(
+            $expr->value,
+            self::QUOTED_BACKREFERENCE_REGEX
+        );
 
-            $match = Strings::match($node->value, self::DIM_FETCH_REGEX);
-            if ($match === null) {
-                return $node;
-            }
-
-            $matchesVariable = new Variable('matches');
-
-            return new ArrayDimFetch($matchesVariable, new Int_((int) $match['number']));
-        });
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable(
+            $stmt,
+            fn (Node $node): Node => $node instanceof String_ ? $this->replaceBackreferences(
+                $node,
+                $areQuotesAdded
+            ) : $node
+        );
 
         $anonymousFunction->stmts[] = new Return_($stmt);
         $anonymousFunction->params[] = new Param(new Variable('matches'));
@@ -122,6 +125,34 @@ final readonly class AnonymousFunctionFactory
         );
 
         return $anonymousFunction;
+    }
+
+    /**
+     * Replace backreferences with $matches[N], keeping the rest of the string around them
+     */
+    private function replaceBackreferences(String_ $string, bool $areQuotesAdded): Expr
+    {
+        if (Strings::match($string->value, self::DIM_FETCH_REGEX) === null) {
+            return $string;
+        }
+
+        $quote = $areQuotesAdded ? '"?' : '';
+        $parts = Strings::split($string->value, '#' . $quote . '(?:\$|\\\\|\x0)(\d+)' . $quote . '#');
+
+        $concat = null;
+        foreach ($parts as $key => $part) {
+            if ($key % 2 === 1) {
+                $expr = new ArrayDimFetch(new Variable('matches'), new Int_((int) $part));
+            } elseif ($part !== '') {
+                $expr = new String_($part);
+            } else {
+                continue;
+            }
+
+            $concat = $concat instanceof Expr ? new Concat($concat, $expr) : $expr;
+        }
+
+        return $concat ?? $string;
     }
 
     /**
