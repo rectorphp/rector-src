@@ -207,9 +207,8 @@ $application->setVersion(sprintf('Rector %s', VersionResolver::PACKAGE_VERSION))
 exit($application->run(rector_normalize_argv($_SERVER['argv'] ?? [])));
 
 /**
- * Strip global decoration flags the former symfony/console handled implicitly, so the Entropy input
- * parser does not treat them as unknown options. Inject the default "process" command when the first
- * argument is an option or a path, so a path is never fuzzy-matched to a command name.
+ * Strip global decoration flags the former symfony/console handled implicitly,
+ * so the Entropy input parser does not treat them as unknown options.
  *
  * @param array<int, string> $argv
  * @return array<int, string>
@@ -222,30 +221,8 @@ function rector_normalize_argv(array $argv): array
         putenv('NO_COLOR=1');
     }
 
-    $normalized = array_values(array_filter(
+    return array_values(array_filter(
         $argv,
         static fn (string $arg): bool => ! in_array($arg, $decorationFlags, true)
     ));
-
-    if (
-        isset($normalized[1])
-        && ! in_array($normalized[1], ['-h', '--help'], true)
-        && (str_starts_with($normalized[1], '-') || ! rector_is_known_command($normalized[1]))
-    ) {
-        array_splice($normalized, 1, 0, 'process');
-    }
-
-    return $normalized;
-}
-
-/**
- * The commands a leading token may name; anything else is a path for the default "process" command.
- */
-function rector_is_known_command(string $token): bool
-{
-    return in_array(
-        $token,
-        ['process', 'p', 'worker', 'list-rules', 'validate-config', 'composer-based', 'dump-config', 'help', 'list'],
-        true
-    );
 }
