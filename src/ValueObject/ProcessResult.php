@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Rector\ValueObject;
 
-use Rector\Contract\Rector\RectorInterface;
 use Rector\ValueObject\Error\SystemError;
 use Rector\ValueObject\Reporting\FileDiff;
 use Webmozart\Assert\Assert;
@@ -106,24 +105,5 @@ final class ProcessResult
     public function getSkippedFilePathsByRule(): array
     {
         return $this->skippedFilePathsByRule;
-    }
-
-    /**
-     * @return array<class-string<RectorInterface>, int>
-     */
-    public function getRuleApplicationCounts(): array
-    {
-        $ruleCounts = [];
-
-        foreach ($this->fileDiffs as $fileDiff) {
-            foreach ($fileDiff->getRectorClasses() as $rectorClass) {
-                $ruleCounts[$rectorClass] ??= 0;
-
-                ++$ruleCounts[$rectorClass];
-            }
-        }
-
-        arsort($ruleCounts);
-        return $ruleCounts;
     }
 }

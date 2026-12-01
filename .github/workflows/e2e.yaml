@@ -37,7 +37,6 @@ jobs:
                     - 'e2e/parallel-unfinished-jobs'
                     - 'e2e/parallel-system-errors-limit'
                     - 'e2e/phpstan-container-bootstrap'
-                    - 'e2e/rules-summary-option'
 
         name: End to end test - ${{ matrix.directory }}
 

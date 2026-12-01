@@ -113,8 +113,6 @@ final readonly class ConfigurationFactory
 
         $levelOverflows = SimpleParameterProvider::provideArrayParameter(Option::LEVEL_OVERFLOWS);
 
-        $showRulesSummary = (bool) $input->getOption(Option::RULES_SUMMARY);
-
         $isComposerBased = (bool) $input->getOption(Option::COMPOSER_BASED);
 
         // "--composer-based" narrows the run the same way "--only" does
@@ -146,7 +144,6 @@ final readonly class ConfigurationFactory
             $onlyRules,
             $onlySuffix,
             $levelOverflows,
-            $showRulesSummary,
             $isComposerBased,
             $isPhpOnly,
             $filters,
