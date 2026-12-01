@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Rector\ChangesReporting\Output;
 
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Strings;
 use Rector\ChangesReporting\Contract\Output\OutputFormatterInterface;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
-use Rector\Console\Style\RectorStyle;
 use Rector\ValueObject\Configuration;
 use Rector\ValueObject\Error\SystemError;
 use Rector\ValueObject\ProcessResult;
 use Rector\ValueObject\Reporting\FileDiff;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 
 final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
 {
@@ -25,7 +24,7 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
     private const string ON_LINE_REGEX = '# on line #';
 
     public function __construct(
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
     ) {
     }
 
@@ -43,11 +42,11 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
 
         // to keep space between progress bar and success message
         if ($configuration->shouldShowProgressBar() && $processResult->getFileDiffs() === []) {
-            $this->rectorStyle->newLine();
+            $this->outputPrinter->newline();
         }
 
         $message = $this->createSuccessMessage($processResult, $configuration);
-        $this->rectorStyle->success($message);
+        $this->outputPrinter->success($message);
     }
 
     public function getName(): string
@@ -68,7 +67,7 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
         ksort($fileDiffs);
         $message = sprintf('%d file%s with changes', count($fileDiffs), count($fileDiffs) === 1 ? '' : 's');
 
-        $this->rectorStyle->title($message);
+        $this->outputPrinter->title($message);
 
         $i = 0;
         foreach ($fileDiffs as $fileDiff) {
@@ -91,14 +90,14 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
 
             $message = sprintf('<options=bold>%d) %s</>', ++$i, $filePathWithUrl);
 
-            $this->rectorStyle->writeln($message);
-            $this->rectorStyle->newLine();
-            $this->rectorStyle->writeln($fileDiff->getDiffConsoleFormatted());
+            $this->outputPrinter->writeln($message);
+            $this->outputPrinter->newline();
+            $this->outputPrinter->writeln($fileDiff->getDiffConsoleFormatted());
 
             if ($fileDiff->getRectorChanges() !== []) {
-                $this->rectorStyle->writeln('<options=underscore>Applied rules:</>');
-                $this->rectorStyle->listing($fileDiff->getRectorShortClasses());
-                $this->rectorStyle->newLine();
+                $this->outputPrinter->writeln('<options=underscore>Applied rules:</>');
+                $this->outputPrinter->listing($fileDiff->getRectorShortClasses());
+                $this->outputPrinter->newline();
             }
         }
     }
@@ -127,7 +126,7 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
                 $message .= ' On line: ' . $error->getLine();
             }
 
-            $this->rectorStyle->error($message);
+            $this->outputPrinter->error($message);
         }
     }
 
@@ -167,7 +166,8 @@ final readonly class ConsoleOutputFormatter implements OutputFormatterInterface
                 [(string) $absoluteFilePath, (string) $relativeFilePath, (string) $lineNumber],
                 $editorUrl,
             );
-            $filePath = '<href=' . OutputFormatter::escape($editorUrl) . '>' . $filePath . '</>';
+            // OSC-8 hyperlink keeps the path clickable without symfony/console's <href> tag
+            $filePath = sprintf("\e]8;;%s\e\\%s\e]8;;\e\\", $editorUrl, $filePath);
         }
 
         return $filePath;

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\ArgvInput;
-use Symfony\Component\Console\Output\ConsoleOutput;
-use Symfony\Component\Console\Style\SymfonyStyle;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
+use Rector\Console\ExitCode;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use Webmozart\Assert\Assert;
@@ -22,17 +21,16 @@ final readonly class NoPhpFileInFixturesDetector
         'rules-tests/Renaming/Rector/Name/RenameClassRector/FixtureAutoImportNames/SomeShort.php',
     ];
 
-    private SymfonyStyle $symfonyStyle;
+    private OutputPrinter $outputPrinter;
 
     public function __construct()
     {
-        $this->symfonyStyle = new SymfonyStyle(new ArgvInput(), new ConsoleOutput());
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
     }
 
     /**
      * @param string[] $ruleTestDirectories
      * @param string[] $testDirectories
-     * @return Command::SUCCESS|Command::FAILURE
      */
     public function run(array $ruleTestDirectories, array $testDirectories): int
     {
@@ -57,16 +55,16 @@ final readonly class NoPhpFileInFixturesDetector
         }
 
         if ($relativeInvalidFilePaths === []) {
-            $this->symfonyStyle->success(sprintf('All %d fixtures are valid', count($allFixtureFiles)));
-            return Command::SUCCESS;
+            $this->outputPrinter->success(sprintf('All %d fixtures are valid', count($allFixtureFiles)));
+            return ExitCode::SUCCESS;
         }
 
-        $this->symfonyStyle->error(
+        $this->outputPrinter->error(
             'The following files were found in /Fixtures directory, but only "*.php.inc" files are picked up and allowed. Rename their suffix or remove them'
         );
-        $this->symfonyStyle->listing($relativeInvalidFilePaths);
+        $this->outputPrinter->listing($relativeInvalidFilePaths);
 
-        return Command::FAILURE;
+        return ExitCode::FAILURE;
     }
 
     /**

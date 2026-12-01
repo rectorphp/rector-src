@@ -6,24 +6,22 @@ use Nette\Utils\Strings;
 use Rector\Scripts\Finder\FixtureFinder;
 
 require __DIR__ . '/../vendor/autoload.php';
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\ArgvInput;
-use Symfony\Component\Console\Output\ConsoleOutput;
-use Symfony\Component\Console\Style\SymfonyStyle;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
+use Rector\Console\ExitCode;
 use Symfony\Component\Finder\SplFileInfo;
 
 final readonly class SameBeforeAfterFixtureDetector
 {
-    private SymfonyStyle $symfonyStyle;
+    private OutputPrinter $outputPrinter;
 
     public function __construct()
     {
-        $this->symfonyStyle = new SymfonyStyle(new ArgvInput(), new ConsoleOutput());
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
     }
 
     /**
      * @param string[] $testDirectories
-     * @return Command::SUCCESS|Command::FAILURE
      */
     public function run(array $testDirectories): int
     {
@@ -39,16 +37,16 @@ final readonly class SameBeforeAfterFixtureDetector
         }
 
         if ($invalidFixturePaths === []) {
-            $this->symfonyStyle->success(sprintf('All %d fixtures are valid', count($fixtureFiles)));
-            return Command::SUCCESS;
+            $this->outputPrinter->success(sprintf('All %d fixtures are valid', count($fixtureFiles)));
+            return ExitCode::SUCCESS;
         }
 
-        $this->symfonyStyle->error(
+        $this->outputPrinter->error(
             'The following fixtures have the same before and after content. Remove the part after "-----" to fix them'
         );
-        $this->symfonyStyle->listing($invalidFixturePaths);
+        $this->outputPrinter->listing($invalidFixturePaths);
 
-        return Command::FAILURE;
+        return ExitCode::FAILURE;
     }
 
     private function hasFileSameBeforeAndAfterPart(SplFileInfo $fixtureFile): bool

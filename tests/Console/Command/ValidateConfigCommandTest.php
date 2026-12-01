@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Console\Command;
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Configuration\VendorMissAnalyseGuard;
 use Rector\Console\Command\ValidateConfigCommand;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyle;
 use Rector\Php85\Rector\FuncCall\OrdSingleByteRector;
 use Rector\Reporting\DeprecatedRulesReporter;
 use Rector\Reporting\MissConfigurationReporter;
@@ -19,14 +20,10 @@ use Rector\Reporting\UnusedSkipResolver;
 use Rector\Skipper\Skipper\Skipper;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 use Rector\Tests\Console\Command\Source\DeprecatedFixtureRule;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
-use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Tester\CommandTester;
 
 final class ValidateConfigCommandTest extends AbstractLazyTestCase
 {
-    private CommandTester $commandTester;
+    private ValidateConfigCommand $validateConfigCommand;
 
     protected function setUp(): void
     {
@@ -47,23 +44,19 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
             SimpleParameterProvider::setParameter($optionName, []);
         }
 
-        $rectorStyle = new RectorStyle(new ArrayInput([]), new BufferedOutput());
-        // RectorStyle is quiet under PHPUnit, output is asserted here
-        $rectorStyle->setVerbosity(OutputInterface::VERBOSITY_NORMAL);
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
 
-        $validateConfigCommand = new ValidateConfigCommand(
-            $rectorStyle,
-            new DeprecatedRulesReporter($rectorStyle),
+        $this->validateConfigCommand = new ValidateConfigCommand(
+            $outputPrinter,
+            new DeprecatedRulesReporter($outputPrinter),
             new MissConfigurationReporter(
-                $rectorStyle,
+                $outputPrinter,
                 new VendorMissAnalyseGuard(),
                 $this->make(UnusedSkipResolver::class),
                 $this->make(NeededSkipVerifier::class),
             ),
             $this->make(Skipper::class),
         );
-
-        $this->commandTester = new CommandTester($validateConfigCommand);
     }
 
     protected function tearDown(): void
@@ -75,7 +68,7 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
     {
         SimpleParameterProvider::setParameter(Option::REGISTERED_RECTOR_RULES, [DeprecatedFixtureRule::class]);
 
-        $this->assertSame(ExitCode::FAILURE, $this->commandTester->execute([]));
+        $this->assertSame(ExitCode::FAILURE, $this->validateConfigCommand->run());
     }
 
     public function testFailsOnDeprecatedPreparedSetsArg(): void
@@ -83,14 +76,14 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
         SimpleParameterProvider::setParameter(Option::REGISTERED_RECTOR_RULES, [OrdSingleByteRector::class]);
         SimpleParameterProvider::setParameter(Option::DEPRECATED_PREPARED_SETS_ARGS, ['earlyReturn']);
 
-        $this->assertSame(ExitCode::FAILURE, $this->commandTester->execute([]));
+        $this->assertSame(ExitCode::FAILURE, $this->validateConfigCommand->run());
     }
 
     public function testSucceedsOnCleanConfig(): void
     {
         SimpleParameterProvider::setParameter(Option::REGISTERED_RECTOR_RULES, [OrdSingleByteRector::class]);
 
-        $this->assertSame(ExitCode::SUCCESS, $this->commandTester->execute([]));
+        $this->assertSame(ExitCode::SUCCESS, $this->validateConfigCommand->run());
     }
 
     public function testJsonOutputOnCleanConfig(): void
@@ -98,9 +91,7 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
         SimpleParameterProvider::setParameter(Option::REGISTERED_RECTOR_RULES, [OrdSingleByteRector::class]);
 
         ob_start();
-        $exitCode = $this->commandTester->execute([
-            '--output-format' => 'json',
-        ]);
+        $exitCode = $this->validateConfigCommand->run(outputFormat: 'json');
         $json = (string) ob_get_clean();
 
         $this->assertSame(ExitCode::SUCCESS, $exitCode);
@@ -115,9 +106,7 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
         SimpleParameterProvider::setParameter(Option::REGISTERED_RECTOR_RULES, [DeprecatedFixtureRule::class]);
 
         ob_start();
-        $exitCode = $this->commandTester->execute([
-            '--output-format' => 'json',
-        ]);
+        $exitCode = $this->validateConfigCommand->run(outputFormat: 'json');
         $json = (string) ob_get_clean();
 
         $this->assertSame(ExitCode::FAILURE, $exitCode);

@@ -152,5 +152,4 @@
          "Reached system errors count limit of 50, exiting...".
 
  [ERROR] Could not process some files, due to:
-         "Some parallel jobs have not finished, results for 1 of 55 files are
-         missing".
+         "Some parallel jobs have not finished, results for 1 of 55 files are missing".

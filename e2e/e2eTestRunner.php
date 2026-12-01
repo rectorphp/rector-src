@@ -6,10 +6,10 @@
 
 use Rector\Console\Formatter\ColorConsoleDiffFormatter;
 use Rector\Console\Formatter\ConsoleDiffer;
-use Rector\Console\Style\SymfonyStyleFactory;
+use Rector\Console\ExitCode;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Differ\DefaultDiffer;
-use Rector\Util\Reflection\PrivatesAccessor;
-use Symfony\Component\Console\Command\Command;
 
 $projectRoot = __DIR__ .'/..';
 $rectorBin = $projectRoot . '/bin/rector';
@@ -59,20 +59,19 @@ if (!file_exists($expectedDiff)) {
     exit($exitCode);
 }
 
-$symfonyStyleFactory = new SymfonyStyleFactory(new PrivatesAccessor());
-$symfonyStyle =  $symfonyStyleFactory->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 $matchedExpectedOutput = false;
 $expectedOutput = trim((string) file_get_contents($expectedDiff));
 if ($output === $expectedOutput) {
-    $symfonyStyle->success('End-to-end test successfully completed');
-    exit(Command::SUCCESS);
+    $outputPrinter->success('End-to-end test successfully completed');
+    exit(ExitCode::SUCCESS);
 }
 
 // print color diff, to make easy find the differences
 $defaultDiffer = new DefaultDiffer();
 $colorConsoleDiffFormatter = new ColorConsoleDiffFormatter();
 $diff = $colorConsoleDiffFormatter->format($defaultDiffer->diff($output, $expectedOutput));
-$symfonyStyle->writeln($diff);
+$outputPrinter->writeln($diff);
 
-exit(Command::FAILURE);
+exit(ExitCode::FAILURE);

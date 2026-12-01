@@ -3,20 +3,21 @@
 declare(strict_types=1);
 
 use Composer\XdebugHandler\XdebugHandler;
+use Entropy\Console\ConsoleApplication;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use PHPStan\PharAutoloader;
 use PHPStan\Turbo\TurboExtensionEnabler;
+use Rector\Application\VersionResolver;
 use Rector\Bootstrap\AutoloadFileParameterResolver;
+use Rector\Bootstrap\CliOptionValueResolver;
 use Rector\Bootstrap\RectorConfigsResolver;
 use Rector\ChangesReporting\Output\JsonOutputFormatter;
 use Rector\Configuration\Option;
-use Rector\Console\Style\SymfonyStyleFactory;
+use Rector\Console\ExitCode;
 use Rector\DependencyInjection\LazyContainerFactory;
 use Rector\DependencyInjection\RectorContainerFactory;
-use Rector\Util\Reflection\PrivatesAccessor;
-use Symfony\Component\Console\Application;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\ArgvInput;
 
 // @ intentionally: continue anyway
 @ini_set('memory_limit', '-1');
@@ -160,7 +161,7 @@ $autoloadIncluder->autoloadRectorInstalledAsGlobalDependency();
 $autoloadIncluder->autoloadFromCommandLine();
 
 // restart without Xdebug before the container is built, so the restarted process does not repeat that work
-if (! new ArgvInput()->hasParameterOption('--xdebug')) {
+if (! in_array('--xdebug', $_SERVER['argv'] ?? [], true)) {
     $xdebugHandler = new XdebugHandler('rector');
     $xdebugHandler->setPersistent();
     $xdebugHandler->check();
@@ -177,8 +178,7 @@ try {
     $container = $rectorContainerFactory->createFromBootstrapConfigs($bootstrapConfigs);
 } catch (Throwable $throwable) {
     // for json output
-    $argvInput = new ArgvInput();
-    $outputFormat = $argvInput->getParameterOption('--' . Option::OUTPUT_FORMAT);
+    $outputFormat = CliOptionValueResolver::resolve($_SERVER['argv'] ?? [], ['--' . Option::OUTPUT_FORMAT]);
 
     // report fatal error in json format
     if ($outputFormat === JsonOutputFormatter::NAME) {
@@ -192,16 +192,37 @@ try {
         ]);
     } else {
         // report fatal errors in console format
-        $symfonyStyleFactory = new SymfonyStyleFactory(new PrivatesAccessor());
-        $symfonyStyle = $symfonyStyleFactory->create();
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
         do {
-            $symfonyStyle->error(str_replace("\r\n", "\n", $throwable->getMessage()));
+            $outputPrinter->error(str_replace("\r\n", "\n", $throwable->getMessage()));
         } while ($throwable = $throwable->getPrevious());
     }
 
-    exit(Command::FAILURE);
+    exit(ExitCode::FAILURE);
 }
 
-/** @var Application $application */
-$application = $container->get(Application::class);
-exit($application->run());
+$application = $container->make(ConsoleApplication::class);
+$application->setVersion(sprintf('Rector %s', VersionResolver::PACKAGE_VERSION));
+
+exit($application->run(rector_normalize_argv($_SERVER['argv'] ?? [])));
+
+/**
+ * Strip global decoration flags the former symfony/console handled implicitly,
+ * so the Entropy input parser does not treat them as unknown options.
+ *
+ * @param array<int, string> $argv
+ * @return array<int, string>
+ */
+function rector_normalize_argv(array $argv): array
+{
+    $decorationFlags = ['--ansi', '--no-ansi', '--quiet', '-q', '--no-interaction', '-v', '-vv', '-vvv', '--xdebug'];
+
+    if (in_array('--no-ansi', $argv, true)) {
+        putenv('NO_COLOR=1');
+    }
+
+    return array_values(array_filter(
+        $argv,
+        static fn (string $arg): bool => ! in_array($arg, $decorationFlags, true)
+    ));
+}

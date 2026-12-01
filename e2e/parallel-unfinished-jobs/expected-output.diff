@@ -19,5 +19,4 @@ Applied rules:
          "Syntax error, unexpected ';'". On line: 3
 
  [ERROR] Could not process some files, due to:
-         "Some parallel jobs have not finished, results for 2 of 4 files are
-         missing".
+         "Some parallel jobs have not finished, results for 2 of 4 files are missing".
