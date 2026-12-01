@@ -9,7 +9,9 @@ use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\VarLikeIdentifier;
+use PHPStan\Reflection\ClassReflection;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\ValueObject\PhpVersion;
@@ -20,6 +22,11 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector implements MinPhpVersionInterface
 {
+    public function __construct(
+        private readonly ReflectionResolver $reflectionResolver
+    ) {
+    }
+
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
@@ -73,6 +80,11 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
         }
 
         if ($this->isName($node, 'get_parent_class')) {
+            // parent::class in a class without parent is a compile error
+            if (! $this->hasParentClass($node)) {
+                return null;
+            }
+
             $target = 'parent';
         }
 
@@ -81,6 +93,16 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
         }
 
         return null;
+    }
+
+    private function hasParentClass(FuncCall $funcCall): bool
+    {
+        $classReflection = $this->reflectionResolver->resolveClassReflection($funcCall);
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        return $classReflection->getParentClass() instanceof ClassReflection;
     }
 
     public function provideMinPhpVersion(): int
