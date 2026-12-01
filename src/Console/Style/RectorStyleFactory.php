@@ -15,11 +15,10 @@ final readonly class RectorStyleFactory
      */
     public function create(): RectorStyle
     {
-        $outputColorizer = new OutputColorizer();
-        $outputPrinter = new OutputPrinter($outputColorizer);
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
         $progressBar = new ProgressBar();
 
-        $rectorStyle = new RectorStyle($outputPrinter, $outputColorizer, $progressBar);
+        $rectorStyle = new RectorStyle($outputPrinter, $progressBar);
 
         $argv = $_SERVER['argv'] ?? [];
 
@@ -28,19 +27,6 @@ final readonly class RectorStyleFactory
             $rectorStyle->setVerbosity(RectorStyle::VERBOSITY_DEBUG);
         }
 
-        // disable output for tests
-        if ($this->isPHPUnitRun()) {
-            $rectorStyle->setVerbosity(RectorStyle::VERBOSITY_QUIET);
-        }
-
         return $rectorStyle;
-    }
-
-    /**
-     * Never ever used static methods if not necessary, this is just handy for tests + src to prevent duplication.
-     */
-    private function isPHPUnitRun(): bool
-    {
-        return defined('PHPUNIT_COMPOSER_INSTALL') || defined('__PHPUNIT_PHAR__');
     }
 }
