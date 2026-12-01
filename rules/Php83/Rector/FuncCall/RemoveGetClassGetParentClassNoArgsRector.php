@@ -9,6 +9,8 @@ use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\VarLikeIdentifier;
+use PHPStan\Reflection\ClassReflection;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -73,6 +75,11 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
         }
 
         if ($this->isName($node, 'get_parent_class')) {
+            // parent::class in a class without parent is a compile error
+            if (! $this->hasParentClass($node)) {
+                return null;
+            }
+
             $target = 'parent';
         }
 
@@ -81,6 +88,16 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
         }
 
         return null;
+    }
+
+    private function hasParentClass(FuncCall $funcCall): bool
+    {
+        $classReflection = ScopeFetcher::fetch($funcCall)->getClassReflection();
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        return $classReflection->getParentClass() instanceof ClassReflection;
     }
 
     public function provideMinPhpVersion(): int
