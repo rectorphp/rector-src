@@ -209,7 +209,7 @@ exit($application->run(rector_normalize_argv($_SERVER['argv'] ?? [])));
 /**
  * Strip global decoration flags the former symfony/console handled implicitly, so the Entropy input
  * parser does not treat them as unknown options. Inject the default "process" command when the first
- * argument is an option or a path, and expand the "p" alias.
+ * argument is an option or a path, so a path is never fuzzy-matched to a command name.
  *
  * @param array<int, string> $argv
  * @return array<int, string>
@@ -227,23 +227,9 @@ function rector_normalize_argv(array $argv): array
         static fn (string $arg): bool => ! in_array($arg, $decorationFlags, true)
     ));
 
-    // expand the "p" alias to the "process" command name
-    if (isset($normalized[1]) && $normalized[1] === 'p') {
-        $normalized[1] = 'process';
-    }
-
-    // leading "help" or "list" tokens show the application help, matching the former symfony/console behavior
-    if (isset($normalized[1]) && ($normalized[1] === 'help' || $normalized[1] === 'list')) {
-        return [$normalized[0], '--help'];
-    }
-
-    // first real argument is an option or a path - inject the default "process" command, so the parser
-    // does not mistake a leading "--option" or a path for an unknown command
-    $helpFlags = ['-h', '--help'];
     if (
         isset($normalized[1])
-        && $normalized[1] !== 'process'
-        && ! in_array($normalized[1], $helpFlags, true)
+        && ! in_array($normalized[1], ['-h', '--help'], true)
         && (str_starts_with($normalized[1], '-') || ! rector_is_known_command($normalized[1]))
     ) {
         array_splice($normalized, 1, 0, 'process');
@@ -259,7 +245,7 @@ function rector_is_known_command(string $token): bool
 {
     return in_array(
         $token,
-        ['process', 'worker', 'list-rules', 'validate-config', 'composer-based', 'dump-config'],
+        ['process', 'p', 'worker', 'list-rules', 'validate-config', 'composer-based', 'dump-config', 'help', 'list'],
         true
     );
 }

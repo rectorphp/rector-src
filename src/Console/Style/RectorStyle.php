@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Rector\Console\Style;
 
 use Entropy\Console\ConsoleTable\ConsoleTable;
-use Entropy\Console\Enum\Color;
-use Entropy\Console\Output\OutputColorizer;
 use Entropy\Console\Output\OutputPrinter;
 use Entropy\Console\Output\ProgressBar;
 
@@ -25,16 +23,8 @@ final class RectorStyle
 
     private int $verbosity = self::VERBOSITY_NORMAL;
 
-    private bool $isRecording = false;
-
-    /**
-     * @var string[]
-     */
-    private array $recordedMessages = [];
-
     public function __construct(
         private readonly OutputPrinter $outputPrinter,
-        private readonly OutputColorizer $outputColorizer,
         private readonly ProgressBar $progressBar,
     ) {
     }
@@ -45,15 +35,11 @@ final class RectorStyle
     }
 
     /**
-     * Collect emitted messages in memory, so tests can assert on them even though the
-     * underlying OutputPrinter stays silent during a PHPUnit run.
-     *
      * @api used in tests
      */
     public function startRecording(): void
     {
-        $this->isRecording = true;
-        $this->recordedMessages = [];
+        $this->outputPrinter->startRecording();
     }
 
     /**
@@ -61,7 +47,7 @@ final class RectorStyle
      */
     public function getRecordedOutput(): string
     {
-        return implode("\n", $this->recordedMessages);
+        return $this->outputPrinter->getRecordedOutput();
     }
 
     public function isVerbose(): bool
@@ -76,13 +62,11 @@ final class RectorStyle
 
     public function writeln(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
 
-        $this->outputPrinter->writeln($this->normalizeTags($message));
+        $this->outputPrinter->writeln($message);
     }
 
     public function newLine(int $count = 1): void
@@ -96,8 +80,6 @@ final class RectorStyle
 
     public function title(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
@@ -107,8 +89,6 @@ final class RectorStyle
 
     public function section(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
@@ -118,8 +98,6 @@ final class RectorStyle
 
     public function success(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
@@ -129,8 +107,6 @@ final class RectorStyle
 
     public function warning(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
@@ -140,19 +116,15 @@ final class RectorStyle
 
     public function note(string $message): void
     {
-        $this->record($message);
-
         if ($this->isQuiet()) {
             return;
         }
 
-        $this->outputPrinter->writeln($this->normalizeTags($message));
+        $this->outputPrinter->writeln($message);
     }
 
     public function error(string $message): void
     {
-        $this->record($message);
-
         // errors are shown even in quiet mode, so failures are never swallowed
         $this->outputPrinter->error($message);
     }
@@ -162,10 +134,6 @@ final class RectorStyle
      */
     public function listing(array $items): void
     {
-        foreach ($items as $item) {
-            $this->record($item);
-        }
-
         if ($this->isQuiet()) {
             return;
         }
@@ -179,10 +147,6 @@ final class RectorStyle
      */
     public function table(array $headers, array $rows): void
     {
-        foreach ($rows as $row) {
-            $this->record(implode(' ', $row));
-        }
-
         if ($this->isQuiet()) {
             return;
         }
@@ -222,34 +186,5 @@ final class RectorStyle
     private function isQuiet(): bool
     {
         return $this->verbosity <= self::VERBOSITY_QUIET;
-    }
-
-    private function record(string $message): void
-    {
-        if (! $this->isRecording) {
-            return;
-        }
-
-        $this->recordedMessages[] = $message;
-    }
-
-    /**
-     * Translate the former symfony/console tags still emitted by the reporters into
-     * the smaller tag vocabulary understood by Entropy's OutputColorizer.
-     */
-    private function normalizeTags(string $text): string
-    {
-        $text = (string) preg_replace('#<comment>(.*?)</comment>#su', '<fg=yellow>$1</>', $text);
-        $text = (string) preg_replace('#<info>(.*?)</info>#su', '<fg=green>$1</>', $text);
-
-        // grey is not handled by OutputColorizer::colorize(), apply it directly
-        $text = (string) preg_replace_callback(
-            '#<fg=grey>(.*?)</>#su',
-            fn (array $matches): string => $this->outputColorizer->color($matches[1], Color::GREY),
-            $text
-        );
-
-        // normalize explicit closing tags (e.g. </fg=green>) to the generic closing tag
-        return (string) preg_replace('#</fg=[a-z]+>#', '</>', $text);
     }
 }

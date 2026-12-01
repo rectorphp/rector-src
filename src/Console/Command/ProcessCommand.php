@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\Console\Command;
 
-use Entropy\Console\Contract\CommandInterface;
+use Entropy\Console\Contract\AliasedCommandInterface;
 use Entropy\Console\Contract\DefaultCommandInterface;
 use Rector\Application\ApplicationFileProcessor;
 use Rector\Autoloading\AdditionalAutoloader;
@@ -26,7 +26,7 @@ use Rector\ValueObject\Configuration;
 use Rector\ValueObject\Configuration\LevelOverflow;
 use Rector\ValueObject\ProcessResult;
 
-final readonly class ProcessCommand implements CommandInterface, DefaultCommandInterface
+final readonly class ProcessCommand implements AliasedCommandInterface, DefaultCommandInterface
 {
     public function __construct(
         private AdditionalAutoloader $additionalAutoloader,
@@ -48,6 +48,14 @@ final readonly class ProcessCommand implements CommandInterface, DefaultCommandI
     public function getName(): string
     {
         return 'process';
+    }
+
+    /**
+     * @return non-empty-string[]
+     */
+    public function getAliases(): array
+    {
+        return ['p'];
     }
 
     public function getDescription(): string
