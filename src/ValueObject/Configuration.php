@@ -36,7 +36,6 @@ final readonly class Configuration
         private array $onlyRules = [],
         private ?string $onlySuffix = null,
         private array $levelOverflows = [],
-        private bool $showRulesSummary = false,
         private bool $isComposerBased = false,
         private bool $isPhpOnly = false,
         private array $filters = [],
@@ -173,10 +172,5 @@ final readonly class Configuration
         $ruleDuplicatedRegistrations = array_intersect($rootStandaloneRegisteredRules, $setRegisteredRules);
 
         return array_unique($ruleDuplicatedRegistrations);
-    }
-
-    public function shouldShowRulesSummary(): bool
-    {
-        return $this->showRulesSummary;
     }
 }
