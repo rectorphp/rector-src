@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Console\Command;
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Configuration\VendorMissAnalyseGuard;
 use Rector\Console\Command\ValidateConfigCommand;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Php85\Rector\FuncCall\OrdSingleByteRector;
 use Rector\Reporting\DeprecatedRulesReporter;
 use Rector\Reporting\MissConfigurationReporter;
@@ -43,13 +44,13 @@ final class ValidateConfigCommandTest extends AbstractLazyTestCase
             SimpleParameterProvider::setParameter($optionName, []);
         }
 
-        $rectorStyle = new RectorStyleFactory()->create();
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
 
         $this->validateConfigCommand = new ValidateConfigCommand(
-            $rectorStyle,
-            new DeprecatedRulesReporter($rectorStyle),
+            $outputPrinter,
+            new DeprecatedRulesReporter($outputPrinter),
             new MissConfigurationReporter(
-                $rectorStyle,
+                $outputPrinter,
                 new VendorMissAnalyseGuard(),
                 $this->make(UnusedSkipResolver::class),
                 $this->make(NeededSkipVerifier::class),

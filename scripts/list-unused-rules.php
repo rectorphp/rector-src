@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Configuration\Deprecation\Contract\DeprecatedInterface;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\Scripts\Finder\RectorClassFinder;
 use Rector\Scripts\Finder\RectorSetFilesFinder;
@@ -22,8 +23,8 @@ $rectorClasses = $rectorClassFinder->find([
     __DIR__ . '/../vendor/rector/rector-downgrade-php',
 ]);
 
-$rectorStyle = new RectorStyleFactory()->create();
-$rectorStyle->writeln(sprintf('<fg=green>Found Rector %d rules</>', count($rectorClasses)));
+$outputPrinter = new OutputPrinter(new OutputColorizer());
+$outputPrinter->writeln(sprintf('<fg=green>Found Rector %d rules</>', count($rectorClasses)));
 
 $rectorSeFinder = new RectorSetFilesFinder();
 
@@ -35,13 +36,13 @@ $rectorSetFiles = $rectorSeFinder->find([
     __DIR__ . '/../vendor/rector/rector-downgrade-php/config/set',
 ]);
 
-$rectorStyle->writeln(sprintf('<fg=green>Found %d sets</>', count($rectorSetFiles)));
+$outputPrinter->writeln(sprintf('<fg=green>Found %d sets</>', count($rectorSetFiles)));
 
 $usedRectorClassResolver = new UsedRectorClassResolver();
 $usedRectorRules = $usedRectorClassResolver->resolve($rectorSetFiles);
 
-$rectorStyle->newLine();
-$rectorStyle->writeln(sprintf('<fg=yellow>Found %d used Rector rules in sets</>', count($usedRectorRules)));
+$outputPrinter->newline();
+$outputPrinter->writeln(sprintf('<fg=yellow>Found %d used Rector rules in sets</>', count($usedRectorRules)));
 
 $unusedRectorRules = array_diff($rectorClasses, $usedRectorRules);
 
@@ -61,16 +62,16 @@ $deprecatedRectorRules = array_filter(
 
 $unusedRectorRules = array_diff($unusedRectorRules, $deprecatedRectorRules);
 
-$rectorStyle->newLine();
-$rectorStyle->listing($unusedRectorRules);
+$outputPrinter->newline();
+$outputPrinter->listing($unusedRectorRules);
 
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf('<fg=yellow;options=bold>Found %d Rector rules not in any set</>', count($unusedRectorRules))
 );
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf('<fg=green>Skipped %d configurable Rector rules</>', count($configurableRectorRules))
 );
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf('<fg=green>Skipped %d deprecated Rector rules</>', count($deprecatedRectorRules))
 );
-$rectorStyle->newLine();
+$outputPrinter->newline();

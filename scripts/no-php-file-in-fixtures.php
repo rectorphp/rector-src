@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyle;
-use Rector\Console\Style\RectorStyleFactory;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use Webmozart\Assert\Assert;
@@ -21,11 +21,11 @@ final readonly class NoPhpFileInFixturesDetector
         'rules-tests/Renaming/Rector/Name/RenameClassRector/FixtureAutoImportNames/SomeShort.php',
     ];
 
-    private RectorStyle $rectorStyle;
+    private OutputPrinter $outputPrinter;
 
     public function __construct()
     {
-        $this->rectorStyle = new RectorStyleFactory()->create();
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
     }
 
     /**
@@ -55,14 +55,14 @@ final readonly class NoPhpFileInFixturesDetector
         }
 
         if ($relativeInvalidFilePaths === []) {
-            $this->rectorStyle->success(sprintf('All %d fixtures are valid', count($allFixtureFiles)));
+            $this->outputPrinter->success(sprintf('All %d fixtures are valid', count($allFixtureFiles)));
             return ExitCode::SUCCESS;
         }
 
-        $this->rectorStyle->error(
+        $this->outputPrinter->error(
             'The following files were found in /Fixtures directory, but only "*.php.inc" files are picked up and allowed. Rename their suffix or remove them'
         );
-        $this->rectorStyle->listing($relativeInvalidFilePaths);
+        $this->outputPrinter->listing($relativeInvalidFilePaths);
 
         return ExitCode::FAILURE;
     }

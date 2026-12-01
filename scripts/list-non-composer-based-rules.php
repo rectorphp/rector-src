@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Rector\Console\Style\RectorStyleFactory;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Scripts\Finder\RectorClassFinder;
 use Rector\Scripts\Finder\RectorSetFilesFinder;
 use Rector\Scripts\Resolver\UsedRectorClassResolver;
@@ -18,8 +19,8 @@ $rectorClasses = $rectorClassFinder->find([
     __DIR__ . '/../vendor/rector/rector-symfony',
 ]);
 
-$rectorStyle = new RectorStyleFactory()->create();
-$rectorStyle->writeln(sprintf('<fg=green>Found Rector %d rules</>', count($rectorClasses)));
+$outputPrinter = new OutputPrinter(new OutputColorizer());
+$outputPrinter->writeln(sprintf('<fg=green>Found Rector %d rules</>', count($rectorClasses)));
 
 // 2. find "composer-based.php" sets, that bind rules to the installed package version
 $rectorSetFilesFinder = new RectorSetFilesFinder();
@@ -35,13 +36,13 @@ $composerBasedSetFiles = array_filter(
     static fn (string $rectorSetFile): bool => basename($rectorSetFile) === 'composer-based.php'
 );
 
-$rectorStyle->writeln(sprintf('<fg=green>Found %d composer-based sets</>', count($composerBasedSetFiles)));
-$rectorStyle->listing($composerBasedSetFiles);
+$outputPrinter->writeln(sprintf('<fg=green>Found %d composer-based sets</>', count($composerBasedSetFiles)));
+$outputPrinter->listing($composerBasedSetFiles);
 
 $usedRectorClassResolver = new UsedRectorClassResolver();
 $usedRectorRules = $usedRectorClassResolver->resolve($composerBasedSetFiles);
 
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf('<fg=yellow>Found %d Rector rules used in composer-based sets</>', count($usedRectorRules))
 );
 
@@ -52,7 +53,7 @@ $versionAgnosticSetFiles = array_filter($rectorSetFiles, static fn (string $rect
 
 $versionAgnosticRectorRules = $usedRectorClassResolver->resolve($versionAgnosticSetFiles);
 
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf(
         '<fg=yellow>Found %d Rector rules used in version-agnostic sets</>',
         count($versionAgnosticRectorRules)
@@ -61,13 +62,13 @@ $rectorStyle->writeln(
 
 $nonComposerBasedRectorRules = array_diff($rectorClasses, $usedRectorRules, $versionAgnosticRectorRules);
 
-$rectorStyle->newLine();
-$rectorStyle->listing($nonComposerBasedRectorRules);
+$outputPrinter->newline();
+$outputPrinter->listing($nonComposerBasedRectorRules);
 
-$rectorStyle->writeln(
+$outputPrinter->writeln(
     sprintf(
         '<fg=yellow;options=bold>Found %d Rector rules not in any composer-based set, likely dead</>',
         count($nonComposerBasedRectorRules)
     )
 );
-$rectorStyle->newLine();
+$outputPrinter->newline();

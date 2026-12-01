@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\RuleDoc\Contract\DocumentedRuleInterface;
 use Rector\Scripts\Finder\RectorClassFinder;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-$rectorStyle = new RectorStyleFactory()->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 // core rules + all installed rector extensions (rector-doctrine, rector-symfony, rector-phpunit, ...)
 $ruleDirectories = array_merge(
@@ -52,15 +53,15 @@ foreach ($rectorClasses as $rectorClass) {
 }
 
 if ($errorMessages !== []) {
-    $rectorStyle->listing($errorMessages);
-    $rectorStyle->error(sprintf('Found %d rule definition error(s), see above', count($errorMessages)));
+    $outputPrinter->listing($errorMessages);
+    $outputPrinter->error(sprintf('Found %d rule definition error(s), see above', count($errorMessages)));
 
     exit(ExitCode::FAILURE);
 }
 
-$rectorStyle->writeln('Scanned paths:');
-$rectorStyle->listing(array_map(realpath(...), $ruleDirectories));
+$outputPrinter->writeln('Scanned paths:');
+$outputPrinter->listing(array_map(realpath(...), $ruleDirectories));
 
-$rectorStyle->success(sprintf('All %d Rector rule definitions are valid!', count($rectorClasses)));
+$outputPrinter->success(sprintf('All %d Rector rule definitions are valid!', count($rectorClasses)));
 
 exit(ExitCode::SUCCESS);

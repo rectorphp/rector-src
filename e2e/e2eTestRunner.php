@@ -7,7 +7,8 @@
 use Rector\Console\Formatter\ColorConsoleDiffFormatter;
 use Rector\Console\Formatter\ConsoleDiffer;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyleFactory;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Differ\DefaultDiffer;
 
 $projectRoot = __DIR__ .'/..';
@@ -58,13 +59,12 @@ if (!file_exists($expectedDiff)) {
     exit($exitCode);
 }
 
-$rectorStyleFactory = new RectorStyleFactory();
-$rectorStyle = $rectorStyleFactory->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 $matchedExpectedOutput = false;
 $expectedOutput = trim((string) file_get_contents($expectedDiff));
 if ($output === $expectedOutput) {
-    $rectorStyle->success('End-to-end test successfully completed');
+    $outputPrinter->success('End-to-end test successfully completed');
     exit(ExitCode::SUCCESS);
 }
 
@@ -72,6 +72,6 @@ if ($output === $expectedOutput) {
 $defaultDiffer = new DefaultDiffer();
 $colorConsoleDiffFormatter = new ColorConsoleDiffFormatter();
 $diff = $colorConsoleDiffFormatter->format($defaultDiffer->diff($output, $expectedOutput));
-$rectorStyle->writeln($diff);
+$outputPrinter->writeln($diff);
 
 exit(ExitCode::FAILURE);

@@ -4,8 +4,9 @@
 
 declare(strict_types=1);
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Strings;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Scripts\Finder\FixtureFinder;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
@@ -29,7 +30,7 @@ foreach ($nodeFileInfos as $nodeFileInfo) {
     $shortNodeClassNames[] = $nodeFileInfo->getBasename('.php');
 }
 
-$rectorStyle = new RectorStyleFactory()->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 $hasErrors = false;
 
@@ -47,7 +48,7 @@ foreach ($fixtureFiles as $fixtureFile) {
         continue;
     }
 
-    $rectorStyle->writeln(sprintf(
+    $outputPrinter->writeln(sprintf(
         'Fixture class name "%s" conflicts with native short node name.%sChange it to different to avoid IDE incorrect autocomplete:%s%s%s',
         $fixtureClassName,
         PHP_EOL,

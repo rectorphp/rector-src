@@ -4,9 +4,10 @@
 
 declare(strict_types=1);
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Strings;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyleFactory;
 use Symfony\Component\Finder\Finder;
 
 $possiblePaths = [
@@ -27,12 +28,11 @@ foreach ($possiblePaths as $possiblePath) {
 
 $buildDirectory = $argv[1];
 
-$rectorStyleFactory = new RectorStyleFactory();
-$rectorStyle = $rectorStyleFactory->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 if (! is_string($buildDirectory)) {
     $errorMessage = 'Provide build directory path as an argument, e.g. "php build-preload.php rector-build-directory"';
-    $rectorStyle->error($errorMessage);
+    $outputPrinter->error($errorMessage);
     exit(ExitCode::FAILURE);
 }
 

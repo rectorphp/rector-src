@@ -6,18 +6,18 @@ use Nette\Utils\Strings;
 use Rector\Scripts\Finder\FixtureFinder;
 
 require __DIR__ . '/../vendor/autoload.php';
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyle;
-use Rector\Console\Style\RectorStyleFactory;
 use Symfony\Component\Finder\SplFileInfo;
 
 final readonly class SameBeforeAfterFixtureDetector
 {
-    private RectorStyle $rectorStyle;
+    private OutputPrinter $outputPrinter;
 
     public function __construct()
     {
-        $this->rectorStyle = new RectorStyleFactory()->create();
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
     }
 
     /**
@@ -37,14 +37,14 @@ final readonly class SameBeforeAfterFixtureDetector
         }
 
         if ($invalidFixturePaths === []) {
-            $this->rectorStyle->success(sprintf('All %d fixtures are valid', count($fixtureFiles)));
+            $this->outputPrinter->success(sprintf('All %d fixtures are valid', count($fixtureFiles)));
             return ExitCode::SUCCESS;
         }
 
-        $this->rectorStyle->error(
+        $this->outputPrinter->error(
             'The following fixtures have the same before and after content. Remove the part after "-----" to fix them'
         );
-        $this->rectorStyle->listing($invalidFixturePaths);
+        $this->outputPrinter->listing($invalidFixturePaths);
 
         return ExitCode::FAILURE;
     }

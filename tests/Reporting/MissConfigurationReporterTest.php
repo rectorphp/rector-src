@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Reporting;
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Configuration\VendorMissAnalyseGuard;
-use Rector\Console\Style\RectorStyle;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Php85\Rector\FuncCall\OrdSingleByteRector;
 use Rector\PostRector\Rector\NameImportingPostRector;
 use Rector\Reporting\MissConfigurationReporter;
@@ -30,7 +30,7 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
 
     private const string GLOBAL_MASK = '*/global-mask/*';
 
-    private RectorStyle $rectorStyle;
+    private OutputPrinter $outputPrinter;
 
     private MissConfigurationReporter $missConfigurationReporter;
 
@@ -38,11 +38,11 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
     {
         parent::setUp();
 
-        $this->rectorStyle = new RectorStyleFactory()->create();
-        $this->rectorStyle->startRecording();
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
+        $this->outputPrinter->startRecording();
 
         $this->missConfigurationReporter = new MissConfigurationReporter(
-            $this->rectorStyle,
+            $this->outputPrinter,
             new VendorMissAnalyseGuard(),
             $this->make(UnusedSkipResolver::class),
             $this->make(NeededSkipVerifier::class),
@@ -80,7 +80,7 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
 
         $this->missConfigurationReporter->reportSkippedNonRectorClasses();
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         $this->assertStringContainsString('NotSkippedClass', $output);
 
@@ -96,7 +96,7 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
 
         $this->missConfigurationReporter->reportSkippedNonRectorClasses();
 
-        $this->assertSame('', $this->rectorStyle->getRecordedOutput());
+        $this->assertSame('', $this->outputPrinter->getRecordedOutput());
     }
 
     public function testReportsOnlyTrackableUnusedSkips(): void
@@ -109,7 +109,7 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
         ]);
         $this->missConfigurationReporter->reportUnusedSkips($processResult);
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         // unused rule-scoped path is reported as "rule => path", so both are shown
         $this->assertStringContainsString('dead-rule', $output);
@@ -133,6 +133,6 @@ final class MissConfigurationReporterTest extends AbstractLazyTestCase
         $processResult = new ProcessResult([], [], 0, []);
         $this->missConfigurationReporter->reportUnusedSkips($processResult);
 
-        $this->assertSame('', $this->rectorStyle->getRecordedOutput());
+        $this->assertSame('', $this->outputPrinter->getRecordedOutput());
     }
 }

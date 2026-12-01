@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Composer\XdebugHandler\XdebugHandler;
 use Entropy\Console\ConsoleApplication;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use PHPStan\PharAutoloader;
 use PHPStan\Turbo\TurboExtensionEnabler;
@@ -14,7 +16,6 @@ use Rector\Bootstrap\RectorConfigsResolver;
 use Rector\ChangesReporting\Output\JsonOutputFormatter;
 use Rector\Configuration\Option;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\DependencyInjection\LazyContainerFactory;
 use Rector\DependencyInjection\RectorContainerFactory;
 
@@ -191,10 +192,9 @@ try {
         ]);
     } else {
         // report fatal errors in console format
-        $rectorStyleFactory = new RectorStyleFactory();
-        $rectorStyle = $rectorStyleFactory->create();
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
         do {
-            $rectorStyle->error(str_replace("\r\n", "\n", $throwable->getMessage()));
+            $outputPrinter->error(str_replace("\r\n", "\n", $throwable->getMessage()));
         } while ($throwable = $throwable->getPrevious());
     }
 

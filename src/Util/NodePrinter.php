@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Rector\Util;
 
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Strings;
 use PhpParser\Node;
-use Rector\Console\Style\RectorStyle;
 use Rector\CustomRules\SimpleNodeDumper;
 
 final readonly class NodePrinter
@@ -22,7 +22,7 @@ final readonly class NodePrinter
     private const string PROPERTY_KEY_REGEX = '#(?<key>[\w\d]+)\:#';
 
     public function __construct(
-        private RectorStyle $rectorStyle
+        private OutputPrinter $outputPrinter
     ) {
     }
 
@@ -35,9 +35,9 @@ final readonly class NodePrinter
 
         // colorize
         $colorContents = $this->addConsoleColors($dumpedNodesContents);
-        $this->rectorStyle->writeln($colorContents);
+        $this->outputPrinter->writeln($colorContents);
 
-        $this->rectorStyle->newLine();
+        $this->outputPrinter->newline();
     }
 
     private function addConsoleColors(string $contents): string

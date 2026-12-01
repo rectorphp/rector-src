@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Rector\Configuration;
 
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Agentic\TerminalDetector;
 use Rector\ChangesReporting\Output\ConsoleOutputFormatter;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
-use Rector\Console\Style\RectorStyle;
 use Rector\FileSystem\FilePathFilter;
 use Rector\ValueObject\Configuration;
 use Webmozart\Assert\Assert;
@@ -18,7 +18,7 @@ use Webmozart\Assert\Assert;
 final readonly class ConfigurationFactory
 {
     public function __construct(
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
         private OnlyRuleResolver $onlyRuleResolver,
         private FilePathFilter $filePathFilter,
     ) {
@@ -72,7 +72,7 @@ final readonly class ConfigurationFactory
         string $parallelIdentifier,
         ?int $maxChanges,
     ): Configuration {
-        $showProgressBar = $this->shouldShowProgressBar($noProgressBar, $outputFormat);
+        $showProgressBar = $this->shouldShowProgressBar($noProgressBar, $outputFormat, $isDebug);
 
         $showDiffs = $this->shouldShowDiffs($noDiffs);
 
@@ -87,7 +87,7 @@ final readonly class ConfigurationFactory
         );
 
         if ($onlySuffix !== null) {
-            $this->rectorStyle->warning(
+            $this->outputPrinter->warning(
                 'The "--only-suffix" option is deprecated and will be removed. Use "--filter" instead, e.g. --filter="*Controller.php"'
             );
         }
@@ -165,7 +165,7 @@ final readonly class ConfigurationFactory
         return $maxChanges;
     }
 
-    private function shouldShowProgressBar(bool $noProgressBar, string $outputFormat): bool
+    private function shouldShowProgressBar(bool $noProgressBar, string $outputFormat, bool $isDebug): bool
     {
         if ($noProgressBar) {
             return false;
@@ -176,7 +176,7 @@ final readonly class ConfigurationFactory
             return false;
         }
 
-        if ($this->rectorStyle->isVerbose()) {
+        if ($isDebug) {
             return false;
         }
 
