@@ -32,7 +32,7 @@ final class IssetOnManyProperties
 
     public function run()
     {
-        if ($this->x === null && $this->y === null) {
+        if ($this->x === null || $this->y === null) {
             return true;
         }
 
