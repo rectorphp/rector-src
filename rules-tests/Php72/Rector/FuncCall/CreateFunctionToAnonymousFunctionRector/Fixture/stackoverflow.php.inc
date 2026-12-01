@@ -33,7 +33,7 @@ class Stackoverflow
         add_shortcode($shortcode, $func);
 
         $this->translation_plural['callable'] = function ($n) {
-            eval($this->translation_plural['function']);
+            return eval($this->translation_plural['function']);
         };
 
         $newfunc = function ($a, $b) {

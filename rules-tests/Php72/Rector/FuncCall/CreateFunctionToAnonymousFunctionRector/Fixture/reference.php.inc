@@ -23,7 +23,7 @@ class Reference
     {
         $value = 1;
         $callback = function (&$attributes) {
-            eval($this->code);
+            return eval($this->code);
         };
     }
 }
