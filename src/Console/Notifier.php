@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\Console;
 
-use Rector\Console\Style\RectorStyleFactory;
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Exception\Configuration\InvalidConfigurationException;
 
 final class Notifier
@@ -20,8 +21,8 @@ final class Notifier
             $calledMethod
         );
 
-        $rectorStyle = new RectorStyleFactory()->create();
-        $rectorStyle->warning($message);
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
+        $outputPrinter->warning($message);
 
         sleep(3);
     }
@@ -34,8 +35,8 @@ final class Notifier
             $set
         );
 
-        $rectorStyle = new RectorStyleFactory()->create();
-        $rectorStyle->warning($message);
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
+        $outputPrinter->warning($message);
     }
 
     public static function notifyDeprecatedNamingSet(): void
@@ -43,8 +44,8 @@ final class Notifier
         $message = 'The "naming" prepared set is deprecated, as it often causes conflicting variable and param names and removes context. '
             . 'Renaming to match types belongs to a coding standard tool rather than Rector.';
 
-        $rectorStyle = new RectorStyleFactory()->create();
-        $rectorStyle->warning($message);
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
+        $outputPrinter->warning($message);
     }
 
     public static function errorWithPhpSetsNotSuitableForPHP74AndLower(): void

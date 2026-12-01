@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Symfony\Set\SymfonySetList;
@@ -121,10 +122,10 @@ PHP;
 $targetFilePath = __DIR__ . '/../src/Configuration/ComposerBasedTriggerPackages.php';
 file_put_contents($targetFilePath, $fileContents);
 
-$rectorStyle = new RectorStyleFactory()->create();
+$outputPrinter = new OutputPrinter(new OutputColorizer());
 
 foreach ($triggerPackages as $argumentName => $packageNames) {
-    $rectorStyle->writeln(sprintf('<fg=green>%s</>: %d packages', $argumentName, count($packageNames)));
+    $outputPrinter->writeln(sprintf('<fg=green>%s</>: %d packages', $argumentName, count($packageNames)));
 }
 
-$rectorStyle->success(sprintf('File "%s" was generated', realpath($targetFilePath)));
+$outputPrinter->success(sprintf('File "%s" was generated', realpath($targetFilePath)));

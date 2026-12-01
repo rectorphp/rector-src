@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Console\Command;
 
+use Entropy\Console\Output\OutputColorizer;
+use Entropy\Console\Output\OutputPrinter;
 use PHPUnit\Framework\TestCase;
 use Rector\Composer\InstalledPackageResolver;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Console\Command\ComposerBasedCommand;
-use Rector\Console\Style\RectorStyle;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Tests\Console\Command\Source\ComposerBoundRector;
 
 final class ComposerBasedCommandTest extends TestCase
 {
-    private RectorStyle $rectorStyle;
+    private OutputPrinter $outputPrinter;
 
     protected function setUp(): void
     {
@@ -37,7 +37,7 @@ final class ComposerBasedCommandTest extends TestCase
         $composerBasedCommand = $this->createComposerBasedCommand([]);
         $composerBasedCommand->run();
 
-        $this->assertStringContainsString('No composer package bound rule is loaded', $this->rectorStyle->getRecordedOutput());
+        $this->assertStringContainsString('No composer package bound rule is loaded', $this->outputPrinter->getRecordedOutput());
     }
 
     public function testActiveRule(): void
@@ -48,7 +48,7 @@ final class ComposerBasedCommandTest extends TestCase
         $composerBasedCommand = $this->createComposerBasedCommand([$composerBoundRector]);
         $composerBasedCommand->run();
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         $this->assertStringContainsString('phpunit/phpunit', $output);
         $this->assertStringContainsString('>=9.0', $output);
@@ -62,7 +62,7 @@ final class ComposerBasedCommandTest extends TestCase
         $composerBasedCommand = $this->createComposerBasedCommand([$composerBoundRector]);
         $composerBasedCommand->run();
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         $this->assertStringContainsString('not-installed/package', $output);
         $this->assertStringContainsString('0 of 1 composer package bound items are active', $output);
@@ -85,7 +85,7 @@ final class ComposerBasedCommandTest extends TestCase
         $composerBasedCommand = $this->createComposerBasedCommand([]);
         $composerBasedCommand->run();
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         $this->assertStringContainsString('Composer package bound rule configuration', $output);
         $this->assertStringContainsString('SomeOldClass: SomeNewClass', $output);
@@ -108,7 +108,7 @@ final class ComposerBasedCommandTest extends TestCase
         $composerBasedCommand = $this->createComposerBasedCommand([]);
         $composerBasedCommand->run();
 
-        $output = $this->rectorStyle->getRecordedOutput();
+        $output = $this->outputPrinter->getRecordedOutput();
 
         $this->assertStringContainsString('not-installed/package', $output);
         $this->assertStringContainsString('0 of 1 composer package bound items are active', $output);
@@ -119,9 +119,9 @@ final class ComposerBasedCommandTest extends TestCase
      */
     private function createComposerBasedCommand(array $rectors): ComposerBasedCommand
     {
-        $this->rectorStyle = new RectorStyleFactory()->create();
-        $this->rectorStyle->startRecording();
+        $this->outputPrinter = new OutputPrinter(new OutputColorizer());
+        $this->outputPrinter->startRecording();
 
-        return new ComposerBasedCommand($this->rectorStyle, new InstalledPackageResolver(getcwd()), $rectors);
+        return new ComposerBasedCommand($this->outputPrinter, new InstalledPackageResolver(getcwd()), $rectors);
     }
 }

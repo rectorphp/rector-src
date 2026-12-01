@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Rector\Console\Command;
 
 use Composer\Semver\Semver;
+use Entropy\Console\ConsoleTable\ConsoleTable;
 use Entropy\Console\Contract\CommandInterface;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Strings;
 use Rector\Composer\InstalledPackageResolver;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyle;
 use Rector\Contract\Rector\RectorInterface;
 use Rector\VersionBonding\Contract\ComposerPackageConstraintInterface;
 use Rector\VersionBonding\ValueObject\ComposerBoundRuleConfiguration;
@@ -26,7 +27,7 @@ final readonly class ComposerBasedCommand implements CommandInterface
      * @param RectorInterface[] $rectors
      */
     public function __construct(
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
         private InstalledPackageResolver $installedPackageResolver,
         private array $rectors
     ) {
@@ -53,19 +54,19 @@ final readonly class ComposerBasedCommand implements CommandInterface
         $configurationTableRows = $this->createConfigurationTableRows();
 
         if ($tableRows === [] && $configurationTableRows === []) {
-            $this->rectorStyle->warning('No composer package bound rule is loaded');
+            $this->outputPrinter->warning('No composer package bound rule is loaded');
 
             return ExitCode::SUCCESS;
         }
 
         if ($tableRows !== []) {
-            $this->rectorStyle->title('Composer package bound rules');
-            $this->rectorStyle->table(['Rule', 'Package', 'Requires', 'Installed', 'Active'], $tableRows);
+            $this->outputPrinter->title('Composer package bound rules');
+            new ConsoleTable($this->outputPrinter)->render(['Rule', 'Package', 'Requires', 'Installed', 'Active'], $tableRows);
         }
 
         if ($configurationTableRows !== []) {
-            $this->rectorStyle->title('Composer package bound rule configuration');
-            $this->rectorStyle->table(
+            $this->outputPrinter->title('Composer package bound rule configuration');
+            new ConsoleTable($this->outputPrinter)->render(
                 ['Rule', 'Package', 'Requires', 'Installed', 'Active', 'Configuration'],
                 $configurationTableRows
             );
@@ -74,7 +75,7 @@ final readonly class ComposerBasedCommand implements CommandInterface
         $allTableRows = [...$tableRows, ...$configurationTableRows];
         $activeCount = count(array_filter($allTableRows, static fn (array $tableRow): bool => $tableRow[4] === 'yes'));
 
-        $this->rectorStyle->note(
+        $this->outputPrinter->writeln(
             sprintf('%d of %d composer package bound items are active', $activeCount, count($allTableRows))
         );
 

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Rector\Console\Command;
 
 use Entropy\Console\Contract\CommandInterface;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use Rector\ChangesReporting\Output\ConsoleOutputFormatter;
 use Rector\ChangesReporting\Output\JsonOutputFormatter;
 use Rector\Console\ExitCode;
-use Rector\Console\Style\RectorStyle;
 use Rector\Reporting\DeprecatedRulesReporter;
 use Rector\Reporting\MissConfigurationReporter;
 use Rector\Skipper\Skipper\Skipper;
@@ -21,7 +21,7 @@ use Rector\ValueObject\Configuration;
 final readonly class ValidateConfigCommand implements CommandInterface
 {
     public function __construct(
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
         private DeprecatedRulesReporter $deprecatedRulesReporter,
         private MissConfigurationReporter $missConfigurationReporter,
         private Skipper $skipper,
@@ -53,7 +53,7 @@ final readonly class ValidateConfigCommand implements CommandInterface
 
         // silence the human-readable warnings, so only the JSON payload lands on stdout
         if ($isJsonOutput) {
-            $this->rectorStyle->setVerbosity(RectorStyle::VERBOSITY_QUIET);
+            $this->outputPrinter->setSilent(true);
         }
 
         $issueCount = 0;
@@ -79,11 +79,11 @@ final readonly class ValidateConfigCommand implements CommandInterface
         }
 
         if ($issueCount === 0) {
-            $this->rectorStyle->success('Config is valid, no issues found');
+            $this->outputPrinter->success('Config is valid, no issues found');
             return ExitCode::SUCCESS;
         }
 
-        $this->rectorStyle->error(sprintf(
+        $this->outputPrinter->error(sprintf(
             '%d config %s found, see the warnings above',
             $issueCount,
             $issueCount === 1 ? 'issue' : 'issues'
@@ -99,7 +99,7 @@ final readonly class ValidateConfigCommand implements CommandInterface
             return 0;
         }
 
-        $this->rectorStyle->warning(sprintf(
+        $this->outputPrinter->warning(sprintf(
             'These rules are skipped, but are deprecated. Most likely you do not need to skip them anymore, remove them: %s%s',
             "\n\n",
             '* ' . implode("\n* ", $deprecatedSkippedClasses) . "\n"
@@ -116,7 +116,7 @@ final readonly class ValidateConfigCommand implements CommandInterface
             return 0;
         }
 
-        $this->rectorStyle->warning(sprintf(
+        $this->outputPrinter->warning(sprintf(
             'These rules are registered in both sets and "withRules()". Remove them from "withRules()" to avoid duplications: %s* %s',
             "\n\n",
             implode(' * ', $setAndRulesDuplicatedRegistrations) . "\n"

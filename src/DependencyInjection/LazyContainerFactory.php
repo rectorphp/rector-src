@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\DependencyInjection;
 
+use Entropy\Console\Output\OutputPrinter;
 use PhpParser\Lexer;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ScopeFactory;
@@ -30,8 +31,6 @@ use Rector\Console\Command\ProcessCommand;
 use Rector\Console\Command\ValidateConfigCommand;
 use Rector\Console\Command\WorkerCommand;
 use Rector\Console\Rule\AllRectorRulesProvider;
-use Rector\Console\Style\RectorStyle;
-use Rector\Console\Style\RectorStyleFactory;
 use Rector\Contract\PhpParser\DecoratingNodeVisitorInterface;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\DependencyInjection\PHPStanServicesFactory;
@@ -184,13 +183,8 @@ final class LazyContainerFactory
         $rectorConfig->autodiscover(__DIR__ . '/../NodeTypeResolver/NodeTypeResolver');
         $rectorConfig->autodiscover(__DIR__ . '/../ChangesReporting/Output');
 
-        $rectorConfig->singleton(
-            RectorStyle::class,
-            static function (RectorConfig $rectorConfig): RectorStyle {
-                $rectorStyleFactory = $rectorConfig->make(RectorStyleFactory::class);
-                return $rectorStyleFactory->create();
-            }
-        );
+        // one shared printer, so silencing it, e.g. for JSON output, applies everywhere
+        $rectorConfig->singleton(OutputPrinter::class);
     }
 
     private function registerAnnotationToAttributeSetters(RectorConfig $rectorConfig): void

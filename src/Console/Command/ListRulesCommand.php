@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Rector\Console\Command;
 
 use Entropy\Console\Contract\CommandInterface;
+use Entropy\Console\Output\OutputPrinter;
 use Nette\Utils\Json;
 use Rector\ChangesReporting\Output\ConsoleOutputFormatter;
 use Rector\Console\ExitCode;
 use Rector\Console\Rule\AllRectorRulesProvider;
-use Rector\Console\Style\RectorStyle;
 use Rector\Contract\Rector\RectorInterface;
 use Rector\PostRector\Contract\Rector\PostRectorInterface;
 use Rector\Skipper\Skipper\Skipper;
@@ -20,7 +20,7 @@ final readonly class ListRulesCommand implements CommandInterface
      * @param RectorInterface[] $rectors
      */
     public function __construct(
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
         private Skipper $skipper,
         private AllRectorRulesProvider $allRectorRulesProvider,
         private array $rectors
@@ -65,16 +65,16 @@ final readonly class ListRulesCommand implements CommandInterface
             return ExitCode::SUCCESS;
         }
 
-        $this->rectorStyle->title('Loaded Rector rules');
-        $this->rectorStyle->listing($rectorClasses);
+        $this->outputPrinter->title('Loaded Rector rules');
+        $this->outputPrinter->listing($rectorClasses);
 
         if ($skippedClasses !== []) {
-            $this->rectorStyle->title('Skipped Rector rules');
-            $this->rectorStyle->listing($skippedClasses);
+            $this->outputPrinter->title('Skipped Rector rules');
+            $this->outputPrinter->listing($skippedClasses);
         }
 
-        $this->rectorStyle->newLine();
-        $this->rectorStyle->note(sprintf('Loaded %d rules', count($rectorClasses)));
+        $this->outputPrinter->newline();
+        $this->outputPrinter->writeln(sprintf('Loaded %d rules', count($rectorClasses)));
 
         return ExitCode::SUCCESS;
     }

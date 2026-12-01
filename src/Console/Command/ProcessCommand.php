@@ -6,6 +6,7 @@ namespace Rector\Console\Command;
 
 use Entropy\Console\Contract\AliasedCommandInterface;
 use Entropy\Console\Contract\DefaultCommandInterface;
+use Entropy\Console\Output\OutputPrinter;
 use Rector\Application\ApplicationFileProcessor;
 use Rector\Autoloading\AdditionalAutoloader;
 use Rector\Caching\Detector\ChangedFilesDetector;
@@ -16,7 +17,6 @@ use Rector\Configuration\ConfigurationFactory;
 use Rector\Configuration\ConfigurationRuleFilter;
 use Rector\Console\ExitCode;
 use Rector\Console\Output\OutputFormatterCollector;
-use Rector\Console\Style\RectorStyle;
 use Rector\Reporting\DeprecatedRulesReporter;
 use Rector\Reporting\MissConfigurationReporter;
 use Rector\Skipper\Skipper\Skipper;
@@ -35,7 +35,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
         private ApplicationFileProcessor $applicationFileProcessor,
         private DynamicSourceLocatorDecorator $dynamicSourceLocatorDecorator,
         private OutputFormatterCollector $outputFormatterCollector,
-        private RectorStyle $rectorStyle,
+        private OutputPrinter $outputPrinter,
         private MemoryLimiter $memoryLimiter,
         private ConfigurationFactory $configurationFactory,
         private DeprecatedRulesReporter $deprecatedRulesReporter,
@@ -149,15 +149,14 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
 
         // disable console output in case of json output formatter
         if ($configuration->getOutputFormat() === JsonOutputFormatter::NAME) {
-            $this->rectorStyle->setVerbosity(RectorStyle::VERBOSITY_QUIET);
+            $this->outputPrinter->setSilent(true);
         }
 
         // "--rules-summary" is a human-only table; the JSON format carries richer per-rule data
         if ($configuration->shouldShowRulesSummary()) {
-            $this->rectorStyle->getErrorStyle()
-                ->warning(
-                    'The "--rules-summary" option is deprecated and will be removed. Use "--output-format=json" instead, which reports every applied rule with its file and line.'
-                );
+            $this->outputPrinter->warning(
+                'The "--rules-summary" option is deprecated and will be removed. Use "--output-format=json" instead, which reports every applied rule with its file and line.'
+            );
         }
 
         $this->additionalAutoloader->autoloadFile();
@@ -171,7 +170,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
 
         // 0. warn about skipped rules that are deprecated
         if ($this->skipper->resolveDeprecatedSkippedClasses() !== []) {
-            $this->rectorStyle->warning(sprintf(
+            $this->outputPrinter->warning(sprintf(
                 'These rules are skipped, but are deprecated. Most likely you do not need to skip them anymore as not part of any set and remove them: %s%s',
                 "\n\n",
                 '* ' . implode("\n* ", $this->skipper->resolveDeprecatedSkippedClasses()) . "\n"
@@ -181,7 +180,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
         // 1. warn about rules registered in both withRules() and sets to avoid bloated rector.php configs
         $setAndRulesDuplicatedRegistrations = $configuration->getBothSetAndRulesDuplicatedRegistrations();
         if ($setAndRulesDuplicatedRegistrations !== []) {
-            $this->rectorStyle->warning(sprintf(
+            $this->outputPrinter->warning(sprintf(
                 'These rules are registered in both sets and "withRules()". Remove them from "withRules()" to avoid duplications: %s* %s',
                 "\n\n",
                 implode(' * ', $setAndRulesDuplicatedRegistrations) . "\n"
@@ -193,7 +192,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
         if ($this->dynamicSourceLocatorDecorator->arePathsEmpty()) {
             // read from rector.php, no paths definition needs withPaths() config
             if ($paths === []) {
-                $this->rectorStyle->error(
+                $this->outputPrinter->error(
                     'Provide paths in Rector config. See ways: https://getrector.com/documentation/define-paths'
                 );
 
@@ -202,7 +201,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
 
             // read from cli paths arguments, eg: vendor/bin/rector process A B C which A, B, and C not exists
             $isSingular = count($paths) === 1;
-            $this->rectorStyle->error(
+            $this->outputPrinter->error(
                 sprintf(
                     'The following given path%s do%s not match any file%s or director%s: %s%s',
                     $isSingular ? '' : 's',
@@ -286,7 +285,7 @@ final readonly class ProcessCommand implements AliasedCommandInterface, DefaultC
             $levelOverflow->getSuggestedRuleset()
         ) : sprintf('->withSets(SetList::%s)', $levelOverflow->getSuggestedSetListConstant());
 
-        $this->rectorStyle->warning(sprintf(
+        $this->outputPrinter->warning(sprintf(
             'The "->%s()" level contains only %d rules, but you set level to %d.%sYou are using the full set now! Time to switch to more efficient "%s".',
             $levelOverflow->getConfigurationName(),
             $levelOverflow->getRuleCount(),

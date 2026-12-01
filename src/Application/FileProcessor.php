@@ -13,7 +13,6 @@ use Rector\Caching\Detector\ChangedFilesDetector;
 use Rector\ChangesReporting\ValueObjectFactory\ErrorFactory;
 use Rector\ChangesReporting\ValueObjectFactory\FileDiffFactory;
 use Rector\CodingStyle\ClassNameImport\UsedImportsResolver;
-use Rector\Console\Style\RectorStyle;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\FileSystem\FilePathHelper;
 use Rector\NodeTypeResolver\NodeScopeAndMetadataDecorator;
@@ -35,7 +34,6 @@ final readonly class FileProcessor
     public function __construct(
         private BetterStandardPrinter $betterStandardPrinter,
         private RectorNodeTraverser $rectorNodeTraverser,
-        private RectorStyle $rectorStyle,
         private FileDiffFactory $fileDiffFactory,
         private ChangedFilesDetector $changedFilesDetector,
         private ErrorFactory $errorFactory,
@@ -50,7 +48,7 @@ final readonly class FileProcessor
     public function processFile(File $file, Configuration $configuration): FileProcessResult
     {
         // 1. parse files to nodes
-        $parsingSystemError = $this->parseFileAndDecorateNodes($file);
+        $parsingSystemError = $this->parseFileAndDecorateNodes($file, $configuration);
         if ($parsingSystemError instanceof SystemError) {
             // we cannot process this file as the parsing and type resolving itself went wrong
             return new FileProcessResult([$parsingSystemError], null, false);
@@ -133,7 +131,7 @@ final readonly class FileProcessor
         return new FileProcessResult([], $file->getFileDiff(), $file->hasChanged());
     }
 
-    private function parseFileAndDecorateNodes(File $file): ?SystemError
+    private function parseFileAndDecorateNodes(File $file, Configuration $configuration): ?SystemError
     {
         try {
             try {
@@ -151,7 +149,7 @@ final readonly class FileProcessor
 
             return $this->errorFactory->createAutoloadError($analysedCodeException, $file->getFilePath());
         } catch (Throwable $throwable) {
-            if ($this->rectorStyle->isVerbose() || StaticPHPUnitEnvironment::isPHPUnitRun()) {
+            if ($configuration->isDebug() || StaticPHPUnitEnvironment::isPHPUnitRun()) {
                 throw $throwable;
             }
 
