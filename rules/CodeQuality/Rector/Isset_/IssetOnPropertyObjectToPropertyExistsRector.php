@@ -145,6 +145,16 @@ CODE_SAMPLE
             }
         }
 
+        if ($isNegated && count($newNodes) > 1) {
+            // ! isset($a, $b) is true when any of them is not set
+            $booleanOr = array_shift($newNodes);
+            foreach ($newNodes as $newNode) {
+                $booleanOr = new BooleanOr($booleanOr, $newNode);
+            }
+
+            return $booleanOr;
+        }
+
         return $this->nodeFactory->createReturnBooleanAnd($newNodes);
     }
 
