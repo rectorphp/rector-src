@@ -27,6 +27,7 @@ final class ComposerBasedTriggerPackages
             'doctrine/mongodb-odm',
             'doctrine/mongodb-odm-bundle',
             'doctrine/orm',
+            'doctrine/persistence',
             'gedmo/doctrine-extensions',
         ],
         'phpunit' => [
