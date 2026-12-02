@@ -8,10 +8,16 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ClosureUse;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Param;
@@ -120,6 +126,10 @@ CODE_SAMPLE
         $firstExpr = $firstArg->value;
         $secondExpr = $secondArg->value;
 
+        if ($secondExpr instanceof Concat && $this->hasUnsafeSplice($secondExpr)) {
+            return null;
+        }
+
         // variables spliced into the code string are read from the caller scope,
         // any other variable in the code is a local of the created function
         $outerVariableNames = $this->resolveOuterVariableNames($secondExpr);
@@ -149,6 +159,60 @@ CODE_SAMPLE
         ));
 
         return $refactored;
+    }
+
+    /**
+     * A spliced expression is evaluated once, at creation time, and its value becomes code.
+     * Moving it into the closure body is wrong when it has side effects,
+     * or when it is glued to a variable in the code, e.g. "($v' . $args . ')"
+     */
+    private function hasUnsafeSplice(Concat $concat): bool
+    {
+        $parts = $this->flattenConcat($concat);
+
+        foreach ($parts as $key => $part) {
+            if ($part instanceof String_) {
+                continue;
+            }
+
+            $sideEffectNode = $this->betterNodeFinder->findFirst(
+                $part,
+                static fn (Node $node): bool => $node instanceof PreInc
+                    || $node instanceof PostInc
+                    || $node instanceof PreDec
+                    || $node instanceof PostDec
+                    || $node instanceof Assign
+                    || $node instanceof AssignOp
+                    || $node instanceof AssignRef
+            );
+            if ($sideEffectNode instanceof Node) {
+                return true;
+            }
+
+            $previousPart = $parts[$key - 1] ?? null;
+            if ($previousPart instanceof String_ && preg_match('#\$\w+$#', $previousPart->value) === 1) {
+                return true;
+            }
+
+            $nextPart = $parts[$key + 1] ?? null;
+            if ($nextPart instanceof String_ && str_starts_with($nextPart->value, '$')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return Expr[]
+     */
+    private function flattenConcat(Expr $expr): array
+    {
+        if (! $expr instanceof Concat) {
+            return [$expr];
+        }
+
+        return [...$this->flattenConcat($expr->left), ...$this->flattenConcat($expr->right)];
     }
 
     /**
