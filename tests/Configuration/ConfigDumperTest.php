@@ -128,4 +128,14 @@ final class ConfigDumperTest extends AbstractLazyTestCase
             ],
         ], $dump['skips']);
     }
+
+    public function testTreatClassesAsFinal(): void
+    {
+        $this->freshRectorConfig->treatClassesAsFinal();
+
+        $dump = $this->configDumper->dump();
+        $this->assertTrue($dump['treat_classes_as_final']);
+
+        $this->freshRectorConfig->treatClassesAsFinal(false);
+    }
 }

@@ -29,7 +29,8 @@ final readonly class ConfigDumper
      *     rules: array<array{class: string, config: mixed}>,
      *     import_names: bool,
      *     import_short_classes: bool,
-     *     remove_unused_imports: bool
+     *     remove_unused_imports: bool,
+     *     treat_classes_as_final: bool
      * }
      */
     public function dump(): array
@@ -52,6 +53,10 @@ final readonly class ConfigDumper
             ),
             'remove_unused_imports' => SimpleParameterProvider::provideBoolParameter(
                 Option::REMOVE_UNUSED_IMPORTS,
+                false
+            ),
+            'treat_classes_as_final' => SimpleParameterProvider::provideBoolParameter(
+                Option::TREAT_CLASSES_AS_FINAL,
                 false
             ),
         ];
