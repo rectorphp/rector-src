@@ -26,6 +26,11 @@ final class ChangedFilesDetector
     // scopes the per-file cache key to the active --only / --only-suffix / --filter selection (empty = full run)
     private string $scopeSuffix = '';
 
+    /**
+     * @var array<string, string>
+     */
+    private array $dependentFileHashes = [];
+
     private ?string $configurationCacheKey = null;
 
     /**
@@ -72,7 +77,7 @@ final class ChangedFilesDetector
 
         $dependencyHashes = [];
         foreach ($dependentFilePaths as $dependentFilePath) {
-            $dependencyHashes[$this->cacheKeyPath($dependentFilePath)] = $this->hashFile($dependentFilePath);
+            $dependencyHashes[$this->cacheKeyPath($dependentFilePath)] = $this->hashDependentFile($dependentFilePath);
         }
 
         // one entry with both, so a warm run needs a single cache load per file
@@ -153,12 +158,24 @@ final class ChangedFilesDetector
                 return true;
             }
 
-            if ($this->hashFile($dependentFilePath) !== $dependentFileHash) {
+            if ($this->hashDependentFile($dependentFilePath) !== $dependentFileHash) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Many files depend on the same file, so its hash is computed once and reused for the rest of the run
+     */
+    private function hashDependentFile(string $filePath): string
+    {
+        // modification time and size are part of the key, so a file changed during the run is hashed again
+        clearstatcache(true, $filePath);
+        $memoKey = $filePath . '|' . filemtime($filePath) . '|' . filesize($filePath);
+
+        return $this->dependentFileHashes[$memoKey] ??= $this->hashFile($filePath);
     }
 
     private function getFilePathCacheKey(string $filePath): string
