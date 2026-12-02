@@ -10,6 +10,8 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Scalar\Float_;
@@ -89,6 +91,11 @@ CODE_SAMPLE
         }
 
         if ($node instanceof Coalesce) {
+            return null;
+        }
+
+        // strict comparison never casts, replacing the string would change the result
+        if ($node instanceof Identical || $node instanceof NotIdentical) {
             return null;
         }
 
