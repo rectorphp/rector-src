@@ -30,7 +30,7 @@ class SomeClass
     {
         return [
             LocalFormEvents::PRE_SUBMIT,
-            LocalFormEvents::PRE_SUBMIT,
+            LocalFormEvents::PRE_Bind,
             \Rector\Tests\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector\Source\DifferentClass::NEW_CONSTANT,
         ];
     }

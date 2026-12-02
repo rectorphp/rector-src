@@ -75,7 +75,7 @@ CODE_SAMPLE
             return null;
         }
 
-        foreach ($this->renameClassConstFetchesByOldConstant[strtolower($constantName)] ?? [] as $renameClassConstFetch) {
+        foreach ($this->renameClassConstFetchesByOldConstant[$constantName] ?? [] as $renameClassConstFetch) {
             if (! $this->isObjectType($node->class, $renameClassConstFetch->getOldObjectType())) {
                 continue;
             }
@@ -99,10 +99,10 @@ CODE_SAMPLE
     {
         Assert::allIsAOf($configuration, RenameClassConstFetchInterface::class);
 
-        // bucket by lowercased old constant name, matching the case-insensitive isName() lookup
+        // bucket by old constant name, class constant names are case-sensitive
         $this->renameClassConstFetchesByOldConstant = [];
         foreach ($configuration as $renameClassConstFetch) {
-            $this->renameClassConstFetchesByOldConstant[strtolower($renameClassConstFetch->getOldConstant())][] = $renameClassConstFetch;
+            $this->renameClassConstFetchesByOldConstant[$renameClassConstFetch->getOldConstant()][] = $renameClassConstFetch;
         }
     }
 
