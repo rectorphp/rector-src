@@ -30,7 +30,8 @@ final readonly class ConfigDumper
      *     import_names: bool,
      *     import_short_classes: bool,
      *     remove_unused_imports: bool,
-     *     treat_classes_as_final: bool
+     *     treat_classes_as_final: bool,
+     *     symfony_container_xml: string|null
      * }
      */
     public function dump(): array
@@ -59,6 +60,9 @@ final readonly class ConfigDumper
                 Option::TREAT_CLASSES_AS_FINAL,
                 false
             ),
+            'symfony_container_xml' => SimpleParameterProvider::hasParameter(Option::SYMFONY_CONTAINER_XML_PATH_PARAMETER)
+                ? SimpleParameterProvider::provideStringParameter(Option::SYMFONY_CONTAINER_XML_PATH_PARAMETER)
+                : null,
         ];
     }
 
