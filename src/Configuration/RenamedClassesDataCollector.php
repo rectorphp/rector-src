@@ -14,18 +14,21 @@ final class RenamedClassesDataCollector implements ResettableInterface
      */
     private array $oldToNewClasses = [];
 
+    /**
+     * keyed by lowercased old class, so lower and upper case match the same way
+     * @var array<string, string>
+     */
+    private array $lowercasedOldToNewClasses = [];
+
     public function reset(): void
     {
         $this->oldToNewClasses = [];
+        $this->lowercasedOldToNewClasses = [];
     }
 
-    /**
-     * keep public modifier and use internally on matchClassName() method
-     * to keep API as on Configuration level
-     */
-    public function hasOldClass(string $oldClass): bool
+    public function matchNewClass(string $oldClass): ?string
     {
-        return isset($this->oldToNewClasses[$oldClass]);
+        return $this->lowercasedOldToNewClasses[strtolower($oldClass)] ?? null;
     }
 
     /**
@@ -33,6 +36,10 @@ final class RenamedClassesDataCollector implements ResettableInterface
      */
     public function addOldToNewClasses(array $oldToNewClasses): void
     {
+        foreach ($oldToNewClasses as $oldClass => $newClass) {
+            $this->lowercasedOldToNewClasses[strtolower($oldClass)] = $newClass;
+        }
+
         /** @var array<string, string> $oldToNewClasses */
         $oldToNewClasses = [...$this->oldToNewClasses, ...$oldToNewClasses];
         $this->oldToNewClasses = $oldToNewClasses;
@@ -48,13 +55,12 @@ final class RenamedClassesDataCollector implements ResettableInterface
 
     public function matchClassName(ObjectType $objectType): ?ObjectType
     {
-        $className = $objectType->getClassName();
-
-        if (! $this->hasOldClass($className)) {
+        $newClass = $this->matchNewClass($objectType->getClassName());
+        if ($newClass === null) {
             return null;
         }
 
-        return new ObjectType($this->oldToNewClasses[$className]);
+        return new ObjectType($newClass);
     }
 
     /**

@@ -81,7 +81,8 @@ final class ClassRenamePhpDocNodeVisitor extends AbstractNodeVisitor
                 continue;
             }
 
-            if (! $objectType->equals($oldType)) {
+            // class names are case-insensitive
+            if (strtolower($objectType->getClassName()) !== strtolower($oldType->getClassName())) {
                 continue;
             }
 
