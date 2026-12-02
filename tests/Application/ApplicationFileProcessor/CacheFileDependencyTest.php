@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Application\ApplicationFileProcessor;
 
+use Iterator;
 use Nette\Utils\FileSystem;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rector\Application\ApplicationFileProcessor;
 use Rector\Caching\Detector\ChangedFilesDetector;
 use Rector\StaticReflection\DynamicSourceLocatorDecorator;
@@ -67,6 +69,128 @@ final class CacheFileDependencyTest extends AbstractLazyTestCase
         FileSystem::write($parentFilePath, $this->createParentContents(': string'));
 
         $this->assertTrue($this->changedFilesDetector->hasFileChanged($childFilePath));
+    }
+
+    /**
+     * @return Iterator<string, array{string, string, string}>
+     */
+    public static function provideNonAncestorDependencies(): Iterator
+    {
+        yield 'called method of another class' => [
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependency
+                {
+                    public function get()
+                    {
+                        return 'value';
+                    }
+                }
+                PHP
+,
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependency
+                {
+                    public function get(): string
+                    {
+                        return 'value';
+                    }
+                }
+                PHP
+,
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependent
+                {
+                    public function run()
+                    {
+                        return (new Dependency())->get();
+                    }
+                }
+                PHP
+,
+        ];
+
+        yield 'class referenced only in PHPDoc' => [
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependency
+                {
+                    public function get(): void
+                    {
+                    }
+                }
+                PHP
+,
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependency
+                {
+                    public function get(): string
+                    {
+                        return 'value';
+                    }
+                }
+                PHP
+,
+            <<<'PHP'
+                <?php
+
+                namespace RectorCacheDependency;
+
+                class Dependent
+                {
+                    /**
+                     * @var Dependency
+                     */
+                    public $dependency;
+                }
+                PHP
+,
+        ];
+    }
+
+    #[DataProvider('provideNonAncestorDependencies')]
+    public function testDependentIsReconsideredWhenNonAncestorDependencyChanges(
+        string $dependencyContents,
+        string $changedDependencyContents,
+        string $dependentContents
+    ): void {
+        $dependencyFilePath = $this->temporaryDirectory . '/Dependency.php';
+        $dependentFilePath = $this->temporaryDirectory . '/Dependent.php';
+
+        FileSystem::write($dependencyFilePath, $dependencyContents);
+        FileSystem::write($dependentFilePath, $dependentContents);
+
+        $this->make(DynamicSourceLocatorDecorator::class)->addPaths([$this->temporaryDirectory]);
+
+        $this->applicationFileProcessor->processFiles(
+            [$dependencyFilePath, $dependentFilePath],
+            new Configuration(isDryRun: true)
+        );
+
+        $this->assertFalse($this->changedFilesDetector->hasFileChanged($dependentFilePath));
+
+        // only the dependency changes, the dependent must not be served from the cache
+        FileSystem::write($dependencyFilePath, $changedDependencyContents);
+
+        $this->assertTrue($this->changedFilesDetector->hasFileChanged($dependentFilePath));
     }
 
     private function createParentContents(string $returnType): string
