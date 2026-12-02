@@ -92,10 +92,10 @@ final class RenamePropertyRector extends AbstractRector implements ConfigurableR
         Assert::allIsAOf($configuration, RenameProperty::class);
         $this->renamedProperties = $configuration;
 
-        // bucket by lowercased old property name for the per-fetch path
+        // bucket by old property name for the per-fetch path, property names are case-sensitive
         $this->renamedPropertiesByOldProperty = [];
         foreach ($configuration as $renameProperty) {
-            $this->renamedPropertiesByOldProperty[strtolower($renameProperty->getOldProperty())][] = $renameProperty;
+            $this->renamedPropertiesByOldProperty[$renameProperty->getOldProperty()][] = $renameProperty;
         }
     }
 
@@ -152,7 +152,7 @@ final class RenamePropertyRector extends AbstractRector implements ConfigurableR
             return null;
         }
 
-        foreach ($this->renamedPropertiesByOldProperty[strtolower($propertyName)] ?? [] as $renamedProperty) {
+        foreach ($this->renamedPropertiesByOldProperty[$propertyName] ?? [] as $renamedProperty) {
             $varPropertyFetch = $propertyFetch instanceof PropertyFetch ? $propertyFetch->var : $propertyFetch->class;
             if (! $this->isObjectType($varPropertyFetch, $renamedProperty->getObjectType())) {
                 continue;

@@ -6,6 +6,7 @@ use Rector\Tests\Renaming\Rector\PropertyFetch\RenamePropertyRector\Source\Class
 
 $someService = new ClassWithProperties();
 $someService->oldProperty = 5;
+$someService->anotherOldProperty = 5;
 $someService->anotherOLDProperty = 5;
 
 ?>
@@ -19,5 +20,6 @@ use Rector\Tests\Renaming\Rector\PropertyFetch\RenamePropertyRector\Source\Class
 $someService = new ClassWithProperties();
 $someService->newProperty = 5;
 $someService->anotherNewProperty = 5;
+$someService->anotherOLDProperty = 5;
 
 ?>
