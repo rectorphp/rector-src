@@ -14,6 +14,7 @@ use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
+use ReflectionProperty;
 
 final class ConfigDumperTest extends AbstractLazyTestCase
 {
@@ -137,5 +138,21 @@ final class ConfigDumperTest extends AbstractLazyTestCase
         $this->assertTrue($dump['treat_classes_as_final']);
 
         $this->freshRectorConfig->treatClassesAsFinal(false);
+    }
+
+    public function testSymfonyContainerXml(): void
+    {
+        $this->assertNull($this->configDumper->dump()['symfony_container_xml']);
+
+        $this->freshRectorConfig->symfonyContainerXml(__DIR__ . '/Source/container.xml');
+
+        $dump = $this->configDumper->dump();
+        $this->assertSame(__DIR__ . '/Source/container.xml', $dump['symfony_container_xml']);
+
+        // the parameter provider is static, unset it so it does not leak to the next test
+        $parametersReflectionProperty = new ReflectionProperty(SimpleParameterProvider::class, 'parameters');
+        $parameters = $parametersReflectionProperty->getValue();
+        unset($parameters[Option::SYMFONY_CONTAINER_XML_PATH_PARAMETER]);
+        $parametersReflectionProperty->setValue(null, $parameters);
     }
 }
