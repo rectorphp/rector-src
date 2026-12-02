@@ -21,7 +21,7 @@ class View
     }
 }
 
-class SkipOnFunctions implements \Stringable
+class CastReturnOnFunctions implements \Stringable
 {
     public function __construct(private array $items)
     {
@@ -75,7 +75,7 @@ class View
     }
 }
 
-class SkipOnFunctions implements \Stringable
+class CastReturnOnFunctions implements \Stringable
 {
     public function __construct(private array $items)
     {
