@@ -162,7 +162,7 @@ CODE_SAMPLE
             return ! is_numeric($expr->value);
         }
 
-        $exprStaticType = $this->getType($expr);
+        $exprStaticType = $this->getNativeType($expr);
         if ($exprStaticType instanceof ConstantStringType) {
             return ! is_numeric($exprStaticType->getValue());
         }
