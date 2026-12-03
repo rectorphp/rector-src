@@ -130,7 +130,7 @@ final readonly class ParameterTypeFromDataProviderResolver
      */
     private function resolveYieldedConstantArrayTypes(Expr $expr): array
     {
-        $yieldedType = $this->nodeTypeResolver->getType($expr);
+        $yieldedType = $this->nodeTypeResolver->getNativeType($expr);
 
         if ($yieldedType instanceof ConstantArrayType) {
             return [$yieldedType];
@@ -174,7 +174,7 @@ final readonly class ParameterTypeFromDataProviderResolver
                     continue;
                 }
 
-                $paramOnPositionTypes[] = $this->nodeTypeResolver->getType($singleDataProvidedSetItem->value);
+                $paramOnPositionTypes[] = $this->nodeTypeResolver->getNativeType($singleDataProvidedSetItem->value);
             }
         }
 
