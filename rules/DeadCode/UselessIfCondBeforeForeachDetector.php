@@ -122,7 +122,7 @@ final readonly class UselessIfCondBeforeForeachDetector
         }
 
         // is array though?
-        $arrayType = $scope->getType($empty->expr);
+        $arrayType = $scope->getNativeType($empty->expr);
         return $arrayType->isArray()
             ->yes();
     }
