@@ -104,8 +104,8 @@ final class RandomFunctionRector extends AbstractRector implements MinPhpVersion
             return true;
         }
 
-        $minType = $this->getType($args[0]->value);
-        $maxType = $this->getType($args[1]->value);
+        $minType = $this->getNativeType($args[0]->value);
+        $maxType = $this->getNativeType($args[1]->value);
         if (! $minType instanceof ConstantIntegerType || ! $maxType instanceof ConstantIntegerType) {
             return false;
         }
