@@ -7,6 +7,9 @@ namespace Rector\Tests\PhpParser\Printer;
 use Iterator;
 use PhpParser\Comment;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
@@ -14,6 +17,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -122,6 +126,39 @@ PHP;
 
         $printed = $this->betterStandardPrinter->print($outerCall);
         $this->assertSame('$foo->bar()' . "\n    ->baz()", $printed);
+    }
+
+    public function testNewlineOnFluentCallIndentsMultilineArgument(): void
+    {
+        SimpleParameterProvider::setParameter(Option::NEW_LINE_ON_FLUENT_CALL, false);
+
+        $innerItem = new MethodCall(new MethodCall(new Variable('rules'), 'string'), 'required');
+        $innerItem->setAttribute(AttributeKey::NEWLINE_ON_FLUENT_CALL, true);
+
+        $array = new Array_([new ArrayItem($innerItem, new String_('name'))]);
+        $array->setAttribute(AttributeKey::NEWLINED_ARRAY_PRINT, true);
+
+        $outerCall = new MethodCall(new MethodCall(new Variable('rules'), 'array'), 'each', [new Arg($array)]);
+        $outerCall->setAttribute(AttributeKey::NEWLINE_ON_FLUENT_CALL, true);
+
+        $returnedArray = new Array_([new ArrayItem($outerCall, new String_('items'))]);
+        $returnedArray->setAttribute(AttributeKey::NEWLINED_ARRAY_PRINT, true);
+
+        $return = new Return_($returnedArray);
+
+        $printed = $this->betterStandardPrinter->print($return);
+
+        $expected = <<<'PHP'
+return [
+    'items' => $rules->array()
+        ->each([
+            'name' => $rules->string()
+                ->required(),
+        ]),
+];
+PHP;
+
+        $this->assertSame($expected, $printed);
     }
 
     public function testNoNewlineOnFluentCallWithoutAttribute(): void
