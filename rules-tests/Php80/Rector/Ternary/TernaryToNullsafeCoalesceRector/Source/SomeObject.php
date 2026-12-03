@@ -29,4 +29,12 @@ final class SomeObject
     {
         return $this->name;
     }
+
+    /**
+     * @return string
+     */
+    public function findDocblockString()
+    {
+        return $this->name;
+    }
 }
