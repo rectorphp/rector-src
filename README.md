@@ -49,6 +49,10 @@ This project adheres to a [Contributor Code of Conduct](/CODE_OF_CONDUCT.md) By 
 * ![](https://github.com/rectorphp/rector-phpunit/actions/workflows/tests.yaml/badge.svg)
 ![](https://github.com/rectorphp/rector-phpunit/actions/workflows/code_analysis.yaml/badge.svg)
 
+**Pest** - https://github.com/rectorphp/rector-pest
+
+* ![](https://github.com/rectorphp/rector-pest/actions/workflows/code_analysis.yaml/badge.svg)
+
 **Doctrine** - https://github.com/rectorphp/rector-doctrine
 
 * ![](https://github.com/rectorphp/rector-doctrine/actions/workflows/tests.yaml/badge.svg)

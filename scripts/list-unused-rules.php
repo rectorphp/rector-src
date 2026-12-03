@@ -19,6 +19,7 @@ $rectorClasses = $rectorClassFinder->find([
     __DIR__ . '/../rules',
     __DIR__ . '/../vendor/rector/rector-doctrine',
     __DIR__ . '/../vendor/rector/rector-phpunit',
+    __DIR__ . '/../vendor/rector/rector-pest',
     __DIR__ . '/../vendor/rector/rector-symfony',
     __DIR__ . '/../vendor/rector/rector-downgrade-php',
 ]);
@@ -33,6 +34,7 @@ $rectorSetFiles = $rectorSeFinder->find([
     __DIR__ . '/../vendor/rector/rector-symfony/config/sets',
     __DIR__ . '/../vendor/rector/rector-doctrine/config/sets',
     __DIR__ . '/../vendor/rector/rector-phpunit/config/sets',
+    __DIR__ . '/../vendor/rector/rector-pest/config/sets',
     __DIR__ . '/../vendor/rector/rector-downgrade-php/config/set',
 ]);
 

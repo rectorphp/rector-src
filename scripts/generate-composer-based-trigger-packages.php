@@ -7,7 +7,9 @@ use Entropy\Console\Output\OutputPrinter;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
+use Rector\Configuration\RectorConfigBuilder;
 use Rector\Doctrine\Set\DoctrineSetList;
+use Rector\Pest\Set\PestSetList;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
@@ -21,14 +23,14 @@ $composerBasedSetFiles = [
     'twig' => TwigSetList::COMPOSER_BASED,
     'doctrine' => DoctrineSetList::COMPOSER_BASED,
     'phpunit' => PHPUnitSetList::COMPOSER_BASED,
+    'pest' => PestSetList::COMPOSER_BASED,
     'symfony' => SymfonySetList::COMPOSER_BASED,
 ];
 
-// rector-laravel, drupal-rector and rector-pest are not required here, so their sets cannot be read
+// rector-laravel and drupal-rector are not required here, so their sets cannot be read
 $extensionTriggerPackages = [
     'laravel' => ['laravel/framework', 'illuminate/support'],
     'drupal' => ['drupal/core'],
-    'pest' => ['pestphp/pest'],
 ];
 
 $triggerPackages = [];
@@ -85,6 +87,13 @@ foreach ($composerBasedSetFiles as $argumentName => $composerBasedSetFile) {
 }
 
 $triggerPackages = array_merge($triggerPackages, $extensionTriggerPackages);
+
+// keep the order of withComposerBased() arguments
+$argumentNames = array_map(
+    static fn (ReflectionParameter $reflectionParameter): string => $reflectionParameter->getName(),
+    new ReflectionMethod(RectorConfigBuilder::class, 'withComposerBased')->getParameters()
+);
+$triggerPackages = array_merge(array_intersect_key(array_fill_keys($argumentNames, []), $triggerPackages), $triggerPackages);
 
 $printedTriggerPackages = '';
 foreach ($triggerPackages as $argumentName => $packageNames) {
