@@ -223,7 +223,7 @@ CODE_SAMPLE
 
         $booleanAnd = $if->cond;
 
-        $leftType = $this->getType($booleanAnd->left);
+        $leftType = $this->getNativeType($booleanAnd->left);
         if (! $leftType->isTrue()->yes()) {
             return null;
         }
