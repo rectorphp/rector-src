@@ -29,7 +29,7 @@ final readonly class ExprBoolCaster
 
     public function boolCastOrNullCompareIfNeeded(Expr $expr): Expr
     {
-        $exprStaticType = $this->nodeTypeResolver->getType($expr);
+        $exprStaticType = $this->nodeTypeResolver->getNativeType($expr);
         if (! TypeCombinator::containsNull($exprStaticType)) {
             if (! $this->isBoolCastNeeded($expr, $exprStaticType)) {
                 return $expr;
