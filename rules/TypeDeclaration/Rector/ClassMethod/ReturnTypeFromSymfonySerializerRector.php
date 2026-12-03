@@ -111,7 +111,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (! $this->isObjectType($returnExpr->var, new ObjectType('Symfony\Component\Serializer\Serializer'))) {
+        if (! new ObjectType('Symfony\Component\Serializer\Serializer')->isSuperTypeOf($this->getNativeType($returnExpr->var))->yes()) {
             return null;
         }
 
