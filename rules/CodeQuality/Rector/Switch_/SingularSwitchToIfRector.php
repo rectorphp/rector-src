@@ -112,8 +112,8 @@ CODE_SAMPLE
      */
     private function createComparison(Expr $leftExpr, Expr $rightExpr): Equal|Identical
     {
-        $leftType = $this->getType($leftExpr);
-        $rightType = $this->getType($rightExpr);
+        $leftType = $this->getNativeType($leftExpr);
+        $rightType = $this->getNativeType($rightExpr);
 
         if ($leftType->isInteger()->yes() && $rightType->isInteger()->yes()) {
             return new Identical($leftExpr, $rightExpr);
