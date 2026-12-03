@@ -24,10 +24,11 @@ $composerBasedSetFiles = [
     'symfony' => SymfonySetList::COMPOSER_BASED,
 ];
 
-// rector-laravel and drupal-rector are not required here, so their sets cannot be read
+// rector-laravel, drupal-rector and rector-pest are not required here, so their sets cannot be read
 $extensionTriggerPackages = [
     'laravel' => ['laravel/framework', 'illuminate/support'],
     'drupal' => ['drupal/core'],
+    'pest' => ['pestphp/pest'],
 ];
 
 $triggerPackages = [];
