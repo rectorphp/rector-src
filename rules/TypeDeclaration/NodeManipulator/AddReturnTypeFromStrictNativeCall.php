@@ -56,7 +56,7 @@ final readonly class AddReturnTypeFromStrictNativeCall
 
         $callLikeTypes = [];
         foreach ($nativeCallLikes as $nativeCallLike) {
-            $callLikeTypes[] = $this->nodeTypeResolver->getType($nativeCallLike);
+            $callLikeTypes[] = $this->nodeTypeResolver->getNativeType($nativeCallLike);
         }
 
         $returnType = $this->typeFactory->createMixedPassedOrUnionTypeAndKeepConstant($callLikeTypes);
