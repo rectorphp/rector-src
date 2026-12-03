@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -153,6 +154,12 @@ CODE_SAMPLE
                         $propertyName = $this->getName($previous);
                         return $propertyName === null ? null : 'this->' . $propertyName;
                     }
+                }
+
+                // Some::$property, namespace it to avoid collision with a local variable of the same name
+                if ($nodeVar instanceof StaticPropertyFetch) {
+                    $propertyName = $this->getName($nodeVar);
+                    return $propertyName === null ? null : 'static::' . $propertyName;
                 }
 
                 return $this->getName($nodeVar);
