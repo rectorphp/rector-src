@@ -18,11 +18,11 @@ final readonly class AssignVariableTypeResolver
 
     public function resolve(Assign $assign): Type
     {
-        $exprType = $this->nodeTypeResolver->getType($assign->expr);
+        $exprType = $this->nodeTypeResolver->getNativeType($assign->expr);
         if ($exprType instanceof UnionType) {
             return $exprType;
         }
 
-        return $this->nodeTypeResolver->getType($assign->var);
+        return $this->nodeTypeResolver->getNativeType($assign->var);
     }
 }
