@@ -47,8 +47,9 @@ final class RemoveReflectionSetAccessibleCallsRector extends AbstractRector impl
             return null;
         }
 
-        if ($this->isObjectType($methodCall->var, new ObjectType('ReflectionProperty'))
-            || $this->isObjectType($methodCall->var, new ObjectType('ReflectionMethod'))
+        $callerType = $this->getNativeType($methodCall->var);
+        if (new ObjectType('ReflectionProperty')->isSuperTypeOf($callerType)->yes()
+            || new ObjectType('ReflectionMethod')->isSuperTypeOf($callerType)->yes()
         ) {
             return NodeVisitor::REMOVE_NODE;
         }
