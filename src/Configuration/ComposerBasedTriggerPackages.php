@@ -103,5 +103,8 @@ final class ComposerBasedTriggerPackages
         'drupal' => [
             'drupal/core',
         ],
+        'pest' => [
+            'pestphp/pest',
+        ],
     ];
 }
