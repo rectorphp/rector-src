@@ -30,6 +30,7 @@
         "rector/extension-installer": "^0.11.2",
         "rector/rector-doctrine": "dev-main",
         "rector/rector-downgrade-php": "dev-main",
+        "rector/rector-pest": "dev-main",
         "rector/rector-phpunit": "dev-main",
         "rector/rector-symfony": "dev-main",
         "sebastian/diff": "^9.0",
@@ -107,7 +108,7 @@
         "rector": "bin/rector process --ansi",
         "duplicated-code": "vendor/bin/swiss-knife duplicated-code src rules --min-tokens 150 --min-lines 5",
         "preload": "php build/build-preload.php .",
-        "release": "vendor/bin/rng --from-commit X --to-commit Y --remote-repository rectorphp/rector-symfony --remote-repository rectorphp/rector-doctrine --remote-repository rectorphp/rector-phpunit"
+        "release": "vendor/bin/rng --from-commit X --to-commit Y --remote-repository rectorphp/rector-symfony --remote-repository rectorphp/rector-doctrine --remote-repository rectorphp/rector-phpunit --remote-repository rectorphp/rector-pest"
     },
     "config": {
         "sort-packages": true,

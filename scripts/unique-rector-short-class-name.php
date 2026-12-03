@@ -14,6 +14,7 @@ $rectorClassNames = $rectorClassFinder->find([
     __DIR__ . '/../rules',
     __DIR__ . '/../vendor/rector/rector-doctrine',
     __DIR__ . '/../vendor/rector/rector-phpunit',
+    __DIR__ . '/../vendor/rector/rector-pest',
     __DIR__ . '/../vendor/rector/rector-symfony',
     __DIR__ . '/../vendor/rector/rector-downgrade-php',
 ]);

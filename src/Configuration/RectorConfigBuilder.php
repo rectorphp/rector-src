@@ -701,7 +701,8 @@ final class RectorConfigBuilder
             $this->sets[] = DrupalSetList::COMPOSER_BASED;
         }
 
-        if ($pest && class_exists('Rector\Pest\Set\PestSetList') && constant('Rector\Pest\Set\PestSetList::COMPOSER_BASED')) {
+        if ($pest) {
+            // single set, as every rule inside is bound to the installed Pest version on its own
             $this->sets[] = PestSetList::COMPOSER_BASED;
         }
 
