@@ -96,7 +96,7 @@ CODE_SAMPLE
             $exprs = [...$node->init, ...$node->cond, ...$node->loop];
         } else {
             // iterating a generator or an Iterator runs its code
-            if (! $this->getType($node->expr)->isArray()->yes()) {
+            if (! $this->getNativeType($node->expr)->isArray()->yes()) {
                 return null;
             }
 
