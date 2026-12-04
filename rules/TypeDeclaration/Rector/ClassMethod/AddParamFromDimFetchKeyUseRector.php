@@ -114,7 +114,7 @@ CODE_SAMPLE
                 }
 
                 foreach ($dimFetches as $dimFetch) {
-                    $dimFetchType = $this->getType($dimFetch->var);
+                    $dimFetchType = $this->getNativeType($dimFetch->var);
 
                     if (! $dimFetchType instanceof ArrayType && ! $dimFetchType instanceof ConstantArrayType) {
                         continue 2;
