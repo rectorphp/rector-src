@@ -172,6 +172,7 @@ final readonly class TrustedClassMethodPropertyTypeInferer
                     return null;
                 }
 
+                // @phpstan-ignore rector.docblockAwareTypeCall
                 $paramStaticType = $this->nodeTypeResolver->getType($node);
 
                 return NodeVisitor::STOP_TRAVERSAL;
