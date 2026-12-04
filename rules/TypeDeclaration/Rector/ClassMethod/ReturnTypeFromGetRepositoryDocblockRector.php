@@ -206,7 +206,7 @@ CODE_SAMPLE
 
     private function isEntityManagerType(MethodCall $methodCall): bool
     {
-        $callerType = $this->getType($methodCall->var);
+        $callerType = $this->getNativeType($methodCall->var);
         if (! $callerType instanceof ObjectType) {
             return false;
         }
