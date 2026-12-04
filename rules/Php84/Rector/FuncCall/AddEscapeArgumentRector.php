@@ -93,7 +93,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (! $this->isObjectType($node->var, new ObjectType('SplFileObject'))) {
+        if (! new ObjectType('SplFileObject')->isSuperTypeOf($this->getNativeType($node->var))->yes()) {
             return null;
         }
 
