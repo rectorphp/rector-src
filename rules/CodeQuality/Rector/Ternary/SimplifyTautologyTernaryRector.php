@@ -63,8 +63,8 @@ final class SimplifyTautologyTernaryRector extends AbstractRector
         }
 
         // on float, -0.0 === 0.0, so the value the ternary gives can differ from the one it was compared with
-        if ($this->mayHoldFloat($this->getType($node->cond->left)) && $this->mayHoldFloat(
-            $this->getType($node->cond->right)
+        if ($this->mayHoldFloat($this->getNativeType($node->cond->left)) && $this->mayHoldFloat(
+            $this->getNativeType($node->cond->right)
         )) {
             return null;
         }
