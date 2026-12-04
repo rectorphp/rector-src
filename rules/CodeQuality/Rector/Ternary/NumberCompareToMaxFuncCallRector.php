@@ -104,12 +104,12 @@ CODE_SAMPLE
 
     private function areIntegersCompared(BinaryOp $binaryOp): bool
     {
-        $leftType = $this->getType($binaryOp->left);
+        $leftType = $this->getNativeType($binaryOp->left);
         if (! $leftType->isInteger()->yes()) {
             return false;
         }
 
-        $rightType = $this->getType($binaryOp->right);
+        $rightType = $this->getNativeType($binaryOp->right);
         return $rightType->isInteger()
             ->yes();
     }
