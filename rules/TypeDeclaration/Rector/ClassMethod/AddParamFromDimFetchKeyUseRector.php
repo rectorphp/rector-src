@@ -121,6 +121,7 @@ CODE_SAMPLE
                     }
 
                     if ($dimFetch->dim instanceof Variable) {
+                        // @phpstan-ignore rector.docblockAwareTypeCall
                         $type = $this->getType($dimFetch->dim);
                         if ($type instanceof UnionType) {
                             continue 2;

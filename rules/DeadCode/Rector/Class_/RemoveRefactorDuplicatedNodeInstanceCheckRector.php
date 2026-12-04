@@ -169,6 +169,7 @@ CODE_SAMPLE
      */
     private function getInstanceofNodeClass(Instanceof_ $instanceof): ?string
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $checkedClassType = $this->getType($instanceof->class);
         if (! $checkedClassType instanceof ObjectType) {
             return null;

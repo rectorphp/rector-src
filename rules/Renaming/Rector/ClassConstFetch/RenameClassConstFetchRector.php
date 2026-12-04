@@ -76,6 +76,7 @@ CODE_SAMPLE
         }
 
         foreach ($this->renameClassConstFetchesByOldConstant[strtolower($constantName)] ?? [] as $renameClassConstFetch) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             if (! $this->isObjectType($node->class, $renameClassConstFetch->getOldObjectType())) {
                 continue;
             }

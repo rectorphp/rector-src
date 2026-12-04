@@ -129,6 +129,7 @@ abstract class AbstractRector implements RectorInterface
 
     protected function isObjectType(Node $node, ObjectType $objectType): bool
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return $this->nodeTypeResolver->isObjectType($node, $objectType);
     }
 
@@ -137,6 +138,7 @@ abstract class AbstractRector implements RectorInterface
      */
     protected function getType(Node $node): Type
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return $this->nodeTypeResolver->getType($node);
     }
 

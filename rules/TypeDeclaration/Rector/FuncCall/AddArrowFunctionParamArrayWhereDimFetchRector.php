@@ -109,6 +109,7 @@ CODE_SAMPLE
             $dimFetchVariableNames = $this->resolveDimFetchVariableNames($closureExpr);
 
             // the items type does not change per closure param, resolve it once
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $type = $this->getType($closureItems);
             if ($this->hasNonArrayItems($type)) {
                 continue;

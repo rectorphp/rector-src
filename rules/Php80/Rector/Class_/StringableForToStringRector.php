@@ -162,6 +162,7 @@ CODE_SAMPLE
                 return null;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $type = $this->getType($subNode->expr);
             if ($type->isString()->yes()) {
                 return null;

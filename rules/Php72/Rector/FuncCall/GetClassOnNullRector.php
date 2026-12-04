@@ -101,7 +101,9 @@ CODE_SAMPLE
 
             $firstArgValue = $firstArg->value;
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $firstArgType = $this->getType($firstArgValue);
+            // @phpstan-ignore rector.docblockAwareTypeCall
             if (! $this->nodeTypeResolver->isNullableType($firstArgValue) && ! $firstArgType->isNull()->yes()) {
                 return null;
             }

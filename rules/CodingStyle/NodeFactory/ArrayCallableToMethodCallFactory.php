@@ -45,6 +45,7 @@ final readonly class ArrayCallableToMethodCallFactory
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $firstItemType = $this->nodeTypeResolver->getType($firstItem->value);
         $className = ClassNameFromObjectTypeResolver::resolve($firstItemType);
 

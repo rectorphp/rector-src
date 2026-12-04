@@ -98,6 +98,7 @@ CODE_SAMPLE
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $propertyDefaultType = $this->getType($soleProperty->default);
 
             $propertyPhpDocInfo = $this->phpDocInfoFactory->createFromNodeOrEmpty($property);

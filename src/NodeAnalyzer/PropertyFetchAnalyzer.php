@@ -56,7 +56,9 @@ final readonly class PropertyFetchAnalyzer
         }
 
         $variableType = $node instanceof StaticPropertyFetch
+            // @phpstan-ignore rector.docblockAwareTypeCall
             ? $this->nodeTypeResolver->getType($node->class)
+            // @phpstan-ignore rector.docblockAwareTypeCall
             : $this->nodeTypeResolver->getType($node->var);
 
         // patch clone usage

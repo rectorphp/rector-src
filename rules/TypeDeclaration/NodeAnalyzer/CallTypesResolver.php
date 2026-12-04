@@ -142,6 +142,7 @@ final readonly class CallTypesResolver
 
     private function resolveArgValueType(Arg $arg): Type
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $argValueType = $this->nodeTypeResolver->getType($arg->value);
 
         return $this->normalizeType($argValueType);

@@ -16,6 +16,7 @@ final readonly class StringTypeAnalyzer
 
     public function isStringOrUnionStringOnlyType(Expr $expr): bool
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $nodeType = $this->nodeTypeResolver->getType($expr);
         return $nodeType->isString()
             ->yes();
