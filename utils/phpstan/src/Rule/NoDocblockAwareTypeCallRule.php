@@ -112,13 +112,6 @@ final class NoDocblockAwareTypeCallRule implements Rule
         if (new ObjectType(Expr::class)->isSuperTypeOf($argType)->no()) {
             return true;
         }
-
-        foreach (self::SAFE_EXPR_CLASSES as $safeExprClass) {
-            if (new ObjectType($safeExprClass)->isSuperTypeOf($argType)->yes()) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::SAFE_EXPR_CLASSES, fn(string $safeExprClass): bool => new ObjectType($safeExprClass)->isSuperTypeOf($argType)->yes());
     }
 }
