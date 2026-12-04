@@ -82,7 +82,10 @@ final readonly class ParamAnalyzer
                 return NodeVisitor::STOP_TRAVERSAL;
             }
 
-            if ($node instanceof Closure && $this->isVariableInClosureUses($node, $param->var)) {
+            if ($node instanceof Closure && $param->var instanceof Variable && $this->isVariableInClosureUses(
+                $node,
+                $param->var
+            )) {
                 $isParamUsed = true;
                 return NodeVisitor::STOP_TRAVERSAL;
             }

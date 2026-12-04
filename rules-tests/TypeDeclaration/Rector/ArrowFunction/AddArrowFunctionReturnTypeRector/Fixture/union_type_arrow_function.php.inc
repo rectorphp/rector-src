@@ -20,7 +20,7 @@ class Fixture
 {
     public function run()
     {
-        fn (): array|bool|int => rand(0, 1) ? true : (rand(0, 1) ? [] : 0);
+        fn (): bool|array|int => rand(0, 1) ? true : (rand(0, 1) ? [] : 0);
     }
 }
 

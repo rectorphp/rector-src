@@ -112,10 +112,6 @@ parameters:
             path: src/PhpParser/Printer/BetterStandardPrinter.php
 
         -
-            identifier: argument.templateType
-            path: rules/TypeDeclaration/Rector/FunctionLike/AddClosureParamTypeForArrayReduceRector.php
-
-        -
             identifier: argument.type
             message: '#(.*?) class\-string, string given#'
 
@@ -147,7 +143,6 @@ parameters:
             identifier: argument.type
             paths:
                 - rules/Privatization/TypeManipulator/TypeNormalizer.php
-                - rules/TypeDeclaration/Rector/FunctionLike/AddClosureParamTypeForArrayReduceRector.php
                 - rules/TypeDeclarationDocblocks/Rector/Class_/AddVarArrayDocblockFromDimFetchAssignRector.php
                 - src/NodeTypeResolver/PHPStan/Type/TypeFactory.php
 
