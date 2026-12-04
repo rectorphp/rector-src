@@ -33,6 +33,7 @@ final readonly class CallCollectionAnalyzer
     {
         foreach ($calls as $call) {
             $callerRoot = $call instanceof StaticCall ? $call->class : $call->var;
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $callerType = $this->nodeTypeResolver->getType($callerRoot);
 
             // a nullsafe call caller is nullable by design; drop null to resolve the object class

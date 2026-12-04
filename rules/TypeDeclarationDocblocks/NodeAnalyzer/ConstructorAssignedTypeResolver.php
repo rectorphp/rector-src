@@ -49,6 +49,7 @@ final readonly class ConstructorAssignedTypeResolver
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->nodeTypeResolver->getType($assign->expr);
         }
 

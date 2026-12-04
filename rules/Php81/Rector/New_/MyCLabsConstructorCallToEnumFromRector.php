@@ -73,6 +73,7 @@ CODE_SAMPLE
 
     private function refactorConstructorCallToStaticFromCall(New_ $new): ?StaticCall
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($new->class, new ObjectType(self::MY_C_LABS_CLASS))) {
             return null;
         }

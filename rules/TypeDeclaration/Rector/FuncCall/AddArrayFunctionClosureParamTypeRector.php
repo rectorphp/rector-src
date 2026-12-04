@@ -110,6 +110,7 @@ CODE_SAMPLE
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $passedExprType = $this->getType($arrayArg->value);
 
             $singlePassedExprType = $this->resolveArrayItemType($passedExprType);

@@ -82,6 +82,7 @@ CODE_SAMPLE
             return $this->refactorMethodCall($node, $enumCaseName);
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'))) {
             return null;
         }
@@ -132,6 +133,7 @@ CODE_SAMPLE
 
     private function isVendorEnumExpr(Expr $expr): bool
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return array_any($this->getType($expr)->getObjectClassNames(), fn (string $className): bool => $this->reflectionProvider->hasClass($className) && $this->isVendorClass($className));
     }
 
@@ -216,9 +218,11 @@ CODE_SAMPLE
     private function isCallerClassEnum(StaticCall|MethodCall $node): bool
     {
         if ($node instanceof StaticCall) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->isObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'));
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return $this->isObjectType($node->var, new ObjectType('MyCLabs\Enum\Enum'));
     }
 
@@ -272,6 +276,7 @@ CODE_SAMPLE
      */
     private function getPropertyFetchOrVariable(PropertyFetch|Variable $expr): null|PropertyFetch|Variable
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($expr, new ObjectType('MyCLabs\Enum\Enum'))) {
             return null;
         }
@@ -304,6 +309,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($methodCall->var, new ObjectType('MyCLabs\Enum\Enum'))) {
             return null;
         }

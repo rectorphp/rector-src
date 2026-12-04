@@ -7,6 +7,7 @@ rules:
     - Rector\Utils\PHPStan\Rule\NoResolveClassReflectionInForeachRule
     - Rector\Utils\PHPStan\Rule\NoGetClassReflectionOnScopeRule
     - Rector\Utils\PHPStan\Rule\NoTrinaryLogicInConditionRule
+    - Rector\Utils\PHPStan\Rule\NoDocblockAwareTypeCallRule
     - Rector\Utils\PHPStan\Rule\RegisterRectorRule
 
 parameters:

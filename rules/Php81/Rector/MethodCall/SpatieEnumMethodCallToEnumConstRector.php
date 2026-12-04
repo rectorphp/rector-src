@@ -79,6 +79,7 @@ CODE_SAMPLE
             return $this->refactorMethodCall($node, $enumCaseName);
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($node->class, new ObjectType(self::SPATIE_FQN))) {
             return null;
         }
@@ -131,6 +132,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($methodCall->var, new ObjectType(self::SPATIE_FQN))) {
             return null;
         }

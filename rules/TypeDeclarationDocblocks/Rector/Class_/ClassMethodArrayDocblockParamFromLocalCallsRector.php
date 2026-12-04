@@ -134,6 +134,7 @@ CODE_SAMPLE
                 // "non-empty-array" would otherwise contradict an "= []" default - unite with the default type so
                 // the resulting @param never conflicts with the method signature
                 if ($param->default instanceof Expr) {
+                    // @phpstan-ignore rector.docblockAwareTypeCall
                     $defaultType = $this->getType($param->default);
                     $resolvedParameterType = TypeCombinator::union($resolvedParameterType, $defaultType);
                 }

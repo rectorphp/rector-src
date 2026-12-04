@@ -118,6 +118,7 @@ CODE_SAMPLE
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $assignedExprType = $this->getType($exprs[0]);
             $iterableType = new ArrayType(new MixedType(), $assignedExprType);
             $hasParamTypeChanged = $this->nodeDocblockTypeDecorator->decorateGenericIterableParamType(

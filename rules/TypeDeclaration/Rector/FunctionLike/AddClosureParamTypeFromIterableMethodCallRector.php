@@ -102,6 +102,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $varType = $this->getType($node->var);
 
         if (! $varType instanceof IntersectionType || ! $varType->isIterable()->yes()) {

@@ -102,6 +102,7 @@ CODE_SAMPLE
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $arrayType = $this->getType($arg->value);
             if (! $arrayType instanceof ArrayType) {
                 continue;

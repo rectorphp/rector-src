@@ -47,10 +47,12 @@ final readonly class NoDiscardCallAnalyzer
         }
 
         if ($expr instanceof StaticCall) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $classNames = $this->nodeTypeResolver->getType($expr->class)
                 ->getObjectClassNames();
             $methodName = $this->nodeNameResolver->getName($expr->name);
         } elseif ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $classNames = $this->nodeTypeResolver->getType($expr->var)
                 ->getObjectClassNames();
             $methodName = $this->nodeNameResolver->getName($expr->name);

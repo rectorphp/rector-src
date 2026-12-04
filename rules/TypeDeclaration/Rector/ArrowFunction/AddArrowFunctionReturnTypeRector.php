@@ -65,6 +65,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $docblockType = $this->getType($node->expr);
         if ($type instanceof MixedType && $docblockType instanceof NullType) {
             return null;

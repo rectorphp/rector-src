@@ -157,6 +157,7 @@ CODE_SAMPLE
         }
 
         $classType = $this->getType($instanceof->class);
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $exprType = $this->getType($instanceof->expr);
 
         $isSameStaticTypeOrSubtype = $classType->equals($exprType) || $classType->isSuperTypeOf($exprType)

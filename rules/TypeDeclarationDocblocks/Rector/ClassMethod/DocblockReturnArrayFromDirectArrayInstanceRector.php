@@ -132,6 +132,7 @@ CODE_SAMPLE
         }
 
         // resolve simple type
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $returnedType = $this->getType($soleReturn->expr);
         if (! $returnedType instanceof ConstantArrayType) {
             return null;

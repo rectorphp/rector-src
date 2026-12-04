@@ -72,6 +72,7 @@ final readonly class YieldTypeResolver
                 return [];
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $resolvedType = $this->nodeTypeResolver->getType($value);
             if ($resolvedType instanceof MixedType) {
                 continue;

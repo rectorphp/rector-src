@@ -133,6 +133,7 @@ CODE_SAMPLE
                 continue;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             if ($param->default instanceof Expr && ! $this->getType($param->default)->isArray()->yes()) {
                 continue;
             }
@@ -240,6 +241,7 @@ CODE_SAMPLE
             }
 
             // skip possible strings
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $variableType = $this->getType($node->var);
             if ($variableType->isString()->yes()) {
                 // force set to false to avoid too early replaced
@@ -248,6 +250,7 @@ CODE_SAMPLE
             }
 
             // skip integer in possibly string type as string can be accessed via int
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $dimType = $this->getType($node->dim);
             if ($dimType->isInteger()->yes() && $variableType->isString()->maybe()) {
                 return null;
@@ -427,6 +430,7 @@ CODE_SAMPLE
                     return false;
                 }
 
+                // @phpstan-ignore rector.docblockAwareTypeCall
                 return $this->isArrayAccess($this->getType($args[$position]->value));
             }
         );

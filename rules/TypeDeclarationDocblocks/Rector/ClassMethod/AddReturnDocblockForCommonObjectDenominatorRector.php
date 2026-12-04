@@ -124,6 +124,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $returnedType = $this->getType($onlyReturnWithExpr->expr);
         if (! $returnedType instanceof ConstantArrayType) {
             return null;

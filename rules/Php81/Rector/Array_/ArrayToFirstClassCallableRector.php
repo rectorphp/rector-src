@@ -145,6 +145,7 @@ CODE_SAMPLE
 
         $args = [new VariadicPlaceholder()];
         if ($callerExpr instanceof ClassConstFetch) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $type = $this->getType($callerExpr->class);
             if ($type instanceof FullyQualifiedObjectType && $this->isNonStaticOtherObject(
                 $type,
