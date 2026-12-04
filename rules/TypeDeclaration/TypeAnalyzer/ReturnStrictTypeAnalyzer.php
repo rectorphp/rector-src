@@ -158,7 +158,7 @@ final readonly class ReturnStrictTypeAnalyzer
 
     private function resolveLiteralReturnNode(Array_|Scalar $returnedExpr, Scope $scope): ?Node
     {
-        $returnType = $scope->getType($returnedExpr);
+        $returnType = $scope->getNativeType($returnedExpr);
         return $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($returnType, TypeKind::RETURN);
     }
 
