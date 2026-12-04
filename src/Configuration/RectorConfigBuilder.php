@@ -557,7 +557,8 @@ final class RectorConfigBuilder
 
         $this->isWithPhpSetsUsed = true;
 
-        $pickedPhpVersions = array_keys(array_filter([
+        $pickedPhpVersions = [];
+        foreach ([
             PhpVersion::PHP_53 => $php53,
             PhpVersion::PHP_54 => $php54,
             PhpVersion::PHP_55 => $php55,
@@ -574,7 +575,11 @@ final class RectorConfigBuilder
             PhpVersion::PHP_84 => $php84,
             PhpVersion::PHP_85 => $php85,
             PhpVersion::PHP_86 => $php86,
-        ]));
+        ] as $phpVersion => $isPicked) {
+            if ($isPicked) {
+                $pickedPhpVersions[] = $phpVersion;
+            }
+        }
 
         if ($pickedPhpVersions !== []) {
             Notifier::errorWithPhpSetsNotSuitableForPHP74AndLower();
