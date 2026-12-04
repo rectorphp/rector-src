@@ -261,15 +261,7 @@ CODE_SAMPLE
             }
 
             // argument added and type has been changed
-            if ($this->changedArgumentsDetector->isTypeChanged($param, $argumentAdder->getArgumentType())) {
-                return true;
-            }
-
-            // argument already added with the same type and default value, nothing left to add
-            $hasType = $param->type instanceof Node || $argumentAdder->getArgumentType() === null;
-            $hasDefault = $argumentAdder instanceof ArgumentAdderWithoutDefaultValue || $param->default instanceof Expr;
-
-            return $hasType && $hasDefault;
+            return $this->changedArgumentsDetector->isTypeChanged($param, $argumentAdder->getArgumentType());
         }
 
         $arguments = $node->getArgs();
@@ -331,6 +323,12 @@ CODE_SAMPLE
             throw new ShouldNotHappenException();
         }
 
+        // param already exists, fill only missing parts to keep its attributes and flags
+        if (isset($classMethod->params[$position])) {
+            $this->fillExistingParam($classMethod->params[$position], $argumentAdder, $type);
+            return;
+        }
+
         if ($argumentAdder instanceof ArgumentAdder) {
             $param = new Param(new Variable($argumentName), BuilderHelpers::normalizeValue(
                 $argumentAdder->getArgumentDefaultValue()
@@ -345,6 +343,22 @@ CODE_SAMPLE
 
         $classMethod->params[$position] = $param;
         $this->hasChanged = true;
+    }
+
+    private function fillExistingParam(
+        Param $param,
+        ArgumentAdder|ArgumentAdderWithoutDefaultValue $argumentAdder,
+        ?Type $type
+    ): void {
+        if ($type instanceof Type && ! $param->type instanceof Node) {
+            $param->type = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($type, TypeKind::PARAM);
+            $this->hasChanged = true;
+        }
+
+        if ($argumentAdder instanceof ArgumentAdder && ! $param->default instanceof Expr) {
+            $param->default = BuilderHelpers::normalizeValue($argumentAdder->getArgumentDefaultValue());
+            $this->hasChanged = true;
+        }
     }
 
     private function processStaticCall(

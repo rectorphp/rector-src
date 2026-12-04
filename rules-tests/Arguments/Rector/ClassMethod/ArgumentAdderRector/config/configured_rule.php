@@ -61,7 +61,8 @@ return static function (RectorConfig $rectorConfig): void {
                 1,
                 'token',
                 null,
-                new UnionType([new ObjectType('Illuminate\Http\Illuminate\Http'), new NullType()])
+                new UnionType([new ObjectType(SomeClass::class), new NullType()]),
+                ArgumentAddingScope::SCOPE_CLASS_METHOD
             ),
             new ArgumentAdder(SomeMultiArg::class, 'firstArgument', 0, 'a', 4),
             new ArgumentAdder(SomeMultiArg::class, 'secondArgument', 1, 'b', 5),
