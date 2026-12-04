@@ -188,7 +188,7 @@ final readonly class TrustedClassMethodPropertyTypeInferer
         }
 
         if ($param->default instanceof Expr) {
-            $defaultValueStaticType = $this->nodeTypeResolver->getType($param->default);
+            $defaultValueStaticType = $this->nodeTypeResolver->getNativeType($param->default);
             if ($defaultValueStaticType->isNull()->yes()) {
                 return true;
             }

@@ -77,12 +77,12 @@ CODE_SAMPLE
         if ($node->expr instanceof Identical) {
             $identical = $node->expr;
 
-            $leftType = $this->getType($identical->left);
+            $leftType = $this->getNativeType($identical->left);
             if (! $leftType->isBoolean()->yes()) {
                 return null;
             }
 
-            $rightType = $this->getType($identical->right);
+            $rightType = $this->getNativeType($identical->right);
             if (! $rightType->isBoolean()->yes()) {
                 return null;
             }
