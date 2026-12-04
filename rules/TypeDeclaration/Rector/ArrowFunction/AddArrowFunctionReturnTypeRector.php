@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\ArrowFunction;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
@@ -59,10 +58,7 @@ CODE_SAMPLE
             return null;
         }
 
-        // to allow array shape
-        $type = $node->expr instanceof ArrayDimFetch
-            ? $this->getType($node->expr)
-            : $this->nodeTypeResolver->getNativeType($node->expr);
+        $type = $this->nodeTypeResolver->getNativeType($node->expr);
 
         // not valid to add explicit type in PHP
         if ($type->isVoid()->yes()) {
