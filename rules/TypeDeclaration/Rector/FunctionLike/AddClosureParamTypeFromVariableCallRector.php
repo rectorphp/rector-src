@@ -174,7 +174,7 @@ CODE_SAMPLE
                     continue;
                 }
 
-                $argType = $this->getType($arg->value);
+                $argType = $this->getNativeType($arg->value);
                 if (! $argType instanceof ObjectType) {
                     $blockedPositions[$position] = true;
                     continue;
