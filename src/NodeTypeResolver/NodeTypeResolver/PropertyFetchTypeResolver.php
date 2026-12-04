@@ -61,6 +61,7 @@ final class PropertyFetchTypeResolver implements NodeTypeResolverInterface, Node
             return new MixedType();
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return $scope->getType($node);
     }
 
@@ -72,6 +73,7 @@ final class PropertyFetchTypeResolver implements NodeTypeResolverInterface, Node
             return new MixedType();
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $varType = $this->nodeTypeResolver->getType($propertyFetch->var);
         if (! $varType instanceof ObjectType) {
             return new MixedType();

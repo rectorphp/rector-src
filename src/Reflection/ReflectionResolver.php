@@ -79,7 +79,9 @@ final readonly class ReflectionResolver
         MethodCall|NullsafeMethodCall|StaticCall|PropertyFetch|StaticPropertyFetch $node
     ): ?ClassReflection {
         $objectType = $node instanceof StaticCall || $node instanceof StaticPropertyFetch
+            // @phpstan-ignore rector.docblockAwareTypeCall
             ? $this->nodeTypeResolver->getType($node->class)
+            // @phpstan-ignore rector.docblockAwareTypeCall
             : $this->nodeTypeResolver->getType($node->var);
 
         $className = ClassNameFromObjectTypeResolver::resolve($objectType);
@@ -143,6 +145,7 @@ final readonly class ReflectionResolver
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $objectType = $this->nodeTypeResolver->getType($staticCall->class);
 
         if ($objectType instanceof ShortenedObjectType || $objectType instanceof AliasedObjectType) {
@@ -172,6 +175,7 @@ final readonly class ReflectionResolver
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $callerType = $this->nodeTypeResolver->getType($methodCall->var);
         if ($callerType instanceof BenevolentUnionType) {
             $callerType = TypeCombinator::removeFalsey($callerType);
@@ -227,6 +231,7 @@ final readonly class ReflectionResolver
 
     public function resolveMethodReflectionFromNew(New_ $new): ?MethodReflection
     {
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $newClassType = $this->nodeTypeResolver->getType($new->class);
         $className = ClassNameFromObjectTypeResolver::resolve($newClassType);
 
@@ -260,7 +265,9 @@ final readonly class ReflectionResolver
         }
 
         $fetcheeType = $propertyFetch instanceof PropertyFetch
+            // @phpstan-ignore rector.docblockAwareTypeCall
             ? $this->nodeTypeResolver->getType($propertyFetch->var)
+            // @phpstan-ignore rector.docblockAwareTypeCall
             : $this->nodeTypeResolver->getType($propertyFetch->class);
 
         $className = ClassNameFromObjectTypeResolver::resolve($fetcheeType);

@@ -61,6 +61,7 @@ CODE_SAMPLE
 
         // to allow array shape
         $type = $node->expr instanceof ArrayDimFetch
+            // @phpstan-ignore rector.docblockAwareTypeCall
             ? $this->getType($node->expr)
             : $this->nodeTypeResolver->getNativeType($node->expr);
 
@@ -69,6 +70,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $docblockType = $this->getType($node->expr);
         if ($type instanceof MixedType && $docblockType instanceof NullType) {
             return null;

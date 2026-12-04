@@ -36,6 +36,7 @@ final readonly class NeverFuncCallAnalyzer
 
         $stmtType = $withNativeNeverType
             ? $this->nodeTypeResolver->getNativeType($stmt)
+            // @phpstan-ignore rector.docblockAwareTypeCall
             : $this->nodeTypeResolver->getType($stmt);
 
         return $stmtType instanceof NeverType;

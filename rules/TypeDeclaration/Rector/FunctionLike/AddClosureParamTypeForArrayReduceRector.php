@@ -88,6 +88,7 @@ CODE_SAMPLE
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $closureType = $this->getType($args[1]->value);
         if (! $closureType instanceof ClosureType) {
             return null;
@@ -96,9 +97,11 @@ CODE_SAMPLE
         $carryType = $closureType->getReturnType();
 
         if (isset($args[2])) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $carryType = $this->combineTypes([$this->getType($args[2]->value), $carryType]);
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $this->getType($args[0]->value);
         $valueType = $type->getIterableValueType();
 

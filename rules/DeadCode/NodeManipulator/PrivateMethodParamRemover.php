@@ -229,6 +229,7 @@ final readonly class PrivateMethodParamRemover
                 return false;
             }
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->nodeTypeResolver->isObjectType($nodeToCheck, $classObjectType);
         });
     }

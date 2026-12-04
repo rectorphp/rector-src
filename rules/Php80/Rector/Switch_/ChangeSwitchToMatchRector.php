@@ -112,6 +112,7 @@ CODE_SAMPLE
 
             $isReturn = $this->matchSwitchAnalyzer->isReturnCondsAndExprs($condAndExprs);
 
+            // @phpstan-ignore rector.docblockAwareTypeCall
             if ($this->getType($stmt->cond) instanceof ObjectType) {
                 continue;
             }

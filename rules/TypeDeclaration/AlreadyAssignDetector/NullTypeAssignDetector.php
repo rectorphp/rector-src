@@ -41,6 +41,7 @@ final readonly class NullTypeAssignDetector
             }
 
             // not in doctrine property
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $staticType = $this->nodeTypeResolver->getType($expr);
             if ($this->doctrineTypeAnalyzer->isDoctrineCollectionWithIterableUnionType($staticType)) {
                 $needsNullType = false;

@@ -61,14 +61,17 @@ final class StaticCallMethodCallTypeResolver implements NodeTypeResolverInterfac
             return new MixedType();
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $nodeReturnType = $scope->getType($node);
         if (! $nodeReturnType instanceof MixedType) {
             return $nodeReturnType;
         }
 
         if ($node instanceof MethodCall) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $callerType = $this->nodeTypeResolver->getType($node->var);
         } else {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $callerType = $this->nodeTypeResolver->getType($node->class);
         }
 

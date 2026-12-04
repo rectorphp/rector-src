@@ -273,6 +273,7 @@ CODE_SAMPLE
     private function resolveNativeReturnTypes(Expr $expr): array
     {
         if (! $expr instanceof Ternary || ! $this->hasVendorClassConstFetch($expr->cond)) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $type = $this->getType($expr);
 
             // native type may be narrowed by assertions even when the resolved scope is unreachable
@@ -293,6 +294,7 @@ CODE_SAMPLE
         $classConstFetches = $this->betterNodeFinder->findInstanceOf($expr, ClassConstFetch::class);
 
         foreach ($classConstFetches as $classConstFetch) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $classType = $this->getType($classConstFetch->class);
             if (! $classType instanceof ObjectType) {
                 continue;

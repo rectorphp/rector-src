@@ -146,9 +146,11 @@ CODE_SAMPLE
     private function isObjectTypeMatch(MethodCall|StaticCall $call, ObjectType $objectType): bool
     {
         if ($call instanceof MethodCall) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->isObjectType($call->var, $objectType);
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         return $this->isObjectType($call->class, $objectType);
     }
 

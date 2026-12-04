@@ -62,6 +62,7 @@ final class FilesystemIteratorSkipDotsRector extends AbstractRector implements M
             return null;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         if (! $this->isObjectType($node->class, new ObjectType('FilesystemIterator'))) {
             return null;
         }

@@ -161,6 +161,7 @@ CODE_SAMPLE
             return true;
         }
 
+        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $this->getType($expr);
 
         if ($type instanceof UnionType) {

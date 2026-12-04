@@ -71,6 +71,7 @@ final readonly class LivingCodeManipulator
         }
 
         if ($expr instanceof ArrayDimFetch) {
+            // @phpstan-ignore rector.docblockAwareTypeCall
             $type = $this->nodeTypeResolver->getType($expr->var);
 
             if ($type instanceof ObjectType) {
