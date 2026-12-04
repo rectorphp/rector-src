@@ -5,7 +5,9 @@ declare(strict_types=1);
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\UnionType;
 use Rector\Arguments\NodeAnalyzer\ArgumentAddingScope;
 use Rector\Arguments\Rector\ClassMethod\ArgumentAdderRector;
 use Rector\Arguments\ValueObject\ArgumentAdder;
@@ -53,6 +55,14 @@ return static function (RectorConfig $rectorConfig): void {
                 ArgumentAddingScope::SCOPE_CLASS_METHOD
             ),
             new ArgumentAdder(SomeClass::class, 'withoutTypeOrDefaultValue', 0, 'arguments', [], $arrayType),
+            new ArgumentAdder(
+                SomeContainerBuilder::class,
+                'checkPostAuth',
+                1,
+                'token',
+                null,
+                new UnionType([new ObjectType('Illuminate\Http\Illuminate\Http'), new NullType()])
+            ),
             new ArgumentAdder(SomeMultiArg::class, 'firstArgument', 0, 'a', 4),
             new ArgumentAdder(SomeMultiArg::class, 'secondArgument', 1, 'b', 5),
             new ArgumentAdder(SomeMultiArg::class, 'thirdArgument', 2, 'c', 6),
