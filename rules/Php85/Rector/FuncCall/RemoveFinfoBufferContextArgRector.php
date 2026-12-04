@@ -68,7 +68,7 @@ CODE_SAMPLE
         if ($node instanceof MethodCall && (! $this->isName(
             $node->name,
             'buffer'
-        ) || ! $this->nodeTypeResolver->isObjectType($node->var, new ObjectType('finfo')))) {
+        ) || ! new ObjectType('finfo')->isSuperTypeOf($this->getNativeType($node->var))->yes())) {
             return null;
         }
 
