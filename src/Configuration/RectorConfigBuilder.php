@@ -634,6 +634,7 @@ final class RectorConfigBuilder
         bool $doctrineCodeQuality = false,
         bool $symfonyCodeQuality = false,
         bool $symfonyConfigs = false,
+        bool $laravelCodeQuality = false,
     ): self {
         Notifier::notifyNotSuitableMethodForPHP74(__METHOD__);
 
@@ -674,6 +675,11 @@ final class RectorConfigBuilder
             if ($isEnabled) {
                 $this->sets[] = $setPath;
             }
+        }
+
+        // rector-laravel is not bundled, so the set exists only when installed
+        if ($laravelCodeQuality && class_exists('RectorLaravel\Set\LaravelSetList')) {
+            $this->sets[] = LaravelSetList::LARAVEL_CODE_QUALITY;
         }
 
         return $this;
