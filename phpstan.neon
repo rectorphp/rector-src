@@ -7,19 +7,7 @@ rules:
     - Rector\Utils\PHPStan\Rule\NoResolveClassReflectionInForeachRule
     - Rector\Utils\PHPStan\Rule\NoGetClassReflectionOnScopeRule
     - Rector\Utils\PHPStan\Rule\NoTrinaryLogicInConditionRule
-    - Rector\Utils\PHPStan\Rule\NoCallArgsChangeWithoutFirstClassCallableGuardRule
     - Rector\Utils\PHPStan\Rule\RegisterRectorRule
-
-services:
-    -
-        class: Rector\Utils\PHPStan\Collector\CallArgsChangeCollector
-        tags: [phpstan.collector]
-    -
-        class: Rector\Utils\PHPStan\Collector\FirstClassCallableGuardCollector
-        tags: [phpstan.collector]
-    -
-        class: Rector\Utils\PHPStan\Collector\RectorClassCollector
-        tags: [phpstan.collector]
 
 parameters:
     level: 8
