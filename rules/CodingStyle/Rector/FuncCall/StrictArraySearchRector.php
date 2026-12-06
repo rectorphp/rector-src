@@ -36,6 +36,10 @@ final class StrictArraySearchRector extends AbstractRector
      */
     public function refactor(Node $node): ?Node
     {
+        if ($node->isFirstClassCallable()) {
+            return null;
+        }
+
         if (! $this->isName($node, 'array_search')) {
             return null;
         }

@@ -132,6 +132,10 @@ CODE_SAMPLE
             return true;
         }
 
+        if ($stmt->expr->isFirstClassCallable()) {
+            return true;
+        }
+
         return isset($stmt->expr->args[1]);
     }
 }
