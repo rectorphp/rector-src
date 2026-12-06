@@ -13,6 +13,7 @@ return static function (RectorConfig $rectorConfig): void {
     $rectorConfig
         ->ruleWithConfiguration(ArgumentRemoverRector::class, [
             new ArgumentRemover(Persister::class, 'getSelectJoinColumnSQL', 4, null),
+            new ArgumentRemover(Persister::class, 'flush', 0, null),
             new ArgumentRemover(
                 Yaml::class,
                 'parse',
