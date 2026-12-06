@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\Utils\PHPStan\Tests\Rule\NoCallArgsChangeWithoutFirstClassCallableGuardRule;
 
+use PhpParser\Node;
 use PHPStan\Collectors\Collector;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -41,7 +42,7 @@ final class NoCallArgsChangeWithoutFirstClassCallableGuardRuleTest extends RuleT
     }
 
     /**
-     * @return Collector[]
+     * @return array<Collector<Node, mixed>>
      */
     protected function getCollectors(): array
     {
