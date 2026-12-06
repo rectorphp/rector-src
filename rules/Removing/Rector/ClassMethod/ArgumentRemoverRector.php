@@ -73,6 +73,10 @@ CODE_SAMPLE
     {
         $this->hasChanged = false;
 
+        if (! $node instanceof ClassMethod && $node->isPartialFunctionApplication()) {
+            return null;
+        }
+
         $methodName = $this->getName($node->name);
         if ($methodName === null) {
             return null;
