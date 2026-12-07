@@ -24,7 +24,9 @@ use DateTimeInterface;
 
 final class MergeWithNullableType
 {
-    public function __construct(private ?DateTimeInterface $time = null)
+    public function __construct(
+        private ?DateTimeInterface $time = null,
+    )
     {
     }
 }

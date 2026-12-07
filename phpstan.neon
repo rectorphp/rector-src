@@ -79,6 +79,11 @@ parameters:
             offloadCollectorData: false
 
     ignoreErrors:
+        # printing attribute, read by the printer, same as "newlined_array_print"
+        -
+            identifier: rector.avoidFeatureSetAttributeInRector
+            path: rules/Php80/Rector/Class_/ClassPropertyAssignToConstructorPromotionRector.php
+
         # Scope is the correct source of the enclosing class reflection in the engine resolvers,
         # in rules that reuse the same Scope for other calls, and in ObjectTypeSpecifier where the
         # scope reflection is refreshed on class change while ReflectionProvider reads the original file

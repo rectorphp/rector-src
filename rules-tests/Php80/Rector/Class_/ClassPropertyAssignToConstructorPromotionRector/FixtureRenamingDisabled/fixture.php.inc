@@ -27,7 +27,11 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class Fixture
 {
-    public function __construct(public float $x = 0.0, public float $y = 0.0, public float $z = 0.0)
+    public function __construct(
+        public float $x = 0.0,
+        public float $y = 0.0,
+        public float $z = 0.0,
+    )
     {
     }
 }

@@ -29,7 +29,7 @@ final class CopyArrayGenericDoc
          * Comment
          * @var array<string, string>
          */
-        private array $map
+        private array $map,
     )
     {
     }

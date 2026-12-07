@@ -24,7 +24,10 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class MultiUnrelatedFullyQualified
 {
-    public function __construct(public \DateTime $x, public \stdClass $y)
+    public function __construct(
+        public \DateTime $x,
+        public \stdClass $y,
+    )
     {
     }
 }

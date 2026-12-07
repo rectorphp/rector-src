@@ -25,7 +25,10 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class AddDefaultNullable
 {
-    public function __construct(public ?string $name = null, public string|false|null $surname = null)
+    public function __construct(
+        public ?string $name = null,
+        public string|false|null $surname = null,
+    )
     {
     }
 }

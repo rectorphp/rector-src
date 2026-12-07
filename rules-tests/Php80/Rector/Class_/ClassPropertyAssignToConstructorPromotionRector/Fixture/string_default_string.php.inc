@@ -20,7 +20,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class StringDefaultString
 {
-    public function __construct(public string $name = '')
+    public function __construct(
+        public string $name = '',
+    )
     {
     }
 }

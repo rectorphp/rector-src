@@ -27,7 +27,9 @@ use Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRe
 
 class WithInterfaceAndItsImplementationDefaultValueInParam
 {
-    public function __construct(private SomeInterfaceImplementation $x = new SomeInterfaceImplementation())
+    public function __construct(
+        private SomeInterfaceImplementation $x = new SomeInterfaceImplementation(),
+    )
     {
     }
 }

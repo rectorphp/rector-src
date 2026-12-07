@@ -27,7 +27,9 @@ use Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRe
 
 class TypeWithVarType
 {
-    public function __construct(private SomeTypedPropertyClass $someTypedPropertyClass)
+    public function __construct(
+        private SomeTypedPropertyClass $someTypedPropertyClass,
+    )
     {
     }
 }

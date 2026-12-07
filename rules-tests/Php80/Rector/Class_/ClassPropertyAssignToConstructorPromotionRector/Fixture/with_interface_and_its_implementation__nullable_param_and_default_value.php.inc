@@ -27,7 +27,9 @@ use Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRe
 
 class WithInterfaceAndItsImplementationNullableParamAndDefaultValue
 {
-    public function __construct(private ?SomeInterfaceImplementation $x = null)
+    public function __construct(
+        private ?SomeInterfaceImplementation $x = null,
+    )
     {
     }
 }

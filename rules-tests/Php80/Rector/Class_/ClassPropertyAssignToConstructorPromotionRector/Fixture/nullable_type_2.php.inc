@@ -20,7 +20,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class NullableType2
 {
-    public function __construct(private ?string $str = null)
+    public function __construct(
+        private ?string $str = null,
+    )
     {
     }
 }

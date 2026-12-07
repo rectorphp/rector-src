@@ -28,7 +28,9 @@ class IterableTyped
     /**
      * @param iterable<string> $property
      */
-    public function __construct(private iterable $property)
+    public function __construct(
+        private iterable $property,
+    )
     {
     }
 }

@@ -27,7 +27,9 @@ use Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRe
 
 class WithInterfaceAndItsImplementationUnionWithNullInParam
 {
-    public function __construct(private null|SomeInterfaceImplementation $x)
+    public function __construct(
+        private null|SomeInterfaceImplementation $x,
+    )
     {
     }
 }

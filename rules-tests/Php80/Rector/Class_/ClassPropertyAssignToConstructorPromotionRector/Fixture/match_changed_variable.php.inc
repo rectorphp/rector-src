@@ -23,7 +23,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class MatchChangedVariable
 {
-    public function __construct(public float $x = 0.0)
+    public function __construct(
+        public float $x = 0.0,
+    )
     {
     }
 }

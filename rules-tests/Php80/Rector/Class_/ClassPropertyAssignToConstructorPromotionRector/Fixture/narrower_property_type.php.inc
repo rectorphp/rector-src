@@ -20,7 +20,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class NarrowerPropertyType
 {
-    public function __construct(private object $entity)
+    public function __construct(
+        private object $entity,
+    )
     {
     }
 }
