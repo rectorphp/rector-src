@@ -8,7 +8,6 @@ class EarlyReturnSkipNonArray
     {
         foreach ($animals as $animal) {
             if (! str_starts_with($animal, 'c')) {
-                echo 'ok';
                 return false;
             }
         }

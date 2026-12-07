@@ -16,7 +16,7 @@ class NamedArgumentSamePosition
 }
 
 ?>
-----
+-----
 <?php
 
 namespace Rector\Tests\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector\Fixture;
