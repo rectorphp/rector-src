@@ -75,6 +75,7 @@ jobs:
                             php scripts/check-before-after-same-fixtures.php
                             php scripts/avoid-short-node-names-in-fixtures.php
                             php scripts/no-php-file-in-fixtures.php
+                            php scripts/no-invalid-fixture-separator.php
 
                     -
                         name: "PHP Linter"
