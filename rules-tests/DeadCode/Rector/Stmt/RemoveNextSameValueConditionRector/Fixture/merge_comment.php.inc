@@ -33,9 +33,10 @@ final class MergeComment
         $count = 100;
 
         // 1
-        // 2
         if ($items === []) {
             $count = 0;
+
+            // 2
             return $count;
         }
     }
