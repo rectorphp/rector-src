@@ -28,7 +28,14 @@ final class RenamedClassesDataCollector implements ResettableInterface
 
     public function matchNewClass(string $oldClass): ?string
     {
-        return $this->lowercasedOldToNewClasses[strtolower($oldClass)] ?? null;
+        $newClass = $this->lowercasedOldToNewClasses[strtolower($oldClass)] ?? null;
+
+        // case-only rename already applied, e.g. SqlitePlatform => SQLitePlatform
+        if ($newClass === $oldClass) {
+            return null;
+        }
+
+        return $newClass;
     }
 
     /**
