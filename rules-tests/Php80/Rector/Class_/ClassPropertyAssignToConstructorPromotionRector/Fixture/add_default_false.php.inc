@@ -20,7 +20,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class AddDefaultFalse
 {
-    public function __construct(public string|false $name = false)
+    public function __construct(
+        public string|false $name = false,
+    )
     {
     }
 }

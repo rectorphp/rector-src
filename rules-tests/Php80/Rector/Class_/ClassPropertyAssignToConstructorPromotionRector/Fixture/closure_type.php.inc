@@ -20,7 +20,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class ClosureType
 {
-    public function __construct(private readonly \Closure $configureContainerBuilder)
+    public function __construct(
+        private readonly \Closure $configureContainerBuilder,
+    )
     {
     }
 }

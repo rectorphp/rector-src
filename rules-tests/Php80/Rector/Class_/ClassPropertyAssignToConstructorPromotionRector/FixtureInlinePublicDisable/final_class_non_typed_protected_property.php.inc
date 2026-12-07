@@ -23,7 +23,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 final class FinalClassNonTypedProtectedProperty
 {
-    public function __construct(protected object $x)
+    public function __construct(
+        protected object $x,
+    )
     {
     }
 }

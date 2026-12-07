@@ -23,7 +23,9 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class NonFinalNonTypedPrivateProperty
 {
-    public function __construct(private object $x)
+    public function __construct(
+        private object $x,
+    )
     {
     }
 }

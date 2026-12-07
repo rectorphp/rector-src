@@ -42,7 +42,7 @@ class RectorRun
         /**
          * @ORM\Column(type="text")
          */
-        private string $content
+        private string $content,
     )
     {
     }

@@ -35,7 +35,9 @@ final class ParamAndVar
     /**
      * @param BasePhpDocNodeVisitorInterface[] $phpDocNodeVisitors
      */
-    public function __construct(private array $phpDocNodeVisitors)
+    public function __construct(
+        private array $phpDocNodeVisitors,
+    )
     {
     }
 }

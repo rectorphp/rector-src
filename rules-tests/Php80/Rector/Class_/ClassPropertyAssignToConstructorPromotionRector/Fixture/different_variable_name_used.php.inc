@@ -29,7 +29,9 @@ class DifferentVariableNameUsed
     /**
      * @param int $ID
      */
-    public function __construct(private $ID)
+    public function __construct(
+        private $ID,
+    )
     {
     }
 }

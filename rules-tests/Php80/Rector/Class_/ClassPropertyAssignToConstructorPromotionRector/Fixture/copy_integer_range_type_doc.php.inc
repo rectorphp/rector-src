@@ -24,7 +24,9 @@ class CopyIntegerRangeType
     /**
      * @param positive-int $count
      */
-    public function __construct(public int $count)
+    public function __construct(
+        public int $count,
+    )
     {
     }
 }
