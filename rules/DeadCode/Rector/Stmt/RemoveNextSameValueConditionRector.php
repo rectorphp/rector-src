@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\Node\Stmt\Nop;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -128,10 +129,12 @@ CODE_SAMPLE
                 continue;
             }
 
-            $stmt->setAttribute(AttributeKey::COMMENTS, array_merge(
-                $stmt->getAttribute(AttributeKey::COMMENTS) ?? [],
-                $nextStmt->getAttribute(AttributeKey::COMMENTS) ?? []
-            ));
+            // the comments need a stmt to stay with
+            if ($nextStmt->getComments() !== [] && $nextStmt->stmts === []) {
+                continue;
+            }
+
+            $this->moveCommentsIntoBody($stmt, $nextStmt);
             $stmt->stmts = array_merge($stmt->stmts, $nextStmt->stmts);
 
             // remove next node
@@ -141,6 +144,31 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * Keep the comments above the code they describe, after a blank line
+     */
+    private function moveCommentsIntoBody(If_ $if, If_ $nextIf): void
+    {
+        $comments = $nextIf->getComments();
+        if ($comments === []) {
+            return;
+        }
+
+        $if->stmts[] = new Nop();
+
+        // keep the blank line between the comments and the code
+        $lastComment = $comments[count($comments) - 1];
+        if ($lastComment->getEndLine() + 1 < $nextIf->getStartLine()) {
+            $if->stmts[] = new Nop([
+                AttributeKey::COMMENTS => $comments,
+            ]);
+            return;
+        }
+
+        $firstStmt = $nextIf->stmts[0];
+        $firstStmt->setAttribute(AttributeKey::COMMENTS, array_merge($comments, $firstStmt->getComments()));
     }
 
     private function isCondVariableUsedInIfBody(If_ $if): bool
