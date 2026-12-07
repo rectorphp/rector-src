@@ -21,10 +21,10 @@ namespace Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromo
 
 class CopyIntegerRangeType
 {
-    public function __construct(
-        /** @var positive-int */
-        public int $count
-    )
+    /**
+     * @param positive-int $count
+     */
+    public function __construct(public int $count)
     {
     }
 }
