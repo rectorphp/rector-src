@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\MethodCall;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -123,6 +124,10 @@ CODE_SAMPLE
                 break;
             }
 
+            if ($this->hasComment($arg)) {
+                break;
+            }
+
             unset($node->args[$position]);
             $hasChanged = true;
         }
@@ -132,5 +137,29 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    private function hasComment(Arg $arg): bool
+    {
+        if ($arg->getComments() !== [] || $arg->value->getComments() !== []) {
+            return true;
+        }
+
+        // trailing comment, e.g. "null, // some comment"
+        $oldTokens = $this->getFile()
+            ->getOldTokens();
+
+        for ($i = $arg->getEndTokenPos() + 1; isset($oldTokens[$i]); ++$i) {
+            $token = $oldTokens[$i];
+            if ($token->is([T_COMMENT, T_DOC_COMMENT])) {
+                return true;
+            }
+
+            if (! $token->is([T_WHITESPACE, ','])) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }
