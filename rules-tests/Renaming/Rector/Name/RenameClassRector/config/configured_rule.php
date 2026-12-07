@@ -69,5 +69,8 @@ return static function (RectorConfig $rectorConfig): void {
              * class MyMigration extends \MyNamespace\BaseMigration {}
              */
             'MyNamespace\AbstractMigration' => 'MyNamespace\BaseMigration',
+
+            // case-only rename, @see https://github.com/rectorphp/rector/issues/9991
+            'Doctrine\DBAL\Platforms\SqlitePlatform' => 'Doctrine\DBAL\Platforms\SQLitePlatform',
         ]);
 };
