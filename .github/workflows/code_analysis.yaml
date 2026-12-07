@@ -78,6 +78,16 @@ jobs:
                             php scripts/no-invalid-fixture-separator.php
 
                     -
+                        name: 'Fixture Separator in Rector Packages'
+                        run: |
+                            status=0
+                            for package in rector-symfony rector-phpunit rector-pest rector-doctrine rector-downgrade-php; do
+                                git clone --depth 1 --quiet https://github.com/rectorphp/$package ../$package
+                                php scripts/no-invalid-fixture-separator.php ../$package/rules-tests ../$package/tests || status=1
+                            done
+                            exit $status
+
+                    -
                         name: "PHP Linter"
                         run: |
                             composer require php-parallel-lint/php-parallel-lint --ansi

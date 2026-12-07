@@ -31,7 +31,10 @@ final readonly class InvalidFixtureSeparatorDetector
 
         $invalidSeparatorLines = [];
         foreach ($fixtureFiles as $fixtureFile) {
-            $relativeFilePath = substr($fixtureFile->getRealPath(), strlen(getcwd()) + 1);
+            // paths outside current directory, e.g. other rector-* repositories, are kept absolute
+            $relativeFilePath = str_starts_with($fixtureFile->getRealPath(), getcwd() . '/')
+                ? substr($fixtureFile->getRealPath(), strlen(getcwd()) + 1)
+                : $fixtureFile->getRealPath();
 
             $lines = Strings::split($fixtureFile->getContents(), '#\R#');
             foreach ($lines as $key => $line) {
