@@ -31,12 +31,12 @@ use JetBrains\PhpStorm\Immutable;
 
 final class MixNonAttributeAndAttributeProperty
 {
-    public function __construct(
-        #[Immutable]
-        public float $latitude,
-        public float $longitude
-    )
+    #[Immutable]
+    public float $latitude;
+
+    public function __construct(float $latitude, public float $longitude)
     {
+        $this->latitude = $latitude;
     }
 }
 ?>
