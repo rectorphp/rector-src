@@ -317,7 +317,7 @@ CODE_SAMPLE
         }
 
         $callerType = $this->resolveCallerType($methodCall->var);
-        if (! (new ObjectType('MyCLabs\Enum\Enum'))->isSuperTypeOf($callerType)->yes()) {
+        if (! new ObjectType('MyCLabs\Enum\Enum')->isSuperTypeOf($callerType)->yes()) {
             return null;
         }
 
