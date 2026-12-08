@@ -193,7 +193,6 @@ final readonly class ArrayCallableMethodMatcher
             // class context means self|static ::class or __CLASS__
             $callerType = $this->resolveClassContextType($expr, $scope, $classMethodName);
         } else {
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $callerType = $this->nodeTypeResolver->getType($expr);
         }
 

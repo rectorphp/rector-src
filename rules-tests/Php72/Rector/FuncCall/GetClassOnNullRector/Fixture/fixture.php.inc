@@ -38,7 +38,7 @@ final class Fixture
 
         /** @var null|string $value */
         $value = '...';
-        $getClass = $value !== null ? get_class($value) : self::class;
+        $getClass = get_class($value);
 
         $value = '...';
         $getClass = get_class($value);

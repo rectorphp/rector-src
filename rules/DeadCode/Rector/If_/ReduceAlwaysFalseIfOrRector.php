@@ -77,8 +77,7 @@ CODE_SAMPLE
 
         $booleanOr = $node->cond;
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $conditionStaticType = $this->getType($booleanOr->left);
+        $conditionStaticType = $this->getNativeType($booleanOr->left);
         if (! $conditionStaticType->isFalse()->yes()) {
             return null;
         }

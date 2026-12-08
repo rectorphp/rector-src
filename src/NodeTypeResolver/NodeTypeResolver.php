@@ -98,7 +98,6 @@ final class NodeTypeResolver
      */
     public function isObjectTypes(Node $node, array $requiredTypes): bool
     {
-        // @phpstan-ignore rector.docblockAwareTypeCall
         return array_any($requiredTypes, fn (ObjectType $objectType): bool => $this->isObjectType($node, $objectType));
     }
 
@@ -113,9 +112,27 @@ final class NodeTypeResolver
             throw new ShouldNotHappenException(sprintf(self::ERROR_MESSAGE, $node::class, ClassLike::class));
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $resolvedType = $this->getType($node);
+        return $this->isResolvedTypeOfObjectType($node, $this->getType($node), $requiredObjectType);
+    }
 
+    /**
+     * Same as isObjectType(), but without PHPDoc types
+     */
+    public function isNativeObjectType(Node $node, ObjectType $requiredObjectType): bool
+    {
+        if (! $node instanceof Expr) {
+            return $this->isObjectType($node, $requiredObjectType);
+        }
+
+        if ($node instanceof ClassConstFetch) {
+            return false;
+        }
+
+        return $this->isResolvedTypeOfObjectType($node, $this->getNativeType($node), $requiredObjectType);
+    }
+
+    private function isResolvedTypeOfObjectType(Node $node, Type $resolvedType, ObjectType $requiredObjectType): bool
+    {
         // cover call $this on trait
         if ($resolvedType instanceof ErrorType && ($node instanceof Variable && $this->nodeNameResolver->isName(
             $node,
@@ -178,9 +195,7 @@ final class NodeTypeResolver
         }
 
         if ($node instanceof Coalesce) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $first = $this->getType($node->left);
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $second = $this->getType($node->right);
 
             if ($this->isUnionTypeable($first, $second)) {
@@ -226,7 +241,6 @@ final class NodeTypeResolver
             return new MixedType();
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $this->nodeTypeCorrector->correctType($scope->getType($node));
 
         // hot fix for phpstan not resolving chain method calls
@@ -238,7 +252,6 @@ final class NodeTypeResolver
             return $type;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         return $this->getType($node->var);
     }
 
@@ -247,7 +260,6 @@ final class NodeTypeResolver
      */
     public function isNullableType(Node $node): bool
     {
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $nodeType = $this->getType($node);
         return TypeCombinator::containsNull($nodeType);
     }
@@ -315,12 +327,10 @@ final class NodeTypeResolver
             }
 
             // method call is variable return
-            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->isObjectType($node->var, $objectType);
         }
 
         if ($node instanceof StaticCall) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
             return $this->isObjectType($node->class, $objectType);
         }
 
@@ -372,14 +382,12 @@ final class NodeTypeResolver
             return $originalNativeType;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $scope->getType($arrayDimFetch);
 
         if (! $arrayDimFetch->dim instanceof String_) {
             return $type;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $variableType = $scope->getType($arrayDimFetch->var);
         if (! $variableType instanceof ConstantArrayType) {
             return $type;
@@ -543,9 +551,7 @@ final class NodeTypeResolver
     private function resolveTernaryType(Ternary $ternary): MixedType|UnionType
     {
         if ($ternary->if instanceof Expr) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $first = $this->getType($ternary->if);
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $second = $this->getType($ternary->else);
 
             if ($this->isUnionTypeable($first, $second)) {
@@ -553,12 +559,9 @@ final class NodeTypeResolver
             }
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $condType = $this->getType($ternary->cond);
-        // @phpstan-ignore rector.docblockAwareTypeCall
         if ($this->isNullableType($ternary->cond) && $condType instanceof UnionType) {
             $first = TypeCombinator::removeNull($condType);
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $second = $this->getType($ternary->else);
 
             if ($this->isUnionTypeable($first, $second)) {
@@ -594,7 +597,6 @@ final class NodeTypeResolver
                 return new UnionType([new StringType(), new ConstantBooleanType(false)]);
             }
 
-            // @phpstan-ignore rector.docblockAwareTypeCall
             return $scope->getType($expr);
         }
 

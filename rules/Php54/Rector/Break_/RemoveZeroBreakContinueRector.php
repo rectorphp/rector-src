@@ -117,8 +117,7 @@ CODE_SAMPLE
      */
     private function processVariableNum(Break_|Continue_ $stmt, Variable $numVariable): Break_|Continue_|null
     {
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $staticType = $this->getType($numVariable);
+        $staticType = $this->getNativeType($numVariable);
 
         if ($staticType->isConstantValue()->yes()) {
             if ($staticType instanceof ConstantIntegerType) {

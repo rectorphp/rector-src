@@ -84,7 +84,6 @@ final readonly class ClassConstManipulator
             return true;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         if ($this->nodeTypeResolver->isObjectType($classConstFetch->class, $objectType)) {
             if (! $classConstFetch->name instanceof Identifier) {
                 return true;

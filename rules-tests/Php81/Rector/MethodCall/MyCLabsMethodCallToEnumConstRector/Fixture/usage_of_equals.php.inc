@@ -70,33 +70,33 @@ final class UsageOfEquals
         $this->prop = $var = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
 
         $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $var;
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $this->prop;
+        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->equals($var);
+        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->equals($this->prop);
         $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $this->getEnum();
         $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === self::getStaticEnum();
         $compare = SomeEnum::create() === self::getStaticEnum();
 
-        $compare = $var === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = $var === $var;
-        $compare = $var === $this->prop;
+        $compare = $var->equals(\Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST);
+        $compare = $var->equals($var);
+        $compare = $var->equals($this->prop);
 
-        $compare = $this->prop === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = $this->prop === $var;
-        $compare = $this->prop === $this->prop;
+        $compare = $this->prop->equals(\Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST);
+        $compare = $this->prop->equals($var);
+        $compare = $this->prop->equals($this->prop);
 
         $compare = $this->getEnum() === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = $this->getEnum() === $var;
-        $compare = $this->getEnum() === $this->prop;
+        $compare = $this->getEnum()->equals($var);
+        $compare = $this->getEnum()->equals($this->prop);
 
-        $compare = self::getStaticEnum() === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = self::getStaticEnum() === $var;
-        $compare = self::getStaticEnum() === $this->prop;
+        $compare = self::getStaticEnum()->equals(\Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST);
+        $compare = self::getStaticEnum()->equals($var);
+        $compare = self::getStaticEnum()->equals($this->prop);
 
-        $compare = $var === $this->getEnum();
-        $compare = $this->prop === $this->getEnum();
+        $compare = $var->equals($this->getEnum());
+        $compare = $this->prop->equals($this->getEnum());
 
-        $compare = $var === self::getStaticEnum();
-        $compare = $this->prop === self::getStaticEnum();
+        $compare = $var->equals(self::getStaticEnum());
+        $compare = $this->prop->equals(self::getStaticEnum());
     }
 
     public function getEnum(): SomeEnum

@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeVisitor;
+use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -101,10 +102,8 @@ CODE_SAMPLE
 
             $firstArgValue = $firstArg->value;
 
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            $firstArgType = $this->getType($firstArgValue);
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            if (! $this->nodeTypeResolver->isNullableType($firstArgValue) && ! $firstArgType->isNull()->yes()) {
+            $firstArgType = $this->getNativeType($firstArgValue);
+            if (! TypeCombinator::containsNull($firstArgType)) {
                 return null;
             }
 

@@ -121,8 +121,7 @@ CODE_SAMPLE
 
         // is expr only used to array dim assign?
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $returnedType = $this->getType($onlyReturnWithExpr->expr);
+        $returnedType = $this->getNativeType($onlyReturnWithExpr->expr);
 
         $returnedVariableName = $this->getName($onlyReturnWithExpr->expr);
         if (! is_string($returnedVariableName)) {
@@ -187,8 +186,7 @@ CODE_SAMPLE
                             $isVariableExclusivelyArrayDimAssigned = false;
                         }
 
-                        // @phpstan-ignore rector.docblockAwareTypeCall
-                        $assignedType = $this->getType($node->expr);
+                        $assignedType = $this->getNativeType($node->expr);
                         if (! $assignedType instanceof ObjectType) {
                             $isVariableExclusivelyArrayDimAssigned = false;
                         }

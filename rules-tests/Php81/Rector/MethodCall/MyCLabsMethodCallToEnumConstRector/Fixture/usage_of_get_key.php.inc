@@ -30,7 +30,7 @@ final class UsageOfGetKey
     {
         $name = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->name;
         $enum = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $name2 = $enum->name;
+        $name2 = $enum->getKey();
     }
 }
 

@@ -7,7 +7,6 @@ rules:
     - Rector\Utils\PHPStan\Rule\NoResolveClassReflectionInForeachRule
     - Rector\Utils\PHPStan\Rule\NoGetClassReflectionOnScopeRule
     - Rector\Utils\PHPStan\Rule\NoTrinaryLogicInConditionRule
-    - Rector\Utils\PHPStan\Rule\NoDocblockAwareTypeCallRule
     - Rector\Utils\PHPStan\Rule\RegisterRectorRule
 
 parameters:
@@ -80,6 +79,11 @@ parameters:
             offloadCollectorData: false
 
     ignoreErrors:
+        # engine resolvers implement the docblock-aware type API
+        -
+            identifier: rector.docblockAwareTypeCall
+            path: src/*
+
         # printing attribute, read by the printer, same as "newlined_array_print"
         -
             identifier: rector.avoidFeatureSetAttributeInRector

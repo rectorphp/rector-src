@@ -90,8 +90,7 @@ CODE_SAMPLE
             return null;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $needleType = $this->getType($needleArgValue);
+        $needleType = $this->getNativeType($needleArgValue);
         if ($needleType->isString()->yes()) {
             return null;
         }

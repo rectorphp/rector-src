@@ -31,8 +31,7 @@ final readonly class SwitchAnalyzer
         $types = [];
         foreach ($cases as $case) {
             if ($case->cond instanceof Expr) {
-                // @phpstan-ignore rector.docblockAwareTypeCall
-                $types[] = $this->nodeTypeResolver->getType($case->cond);
+                $types[] = $this->nodeTypeResolver->getNativeType($case->cond);
             }
         }
 
@@ -44,8 +43,7 @@ final readonly class SwitchAnalyzer
         $countUniqueTypes = count($uniqueTypes);
 
         if ($countUniqueTypes === 1 && $uniqueTypes[0]->isInteger()->yes()) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            $switchCondType = $this->nodeTypeResolver->getType($expr);
+            $switchCondType = $this->nodeTypeResolver->getNativeType($expr);
             if (! $switchCondType instanceof MixedType && $switchCondType->isString()->maybe()) {
                 return true;
             }

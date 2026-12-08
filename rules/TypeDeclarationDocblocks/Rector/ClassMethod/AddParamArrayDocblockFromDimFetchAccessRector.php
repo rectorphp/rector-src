@@ -131,8 +131,7 @@ CODE_SAMPLE
                     continue;
                 }
 
-                // @phpstan-ignore rector.docblockAwareTypeCall
-                $keyTypes[] = $this->getType($dimFetch->dim);
+                $keyTypes[] = $this->getNativeType($dimFetch->dim);
             }
 
             // most likely not being read

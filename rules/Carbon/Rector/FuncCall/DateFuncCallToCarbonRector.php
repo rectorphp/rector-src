@@ -107,8 +107,7 @@ CODE_SAMPLE
                 return $this->createCarbonParseFormat($dateExpr, $format);
             }
 
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            if (! $this->getType($timestamp)->isInteger()->yes()) {
+            if (! $this->getNativeType($timestamp)->isInteger()->yes()) {
                 return null;
             }
 

@@ -13,8 +13,6 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PHPStan\Type\Generic\TemplateType;
-use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -109,8 +107,7 @@ CODE_SAMPLE
             $dimFetchVariableNames = $this->resolveDimFetchVariableNames($closureExpr);
 
             // the items type does not change per closure param, resolve it once
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            $type = $this->getType($closureItems);
+            $type = $this->getNativeType($closureItems);
             if ($this->hasNonArrayItems($type)) {
                 continue;
             }
@@ -239,12 +236,9 @@ CODE_SAMPLE
             return false;
         }
 
-        $itemType = $type->getIterableValueType();
-        // unknown items are typed as before, except templates that can be anything
-        if ($itemType instanceof MixedType && ! $itemType instanceof TemplateType) {
-            return false;
-        }
-
-        return ! $itemType->isArray()->yes();
+        // unknown items can be ArrayAccess or string, so only native array items are safe
+        return ! $type->getIterableValueType()
+            ->isArray()
+            ->yes();
     }
 }

@@ -32,7 +32,6 @@ final class ExprNodeMapper implements PhpParserNodeMapperInterface
             return new MixedType();
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         return $scope->getType($node);
     }
 }

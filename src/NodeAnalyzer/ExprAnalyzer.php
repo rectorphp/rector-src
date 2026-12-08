@@ -152,7 +152,6 @@ final readonly class ExprAnalyzer
         }
 
         $nativeType = $scope->getNativeType($expr);
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $scope->getType($expr);
         if (
             ($nativeType instanceof MixedType && ! $nativeType->isExplicitMixed())

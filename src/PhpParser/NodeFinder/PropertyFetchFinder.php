@@ -151,7 +151,6 @@ final readonly class PropertyFetchFinder
             return true;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $type = $this->nodeTypeResolver->getType($expr->var);
 
         if ($type instanceof ObjectType || $type instanceof StaticType) {
@@ -291,7 +290,6 @@ final readonly class PropertyFetchFinder
             return false;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $propertyFetchVarType = $this->nodeTypeResolver->getType($propertyFetch->var);
         $propertyFetchVarTypeClassName = ClassNameFromObjectTypeResolver::resolve($propertyFetchVarType);
 

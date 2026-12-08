@@ -74,7 +74,6 @@ final class ValueResolver
             $class = $this->nodeNameResolver->getName($expr->class);
 
             if (in_array($class, [ObjectReference::SELF, ObjectReference::STATIC], true)) {
-                // @phpstan-ignore rector.docblockAwareTypeCall
                 $classType = $this->nodeTypeResolver->getType($expr->class);
                 $className = ClassNameFromObjectTypeResolver::resolve($classType);
                 if ($className !== null) {
@@ -109,7 +108,6 @@ final class ValueResolver
             return $this->nodeNameResolver->getName($expr);
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
         $nodeStaticType = $this->nodeTypeResolver->getType($expr);
         return $this->resolveConstantType($nodeStaticType);
     }
@@ -337,7 +335,6 @@ final class ValueResolver
         }
 
         if ($class !== ObjectReference::PARENT) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
             $classType = $this->nodeTypeResolver->getType($classConstFetch->class);
             $className = ClassNameFromObjectTypeResolver::resolve($classType);
             if ($className === null) {

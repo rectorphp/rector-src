@@ -48,9 +48,7 @@ final readonly class LocalMethodCallFinder
                 }
 
                 $callerType = $subNode instanceof MethodCall
-                    // @phpstan-ignore rector.docblockAwareTypeCall
                     ? $this->nodeTypeResolver->getType($subNode->var)
-                    // @phpstan-ignore rector.docblockAwareTypeCall
                     : $this->nodeTypeResolver->getType($subNode->class);
 
                 return ClassNameFromObjectTypeResolver::resolve($callerType) === $className;

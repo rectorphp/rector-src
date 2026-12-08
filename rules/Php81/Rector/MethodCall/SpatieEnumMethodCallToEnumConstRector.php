@@ -9,6 +9,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Name;
 use PHPStan\Type\ObjectType;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -79,8 +80,7 @@ CODE_SAMPLE
             return $this->refactorMethodCall($node, $enumCaseName);
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        if (! $this->isObjectType($node->class, new ObjectType(self::SPATIE_FQN))) {
+        if (! $this->nodeTypeResolver->isNativeObjectType($node->class, new ObjectType(self::SPATIE_FQN))) {
             return null;
         }
 
@@ -132,8 +132,12 @@ CODE_SAMPLE
             return null;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        if (! $this->isObjectType($methodCall->var, new ObjectType(self::SPATIE_FQN))) {
+        // magic static call returns the enum itself, its native return type is unknown
+        $isEnumCaller = $methodCall->var instanceof StaticCall && $methodCall->var->class instanceof Name
+            ? $this->isObjectType($methodCall->var->class, new ObjectType(self::SPATIE_FQN))
+            : $this->nodeTypeResolver->isNativeObjectType($methodCall->var, new ObjectType(self::SPATIE_FQN));
+
+        if (! $isEnumCaller) {
             return null;
         }
 

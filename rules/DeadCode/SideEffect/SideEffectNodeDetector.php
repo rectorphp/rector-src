@@ -92,8 +92,7 @@ final readonly class SideEffectNodeDetector
         $objectType = new ObjectType('PHPUnit\Framework\TestCase');
         $nodeCaller = $node instanceof MethodCall ? $node->var : $node->class;
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        if (! $this->nodeTypeResolver->isObjectType($nodeCaller, $objectType)) {
+        if (! $this->nodeTypeResolver->isNativeObjectType($nodeCaller, $objectType)) {
             return false;
         }
 

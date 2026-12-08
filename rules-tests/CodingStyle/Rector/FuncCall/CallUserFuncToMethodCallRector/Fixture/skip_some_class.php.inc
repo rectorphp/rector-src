@@ -18,24 +18,3 @@ final class SomeClass
 }
 
 ?>
------
-<?php
-
-namespace Rector\Tests\CodingStyle\Rector\FuncCall\CallUserFuncToMethodCallRector\Fixture;
-
-final class SomeClass
-{
-    private $property;
-
-    public function __construct(\stdClass $property)
-    {
-        $this->property = $property;
-    }
-
-    public function run()
-    {
-        $result = $this->property->method($args);
-    }
-}
-
-?>

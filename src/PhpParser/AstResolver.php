@@ -142,9 +142,7 @@ final class AstResolver
         }
 
         $callerStaticType = ($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
-            // @phpstan-ignore rector.docblockAwareTypeCall
             ? $this->nodeTypeResolver->getType($call->var)
-            // @phpstan-ignore rector.docblockAwareTypeCall
             : $this->nodeTypeResolver->getType($call->class);
 
         $className = ClassNameFromObjectTypeResolver::resolve($callerStaticType);

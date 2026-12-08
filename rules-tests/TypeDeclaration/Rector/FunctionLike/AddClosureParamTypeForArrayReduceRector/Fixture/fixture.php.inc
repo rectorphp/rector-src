@@ -38,7 +38,7 @@ class Fixture
      */
     public function run(array $array)
     {
-        return array_reduce($array, function (string $carry, string $value) {
+        return array_reduce($array, function (string $carry, $value) {
             return $carry . $value;
         }, '');
     }
@@ -48,7 +48,7 @@ class Fixture
      */
     public function runTwo(array $array)
     {
-        return array_reduce($array, function (int|string $carry, string|int $value) {
+        return array_reduce($array, function (int|string $carry, $value) {
             return $carry . $value;
         }, 100);
     }

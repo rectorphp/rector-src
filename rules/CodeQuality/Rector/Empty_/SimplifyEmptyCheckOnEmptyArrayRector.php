@@ -106,8 +106,7 @@ CODE_SAMPLE
 
     private function isAllowedExpr(Variable|PropertyFetch|StaticPropertyFetch $expr, Scope $scope): bool
     {
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        if (! $scope->getType($expr)->isArray()->yes()) {
+        if (! $scope->getNativeType($expr)->isArray()->yes()) {
             return false;
         }
 

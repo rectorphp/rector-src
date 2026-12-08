@@ -28,7 +28,7 @@ class ArrayKeysAndValues
      */
     public function run(array $tokens): void
     {
-        array_map(function (string $token, string $value) {
+        array_map(function (string $token, $value) {
             echo $token . $value;
         }, array_keys($tokens), $tokens);
     }

@@ -110,8 +110,7 @@ CODE_SAMPLE
 
             $assignedExprTypes = [];
             foreach ($assignedExprs as $assignedExpr) {
-                // @phpstan-ignore rector.docblockAwareTypeCall
-                $assignedExprTypes[] = $this->getType($assignedExpr);
+                $assignedExprTypes[] = $this->getNativeType($assignedExpr);
             }
 
             // nothing to add

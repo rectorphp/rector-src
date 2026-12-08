@@ -7,6 +7,7 @@ namespace Rector\DeadCode\Rector\Cast;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\Cast\Array_;
 use PhpParser\Node\Expr\Cast\Bool_;
@@ -161,8 +162,11 @@ CODE_SAMPLE
             return true;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $type = $this->getType($expr);
+        if ($expr instanceof Coalesce && $expr->left instanceof ArrayDimFetch) {
+            return true;
+        }
+
+        $type = $this->getNativeType($expr);
 
         if ($type instanceof UnionType) {
             foreach ($type->getTypes() as $unionedType) {

@@ -93,8 +93,7 @@ CODE_SAMPLE
             return null;
         }
 
-        // @phpstan-ignore rector.docblockAwareTypeCall
-        $leftStaticType = $this->getType($booleanExpr->left);
+        $leftStaticType = $this->getNativeType($booleanExpr->left);
         if (! $leftStaticType->isBoolean()->yes()) {
             return null;
         }

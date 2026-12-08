@@ -12,6 +12,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
 use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -145,8 +146,9 @@ CODE_SAMPLE
 
         $args = [new VariadicPlaceholder()];
         if ($callerExpr instanceof ClassConstFetch) {
-            // @phpstan-ignore rector.docblockAwareTypeCall
-            $type = $this->getType($callerExpr->class);
+            $type = $callerExpr->class instanceof Name
+                ? $this->getType($callerExpr->class)
+                : $this->getNativeType($callerExpr->class);
             if ($type instanceof FullyQualifiedObjectType && $this->isNonStaticOtherObject(
                 $type,
                 $arrayCallable,
