@@ -107,8 +107,7 @@
         "phpstan": "vendor/bin/phpstan analyse --ansi --memory-limit=512M",
         "rector": "bin/rector process --ansi",
         "duplicated-code": "vendor/bin/swiss-knife duplicated-code src rules --min-tokens 150 --min-lines 5",
-        "preload": "php build/build-preload.php .",
-        "release": "vendor/bin/rng --from-commit X --to-commit Y --remote-repository rectorphp/rector-symfony --remote-repository rectorphp/rector-doctrine --remote-repository rectorphp/rector-phpunit --remote-repository rectorphp/rector-pest"
+        "preload": "php build/build-preload.php ."
     },
     "config": {
         "sort-packages": true,
