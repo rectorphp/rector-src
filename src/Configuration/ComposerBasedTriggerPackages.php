@@ -99,6 +99,8 @@ final class ComposerBasedTriggerPackages
         'laravel' => [
             'laravel/framework',
             'illuminate/support',
+            'laravel/cashier',
+            'livewire/livewire',
         ],
         'drupal' => [
             'drupal/core',
