@@ -31,9 +31,11 @@ use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
+use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\PHPStan\Type\TypeFactory;
 use Rector\NodeTypeResolver\TypeComparator\TypeComparator;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -51,7 +53,8 @@ final class StrictArrayParamDimFetchRector extends AbstractRector
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
         private readonly TypeComparator $typeComparator,
         private readonly TypeFactory $typeFactory,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly PhpDocInfoFactory $phpDocInfoFactory
     ) {
     }
 
@@ -116,6 +119,8 @@ CODE_SAMPLE
         }
 
         $hasChanged = false;
+        $phpDocInfo = $this->phpDocInfoFactory->createFromNode($node);
+
         if ($node instanceof ClassMethod && $this->parentClassMethodTypeOverrideGuard->hasParentClassMethod($node)) {
             return null;
         }
@@ -133,7 +138,12 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($param->default instanceof Expr && ! $this->getType($param->default)->isArray()->yes()) {
+            if ($param->default instanceof Expr && ! $this->getNativeType($param->default)->isArray()->yes()) {
+                continue;
+            }
+
+            // documented type can be ArrayAccess or string, native type cannot tell
+            if ($phpDocInfo?->getParamTagValueByName($this->getName($param)) instanceof ParamTagValueNode) {
                 continue;
             }
 
@@ -240,7 +250,7 @@ CODE_SAMPLE
             }
 
             // skip possible strings
-            $variableType = $this->getType($node->var);
+            $variableType = $this->getNativeType($node->var);
             if ($variableType->isString()->yes()) {
                 // force set to false to avoid too early replaced
                 $isParamAccessedArrayDimFetch = false;
@@ -248,7 +258,7 @@ CODE_SAMPLE
             }
 
             // skip integer in possibly string type as string can be accessed via int
-            $dimType = $this->getType($node->dim);
+            $dimType = $this->getNativeType($node->dim);
             if ($dimType->isInteger()->yes() && $variableType->isString()->maybe()) {
                 return null;
             }
@@ -427,7 +437,7 @@ CODE_SAMPLE
                     return false;
                 }
 
-                return $this->isArrayAccess($this->getType($args[$position]->value));
+                return $this->isArrayAccess($this->getNativeType($args[$position]->value));
             }
         );
     }

@@ -89,9 +89,9 @@ final readonly class PrivateMethodParamRemover
 
         $classObjectType = new ObjectType((string) $this->nodeNameResolver->getName($class));
 
-        // a caller typed only by docblock keeps its args, so only trailing params can go without shifting them
+        // a caller of unknown native type keeps its args, so only trailing params can go without shifting them
         $isLeadingRemoval = $keysArg !== [] && min($keysArg) !== count($classMethod->params) - count($keysArg);
-        if ($isLeadingRemoval && $this->hasDocblockOnlyCaller($class, $methodName, $classObjectType)) {
+        if ($isLeadingRemoval && $this->hasMaybeCaller($class, $methodName, $classObjectType)) {
             return false;
         }
 
@@ -204,7 +204,7 @@ final readonly class PrivateMethodParamRemover
         });
     }
 
-    private function hasDocblockOnlyCaller(Class_ $class, string $methodName, ObjectType $classObjectType): bool
+    private function hasMaybeCaller(Class_ $class, string $methodName, ObjectType $classObjectType): bool
     {
         return (bool) $this->betterNodeFinder->findFirst($class, function (Node $subNode) use (
             $methodName,
@@ -226,11 +226,8 @@ final readonly class PrivateMethodParamRemover
                 return false;
             }
 
-            if ($classObjectType->isSuperTypeOf($this->nodeTypeResolver->getNativeType($nodeToCheck))->yes()) {
-                return false;
-            }
-
-            return $this->nodeTypeResolver->isObjectType($nodeToCheck, $classObjectType);
+            return $classObjectType->isSuperTypeOf($this->nodeTypeResolver->getNativeType($nodeToCheck))
+                ->maybe();
         });
     }
 

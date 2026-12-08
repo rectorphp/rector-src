@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
@@ -20,7 +21,6 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\UnionType;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Type\NeverType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -120,6 +120,11 @@ CODE_SAMPLE
         }
 
         if ($this->shouldSkipByDocblock($node)) {
+            return null;
+        }
+
+        // assert() narrows the native type by PHPDoc types, that can be wrong
+        if ($this->hasAssertCall($node)) {
             return null;
         }
 
@@ -240,6 +245,16 @@ CODE_SAMPLE
         return ! $classReflection->isFinalByKeyword();
     }
 
+    private function hasAssertCall(ClassMethod|Function_|Closure|ArrowFunction $node): bool
+    {
+        $assertFuncCall = $this->betterNodeFinder->findFirstInFunctionLikeScoped(
+            $node,
+            fn (Node $subNode): bool => $subNode instanceof FuncCall && $this->isName($subNode, 'assert')
+        );
+
+        return $assertFuncCall instanceof FuncCall;
+    }
+
     /**
      * @param Return_[] $returnStatements
      */
@@ -273,14 +288,7 @@ CODE_SAMPLE
     private function resolveNativeReturnTypes(Expr $expr): array
     {
         if (! $expr instanceof Ternary || ! $this->hasVendorClassConstFetch($expr->cond)) {
-            $type = $this->getType($expr);
-
-            // native type may be narrowed by assertions even when the resolved scope is unreachable
-            if ($type instanceof NeverType) {
-                return [$type];
-            }
-
-            return [$this->nodeTypeResolver->getNativeType($expr)];
+            return [$this->getNativeType($expr)];
         }
 
         $ifExpr = $expr->if instanceof Expr ? $expr->if : $expr->cond;
@@ -293,7 +301,9 @@ CODE_SAMPLE
         $classConstFetches = $this->betterNodeFinder->findInstanceOf($expr, ClassConstFetch::class);
 
         foreach ($classConstFetches as $classConstFetch) {
-            $classType = $this->getType($classConstFetch->class);
+            $classType = $classConstFetch->class instanceof Name
+                ? $this->getType($classConstFetch->class)
+                : $this->getNativeType($classConstFetch->class);
             if (! $classType instanceof ObjectType) {
                 continue;
             }
