@@ -163,7 +163,7 @@ final class AttributeKey
 
     /**
      * Array callable kept as data, not converted to first class callable,
-     * e.g. 'callback'/'factory' keyed array item, or Definition::setFactory() argument
+     * e.g. 'callback'/'factory' keyed array item, Definition::setFactory() argument, or event handler
      */
     public const string IS_ARRAY_AS_STRING_CALLABLE = 'is_array_as_string_callable';
 
