@@ -97,9 +97,9 @@ final class ComposerBasedTriggerPackages
             'twig/twig',
         ],
         'laravel' => [
-            'laravel/framework',
-            'illuminate/support',
+            'fakerphp/faker',
             'laravel/cashier',
+            'laravel/framework',
             'livewire/livewire',
         ],
         'drupal' => [

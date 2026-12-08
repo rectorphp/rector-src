@@ -17,6 +17,7 @@
         "composer/pcre": "^3.4.0",
         "composer/semver": "^3.6",
         "composer/xdebug-handler": "^3.1",
+        "driftingly/rector-laravel": "dev-main",
         "entropy/entropy": "^0.4.40",
         "fidry/cpu-core-counter": "^1.5",
         "nette/utils": "^4.1.5",
@@ -115,6 +116,11 @@
         "allow-plugins": {
             "phpstan/extension-installer": true,
             "rector/extension-installer": true
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "2.x-dev"
         }
     },
     "minimum-stability": "dev",

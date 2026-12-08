@@ -672,27 +672,15 @@ final class RectorConfigBuilder
             DoctrineSetList::DOCTRINE_CODE_QUALITY => $doctrineCodeQuality,
             SymfonySetList::SYMFONY_CODE_QUALITY => $symfonyCodeQuality,
             SymfonySetList::CONFIGS => $symfonyConfigs,
+            LaravelSetList::LARAVEL_CODE_QUALITY => $laravelCodeQuality,
+            LaravelSetList::LARAVEL_COLLECTION => $laravelCollection,
+            LaravelSetList::LARAVEL_TYPE_DECLARATIONS => $laravelTypeDeclarations,
+            LaravelSetList::LARAVEL_TESTING => $laravelTesting,
         ];
 
         foreach ($setMap as $setPath => $isEnabled) {
             if ($isEnabled) {
                 $this->sets[] = $setPath;
-            }
-        }
-
-        // rector-laravel is not bundled, so the set exists only when installed
-        if (class_exists('RectorLaravel\Set\LaravelSetList')) {
-            $laravelSetMap = [
-                LaravelSetList::LARAVEL_CODE_QUALITY => $laravelCodeQuality,
-                LaravelSetList::LARAVEL_COLLECTION => $laravelCollection,
-                LaravelSetList::LARAVEL_TYPE_DECLARATIONS => $laravelTypeDeclarations,
-                LaravelSetList::LARAVEL_TESTING => $laravelTesting,
-            ];
-
-            foreach ($laravelSetMap as $setPath => $isEnabled) {
-                if ($isEnabled) {
-                    $this->sets[] = $setPath;
-                }
             }
         }
 
@@ -717,7 +705,7 @@ final class RectorConfigBuilder
             return $this->withComposerBased(...$this->resolveInstalledComposerBasedPackages());
         }
 
-        if ($laravel && class_exists('RectorLaravel\Set\LaravelSetList') && constant('RectorLaravel\Set\LaravelSetList::COMPOSER_BASED')) {
+        if ($laravel) {
             $this->sets[] = LaravelSetList::COMPOSER_BASED;
         }
 

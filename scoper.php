@@ -39,6 +39,8 @@ return [
     'exclude-namespaces' => [
         '#^Rector#',
         '#^DrupalRector#',
+        // classes rector-laravel works with, provided by the analysed project
+        '#^Illuminate#',
         '#^PhpParser#',
         '#^PHPStan#',
         '#^Symplify\\\\RuleDocGenerator#',
