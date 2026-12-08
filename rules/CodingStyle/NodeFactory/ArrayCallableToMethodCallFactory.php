@@ -45,7 +45,7 @@ final readonly class ArrayCallableToMethodCallFactory
             return null;
         }
 
-        $firstItemType = $this->nodeTypeResolver->getType($firstItem->value);
+        $firstItemType = $this->nodeTypeResolver->getNativeType($firstItem->value);
         $className = ClassNameFromObjectTypeResolver::resolve($firstItemType);
 
         if ($className === null) {

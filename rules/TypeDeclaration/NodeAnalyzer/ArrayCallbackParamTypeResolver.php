@@ -73,7 +73,7 @@ final readonly class ArrayCallbackParamTypeResolver
             return null;
         }
 
-        $itemType = $this->resolveArrayItemType($this->nodeTypeResolver->getType($arrayArg->value));
+        $itemType = $this->resolveArrayItemType($this->nodeTypeResolver->getNativeType($arrayArg->value));
         if (! $itemType instanceof Type) {
             return null;
         }

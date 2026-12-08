@@ -102,7 +102,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            $arrayType = $this->getType($arg->value);
+            $arrayType = $this->getNativeType($arg->value);
             if (! $arrayType instanceof ArrayType) {
                 continue;
             }

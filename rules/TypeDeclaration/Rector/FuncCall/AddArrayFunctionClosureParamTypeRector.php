@@ -110,7 +110,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            $passedExprType = $this->getType($arrayArg->value);
+            $passedExprType = $this->getNativeType($arrayArg->value);
 
             $singlePassedExprType = $this->resolveArrayItemType($passedExprType);
             if (! $singlePassedExprType instanceof Type) {

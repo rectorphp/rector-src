@@ -22,7 +22,7 @@ class DateWithVarFromStrtotimeExample
     public function run()
     {
         $var = \Carbon\Carbon::parse('2025-02-21')->getTimestamp();
-        $formatted = \Carbon\Carbon::createFromTimestamp($var)->format('d.m.Y');
+        $formatted = date('d.m.Y', $var);
     }
 }
 

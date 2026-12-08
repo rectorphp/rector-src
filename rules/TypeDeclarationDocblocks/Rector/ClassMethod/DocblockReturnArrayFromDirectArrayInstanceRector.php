@@ -132,7 +132,7 @@ CODE_SAMPLE
         }
 
         // resolve simple type
-        $returnedType = $this->getType($soleReturn->expr);
+        $returnedType = $this->getNativeType($soleReturn->expr);
         if (! $returnedType instanceof ConstantArrayType) {
             return null;
         }

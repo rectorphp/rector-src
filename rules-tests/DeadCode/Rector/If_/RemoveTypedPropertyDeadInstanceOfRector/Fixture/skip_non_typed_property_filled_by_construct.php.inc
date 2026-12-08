@@ -26,27 +26,3 @@ class NonTypedPropertyFilledByConstruct
 }
 
 ?>
------
-<?php
-
-namespace Rector\Tests\DeadCode\Rector\If_\RemoveTypedPropertyDeadInstanceOfRector\Fixture;
-
-use stdClass;
-
-class NonTypedPropertyFilledByConstruct
-{
-    /** @var stdClass */
-    private $var;
-
-    public function __construct(stdClass $var)
-    {
-        $this->var = $var;
-    }
-
-    public function go()
-    {
-        echo 'success' . PHP_EOL;
-    }
-}
-
-?>

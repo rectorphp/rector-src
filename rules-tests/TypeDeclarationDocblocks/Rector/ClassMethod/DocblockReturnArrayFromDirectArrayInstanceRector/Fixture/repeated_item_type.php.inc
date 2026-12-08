@@ -44,7 +44,7 @@ final class RepeatedItemType
     ) {}
 
     /**
-     * @return array<string, array<string, int|string>|string>
+     * @return array<string, mixed[]|string>
      */
     public function toRequestPayload(): array
     {

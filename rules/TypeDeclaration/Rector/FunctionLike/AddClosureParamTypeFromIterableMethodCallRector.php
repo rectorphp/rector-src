@@ -102,7 +102,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $varType = $this->getType($node->var);
+        $varType = $this->getNativeType($node->var);
 
         if (! $varType instanceof IntersectionType || ! $varType->isIterable()->yes()) {
             return null;

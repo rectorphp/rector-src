@@ -49,7 +49,7 @@ final readonly class ConstructorAssignedTypeResolver
                 continue;
             }
 
-            return $this->nodeTypeResolver->getType($assign->expr);
+            return $this->nodeTypeResolver->getNativeType($assign->expr);
         }
 
         return null;
