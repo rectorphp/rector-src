@@ -118,7 +118,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            $assignedExprType = $this->getType($exprs[0]);
+            $assignedExprType = $this->getNativeType($exprs[0]);
             $iterableType = new ArrayType(new MixedType(), $assignedExprType);
             $hasParamTypeChanged = $this->nodeDocblockTypeDecorator->decorateGenericIterableParamType(
                 $iterableType,

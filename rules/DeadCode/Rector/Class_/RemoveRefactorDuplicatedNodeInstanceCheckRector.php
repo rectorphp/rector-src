@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\If_;
@@ -169,7 +170,9 @@ CODE_SAMPLE
      */
     private function getInstanceofNodeClass(Instanceof_ $instanceof): ?string
     {
-        $checkedClassType = $this->getType($instanceof->class);
+        $checkedClassType = $instanceof->class instanceof Name
+            ? $this->getType($instanceof->class)
+            : $this->getNativeType($instanceof->class);
         if (! $checkedClassType instanceof ObjectType) {
             return null;
         }

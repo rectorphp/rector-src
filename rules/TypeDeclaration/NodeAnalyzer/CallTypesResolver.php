@@ -142,7 +142,7 @@ final readonly class CallTypesResolver
 
     private function resolveArgValueType(Arg $arg): Type
     {
-        $argValueType = $this->nodeTypeResolver->getType($arg->value);
+        $argValueType = $this->nodeTypeResolver->getNativeType($arg->value);
 
         return $this->normalizeType($argValueType);
     }

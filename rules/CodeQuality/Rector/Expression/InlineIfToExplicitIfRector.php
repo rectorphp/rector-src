@@ -93,7 +93,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $leftStaticType = $this->getType($booleanExpr->left);
+        $leftStaticType = $this->getNativeType($booleanExpr->left);
         if (! $leftStaticType->isBoolean()->yes()) {
             return null;
         }

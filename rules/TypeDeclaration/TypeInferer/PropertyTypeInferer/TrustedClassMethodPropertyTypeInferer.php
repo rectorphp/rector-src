@@ -172,7 +172,7 @@ final readonly class TrustedClassMethodPropertyTypeInferer
                     return null;
                 }
 
-                $paramStaticType = $this->nodeTypeResolver->getType($node);
+                $paramStaticType = $this->nodeTypeResolver->getNativeType($node);
 
                 return NodeVisitor::STOP_TRAVERSAL;
             }

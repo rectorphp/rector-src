@@ -121,7 +121,7 @@ CODE_SAMPLE
                     }
 
                     if ($dimFetch->dim instanceof Variable) {
-                        $type = $this->getType($dimFetch->dim);
+                        $type = $this->getNativeType($dimFetch->dim);
                         if ($type instanceof UnionType) {
                             continue 2;
                         }

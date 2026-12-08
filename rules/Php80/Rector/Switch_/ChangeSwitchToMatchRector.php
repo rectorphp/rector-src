@@ -112,7 +112,7 @@ CODE_SAMPLE
 
             $isReturn = $this->matchSwitchAnalyzer->isReturnCondsAndExprs($condAndExprs);
 
-            if ($this->getType($stmt->cond) instanceof ObjectType) {
+            if ($this->getNativeType($stmt->cond) instanceof ObjectType) {
                 continue;
             }
 

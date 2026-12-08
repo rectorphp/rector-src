@@ -110,7 +110,7 @@ CODE_SAMPLE
 
             $assignedExprTypes = [];
             foreach ($assignedExprs as $assignedExpr) {
-                $assignedExprTypes[] = $this->getType($assignedExpr);
+                $assignedExprTypes[] = $this->getNativeType($assignedExpr);
             }
 
             // nothing to add

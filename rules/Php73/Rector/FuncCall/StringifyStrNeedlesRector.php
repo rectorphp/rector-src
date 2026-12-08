@@ -90,7 +90,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $needleType = $this->getType($needleArgValue);
+        $needleType = $this->getNativeType($needleArgValue);
         if ($needleType->isString()->yes()) {
             return null;
         }

@@ -71,7 +71,7 @@ final readonly class LivingCodeManipulator
         }
 
         if ($expr instanceof ArrayDimFetch) {
-            $type = $this->nodeTypeResolver->getType($expr->var);
+            $type = $this->nodeTypeResolver->getNativeType($expr->var);
 
             if ($type instanceof ObjectType) {
                 $objectType = new ObjectType('ArrayAccess');

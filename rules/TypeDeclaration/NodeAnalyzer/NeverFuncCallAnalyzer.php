@@ -36,7 +36,7 @@ final readonly class NeverFuncCallAnalyzer
 
         $stmtType = $withNativeNeverType
             ? $this->nodeTypeResolver->getNativeType($stmt)
-            : $this->nodeTypeResolver->getType($stmt);
+            : $this->nodeTypeResolver->getNativeType($stmt);
 
         return $stmtType instanceof NeverType;
     }

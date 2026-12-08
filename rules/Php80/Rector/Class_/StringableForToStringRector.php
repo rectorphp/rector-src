@@ -162,7 +162,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            $type = $this->getType($subNode->expr);
+            $type = $this->getNativeType($subNode->expr);
             if ($type->isString()->yes()) {
                 return null;
             }

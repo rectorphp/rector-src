@@ -47,11 +47,13 @@ final readonly class NoDiscardCallAnalyzer
         }
 
         if ($expr instanceof StaticCall) {
-            $classNames = $this->nodeTypeResolver->getType($expr->class)
+            $classNames = ($expr->class instanceof Name
+                ? $this->nodeTypeResolver->getType($expr->class)
+                : $this->nodeTypeResolver->getNativeType($expr->class))
                 ->getObjectClassNames();
             $methodName = $this->nodeNameResolver->getName($expr->name);
         } elseif ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) {
-            $classNames = $this->nodeTypeResolver->getType($expr->var)
+            $classNames = $this->nodeTypeResolver->getNativeType($expr->var)
                 ->getObjectClassNames();
             $methodName = $this->nodeNameResolver->getName($expr->name);
         } else {

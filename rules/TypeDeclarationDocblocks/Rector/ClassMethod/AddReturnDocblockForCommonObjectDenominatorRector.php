@@ -124,7 +124,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $returnedType = $this->getType($onlyReturnWithExpr->expr);
+        $returnedType = $this->getNativeType($onlyReturnWithExpr->expr);
         if (! $returnedType instanceof ConstantArrayType) {
             return null;
         }

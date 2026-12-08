@@ -33,7 +33,9 @@ final readonly class CallCollectionAnalyzer
     {
         foreach ($calls as $call) {
             $callerRoot = $call instanceof StaticCall ? $call->class : $call->var;
-            $callerType = $this->nodeTypeResolver->getType($callerRoot);
+            $callerType = $callerRoot instanceof Name
+                ? $this->nodeTypeResolver->getType($callerRoot)
+                : $this->nodeTypeResolver->getNativeType($callerRoot);
 
             // a nullsafe call caller is nullable by design; drop null to resolve the object class
             if ($call instanceof NullsafeMethodCall) {

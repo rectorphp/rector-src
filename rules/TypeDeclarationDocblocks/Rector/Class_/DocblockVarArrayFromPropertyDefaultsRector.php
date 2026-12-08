@@ -98,7 +98,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            $propertyDefaultType = $this->getType($soleProperty->default);
+            $propertyDefaultType = $this->getNativeType($soleProperty->default);
 
             $propertyPhpDocInfo = $this->phpDocInfoFactory->createFromNodeOrEmpty($property);
 

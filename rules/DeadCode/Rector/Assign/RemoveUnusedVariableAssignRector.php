@@ -153,7 +153,7 @@ CODE_SAMPLE
             return false;
         }
 
-        $varType = $this->getType($assign->var);
+        $varType = $this->getNativeType($assign->var);
         if (! $varType instanceof ObjectType) {
             return false;
         }
@@ -168,7 +168,7 @@ CODE_SAMPLE
 
     private function isObjectWithDestructMethod(Expr $expr): bool
     {
-        $exprType = $this->getType($expr);
+        $exprType = $this->getNativeType($expr);
         if (! $exprType instanceof ObjectType) {
             return false;
         }

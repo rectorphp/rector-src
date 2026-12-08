@@ -72,7 +72,7 @@ final readonly class YieldTypeResolver
                 return [];
             }
 
-            $resolvedType = $this->nodeTypeResolver->getType($value);
+            $resolvedType = $this->nodeTypeResolver->getNativeType($value);
             if ($resolvedType instanceof MixedType) {
                 continue;
             }
