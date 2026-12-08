@@ -10,13 +10,14 @@ use Rector\Scripts\Resolver\UsedRectorClassResolver;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-// 1. find all rector rules in doctrine, phpunit, pest and symfony packages; core rules are not package-version bound
+// 1. find all rector rules in doctrine, phpunit, pest, symfony and laravel packages; core rules are not package-version bound
 $rectorClassFinder = new RectorClassFinder();
 
 $rectorClasses = $rectorClassFinder->find([
     __DIR__ . '/../vendor/rector/rector-doctrine',
     __DIR__ . '/../vendor/rector/rector-phpunit',
     __DIR__ . '/../vendor/rector/rector-pest',
+    __DIR__ . '/../vendor/driftingly/rector-laravel/src',
     __DIR__ . '/../vendor/rector/rector-symfony',
 ]);
 
@@ -31,6 +32,7 @@ $rectorSetFiles = $rectorSetFilesFinder->find([
     __DIR__ . '/../vendor/rector/rector-doctrine/config/sets',
     __DIR__ . '/../vendor/rector/rector-phpunit/config/sets',
     __DIR__ . '/../vendor/rector/rector-pest/config/sets',
+    __DIR__ . '/../vendor/driftingly/rector-laravel/config/sets',
 ]);
 
 $composerBasedSetFiles = array_filter(

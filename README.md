@@ -53,6 +53,11 @@ This project adheres to a [Contributor Code of Conduct](/CODE_OF_CONDUCT.md) By 
 
 * ![](https://github.com/rectorphp/rector-pest/actions/workflows/code_analysis.yaml/badge.svg)
 
+**Laravel** - https://github.com/driftingly/rector-laravel
+
+* ![](https://github.com/driftingly/rector-laravel/actions/workflows/tests.yaml/badge.svg)
+![](https://github.com/driftingly/rector-laravel/actions/workflows/code_analysis.yaml/badge.svg)
+
 **Doctrine** - https://github.com/rectorphp/rector-doctrine
 
 * ![](https://github.com/rectorphp/rector-doctrine/actions/workflows/tests.yaml/badge.svg)

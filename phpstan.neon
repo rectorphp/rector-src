@@ -191,12 +191,6 @@ parameters:
             identifier: missingType.generics
             message: '#(.*?) with generic interface (.*?)Interface does not specify its types#'
 
-        # generated class in /vendor
-        -
-            identifier: nullCoalesce.offset
-            message: '#Offset (.*?) on null on left side of \?\? does not exist#'
-            path: src/Bootstrap/ExtensionConfigResolver.php
-
         # false positive
         -
             identifier: offsetAccess.invalidOffset

@@ -15,6 +15,7 @@ use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
 use Rector\VersionBonding\Contract\ComposerPackageConstraintInterface;
 use Rector\VersionBonding\ValueObject\ComposerBoundRuleConfiguration;
+use RectorLaravel\Set\LaravelSetList;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -25,11 +26,11 @@ $composerBasedSetFiles = [
     'phpunit' => PHPUnitSetList::COMPOSER_BASED,
     'pest' => PestSetList::COMPOSER_BASED,
     'symfony' => SymfonySetList::COMPOSER_BASED,
+    'laravel' => LaravelSetList::COMPOSER_BASED,
 ];
 
-// rector-laravel and drupal-rector are not required here, so their sets cannot be read
+// drupal-rector is not required here, so its set cannot be read
 $extensionTriggerPackages = [
-    'laravel' => ['laravel/framework', 'illuminate/support', 'laravel/cashier', 'livewire/livewire'],
     'drupal' => ['drupal/core'],
 ];
 
