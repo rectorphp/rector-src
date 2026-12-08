@@ -29,7 +29,7 @@ $composerBasedSetFiles = [
 
 // rector-laravel and drupal-rector are not required here, so their sets cannot be read
 $extensionTriggerPackages = [
-    'laravel' => ['laravel/framework', 'illuminate/support'],
+    'laravel' => ['laravel/framework', 'illuminate/support', 'laravel/cashier', 'livewire/livewire'],
     'drupal' => ['drupal/core'],
 ];
 
