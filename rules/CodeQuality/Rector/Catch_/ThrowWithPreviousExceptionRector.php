@@ -130,7 +130,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($new->isFirstClassCallable()) {
+        if ($new->isPartialFunctionApplication()) {
             return null;
         }
 

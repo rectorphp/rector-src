@@ -227,7 +227,7 @@ final readonly class PropertyFetchFinder
             return;
         }
 
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return;
         }
 

@@ -198,7 +198,7 @@ CODE_SAMPLE
 
     private function resolveKeyFuncCall(Stmt $nextStmt, FuncCall $resetOrEndFuncCall): ?FuncCall
     {
-        if ($resetOrEndFuncCall->isFirstClassCallable()) {
+        if ($resetOrEndFuncCall->isPartialFunctionApplication()) {
             return null;
         }
 
@@ -214,7 +214,7 @@ CODE_SAMPLE
                 return false;
             }
 
-            if ($subNode->isFirstClassCallable()) {
+            if ($subNode->isPartialFunctionApplication()) {
                 return false;
             }
 
@@ -253,7 +253,7 @@ CODE_SAMPLE
                         return false;
                     }
 
-                    if ($subNode->isFirstClassCallable()) {
+                    if ($subNode->isPartialFunctionApplication()) {
                         return true;
                     }
 

@@ -45,7 +45,7 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 
@@ -97,7 +97,7 @@ CODE_SAMPLE
         Expr $outerBoundExpr,
         string $expectedInnerFuncName
     ): ?FuncCall {
-        if ($innerFuncCall->isFirstClassCallable()) {
+        if ($innerFuncCall->isPartialFunctionApplication()) {
             return null;
         }
 

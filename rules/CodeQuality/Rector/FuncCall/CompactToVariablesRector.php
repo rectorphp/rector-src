@@ -83,7 +83,7 @@ CODE_SAMPLE
             return $this->compactConverter->convertToArray($node);
         }
 
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 

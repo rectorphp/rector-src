@@ -72,7 +72,7 @@ final readonly class StrncmpMatchAndRefactor implements StrStartWithMatchAndRefa
         $strncmpFuncCall = $strStartsWith->getFuncCall();
         $needleExpr = $strStartsWith->getNeedleExpr();
 
-        if ($strncmpFuncCall->isFirstClassCallable()) {
+        if ($strncmpFuncCall->isPartialFunctionApplication()) {
             return false;
         }
 

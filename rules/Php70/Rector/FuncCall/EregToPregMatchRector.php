@@ -99,7 +99,7 @@ final class EregToPregMatchRector extends AbstractRector implements MinPhpVersio
             return true;
         }
 
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return true;
         }
 

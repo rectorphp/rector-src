@@ -129,7 +129,7 @@ CODE_SAMPLE
                 return false;
             }
 
-            if ($expr->isFirstClassCallable()) {
+            if ($expr->isPartialFunctionApplication()) {
                 return false;
             }
 
@@ -150,7 +150,7 @@ CODE_SAMPLE
                 return false;
             }
 
-            if ($expr->isFirstClassCallable()) {
+            if ($expr->isPartialFunctionApplication()) {
                 return false;
             }
 

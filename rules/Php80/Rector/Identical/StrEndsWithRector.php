@@ -138,7 +138,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($substrFuncCall->isFirstClassCallable()) {
+        if ($substrFuncCall->isPartialFunctionApplication()) {
             return null;
         }
 

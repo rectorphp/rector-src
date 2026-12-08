@@ -66,7 +66,7 @@ CODE_SAMPLE
         }
 
         $dirnameFuncCall = $node->left;
-        if ($dirnameFuncCall->isFirstClassCallable()) {
+        if ($dirnameFuncCall->isPartialFunctionApplication()) {
             return null;
         }
 

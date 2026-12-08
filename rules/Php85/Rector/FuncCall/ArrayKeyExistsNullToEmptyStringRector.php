@@ -53,7 +53,7 @@ final class ArrayKeyExistsNullToEmptyStringRector extends AbstractRector impleme
      */
     public function refactor(Node $node): ?Node
     {
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 

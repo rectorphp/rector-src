@@ -66,6 +66,10 @@ CODE_SAMPLE
 
         $firstClassCallable = $node->isFirstClassCallable();
 
+        if (! $firstClassCallable && $node->isPartialFunctionApplication()) {
+            return null;
+        }
+
         if (! $firstClassCallable && count($node->getArgs()) !== 0) {
             return null;
         }

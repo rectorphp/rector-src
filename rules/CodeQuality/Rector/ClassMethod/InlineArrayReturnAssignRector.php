@@ -185,7 +185,7 @@ CODE_SAMPLE
             }
 
             // skip new X instance with args to keep complex assign readable
-            if ($assign->expr instanceof New_ && ! $assign->expr->isFirstClassCallable() && $assign->expr->getArgs() !== []) {
+            if ($assign->expr instanceof New_ && ! $assign->expr->isPartialFunctionApplication() && $assign->expr->getArgs() !== []) {
                 return false;
             }
 

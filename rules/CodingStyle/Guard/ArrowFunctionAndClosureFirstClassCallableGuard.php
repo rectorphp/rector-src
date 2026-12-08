@@ -41,7 +41,7 @@ final readonly class ArrowFunctionAndClosureFirstClassCallableGuard
         FuncCall|MethodCall|StaticCall $callLike,
         Scope $scope
     ): bool {
-        if ($callLike->isFirstClassCallable()) {
+        if ($callLike->isPartialFunctionApplication()) {
             return true;
         }
 

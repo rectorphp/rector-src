@@ -60,7 +60,7 @@ final readonly class IsArrayAndDualCheckToAble
             return null;
         }
 
-        if ($funcCallExpr->isFirstClassCallable()) {
+        if ($funcCallExpr->isPartialFunctionApplication()) {
             return null;
         }
 

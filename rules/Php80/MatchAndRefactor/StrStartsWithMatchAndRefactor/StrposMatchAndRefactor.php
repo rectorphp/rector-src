@@ -68,7 +68,7 @@ final readonly class StrposMatchAndRefactor implements StrStartWithMatchAndRefac
         /** @var FuncCall $funcCall */
         $funcCall = $binaryOp->left;
 
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return null;
         }
 

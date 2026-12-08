@@ -615,7 +615,7 @@ final class NodeTypeResolver
      */
     private function isSubstrOnPHP74(FuncCall $funcCall): bool
     {
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return false;
         }
 

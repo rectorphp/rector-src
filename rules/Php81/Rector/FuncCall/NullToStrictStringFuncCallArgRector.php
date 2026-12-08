@@ -173,6 +173,6 @@ CODE_SAMPLE
             return true;
         }
 
-        return $funcCall->isFirstClassCallable();
+        return $funcCall->isPartialFunctionApplication();
     }
 }

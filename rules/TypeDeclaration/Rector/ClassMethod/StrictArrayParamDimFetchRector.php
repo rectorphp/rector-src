@@ -346,7 +346,7 @@ CODE_SAMPLE
             return false;
         }
 
-        if ($node->expr->isFirstClassCallable()) {
+        if ($node->expr->isPartialFunctionApplication()) {
             return false;
         }
 
@@ -414,7 +414,7 @@ CODE_SAMPLE
         return array_any(
             $calls,
             function (MethodCall|StaticCall $call) use ($methodName, $position): bool {
-                if ($call->isFirstClassCallable()) {
+                if ($call->isPartialFunctionApplication()) {
                     return false;
                 }
 

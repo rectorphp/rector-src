@@ -12,7 +12,7 @@ final class StrStartsWithFactory
 {
     public function createFromFuncCall(FuncCall $funcCall, bool $isPositive): ?StrStartsWith
     {
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return null;
         }
 

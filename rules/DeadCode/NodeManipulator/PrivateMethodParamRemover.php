@@ -102,7 +102,7 @@ final readonly class PrivateMethodParamRemover
         }
 
         foreach ($callers as $caller) {
-            if ($caller->isFirstClassCallable()) {
+            if ($caller->isPartialFunctionApplication()) {
                 return false;
             }
 

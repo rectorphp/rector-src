@@ -106,7 +106,7 @@ final readonly class CountManipulator
             return false;
         }
 
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return false;
         }
 

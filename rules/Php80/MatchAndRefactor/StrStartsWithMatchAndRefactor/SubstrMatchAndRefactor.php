@@ -76,7 +76,7 @@ final readonly class SubstrMatchAndRefactor implements StrStartWithMatchAndRefac
     {
         $substrFuncCall = $strStartsWith->getFuncCall();
 
-        if ($substrFuncCall->isFirstClassCallable()) {
+        if ($substrFuncCall->isPartialFunctionApplication()) {
             return false;
         }
 
@@ -118,7 +118,7 @@ final readonly class SubstrMatchAndRefactor implements StrStartWithMatchAndRefac
     {
         $substrFuncCall = $strStartsWith->getFuncCall();
 
-        if ($substrFuncCall->isFirstClassCallable()) {
+        if ($substrFuncCall->isPartialFunctionApplication()) {
             return false;
         }
 
