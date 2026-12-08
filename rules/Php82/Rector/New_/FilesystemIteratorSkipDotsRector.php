@@ -62,7 +62,7 @@ final class FilesystemIteratorSkipDotsRector extends AbstractRector implements M
             return null;
         }
 
-        if (! $this->isObjectType($node->class, new ObjectType('FilesystemIterator'))) {
+        if (! $this->nodeTypeResolver->isNativeObjectType($node->class, new ObjectType('FilesystemIterator'))) {
             return null;
         }
 

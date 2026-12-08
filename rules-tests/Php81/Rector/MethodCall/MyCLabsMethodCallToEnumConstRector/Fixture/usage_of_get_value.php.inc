@@ -30,7 +30,7 @@ final class UsageOfGetValue
     {
         $value = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->value;
         $enum = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $value2 = $enum->value;
+        $value2 = $enum->getValue();
     }
 }
 

@@ -76,7 +76,7 @@ CODE_SAMPLE
         }
 
         foreach ($this->renameClassConstFetchesByOldConstant[strtolower($constantName)] ?? [] as $renameClassConstFetch) {
-            if (! $this->isObjectType($node->class, $renameClassConstFetch->getOldObjectType())) {
+            if (! $this->nodeTypeResolver->isNativeObjectType($node->class, $renameClassConstFetch->getOldObjectType())) {
                 continue;
             }
 

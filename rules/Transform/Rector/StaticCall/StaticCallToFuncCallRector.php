@@ -55,7 +55,7 @@ final class StaticCallToFuncCallRector extends AbstractRector implements Configu
         }
 
         foreach ($this->staticCallsToFunctionsByMethod[strtolower($methodName)] ?? [] as $staticCallToFunction) {
-            if (! $this->isObjectType($node->class, $staticCallToFunction->getObjectType())) {
+            if (! $this->nodeTypeResolver->isNativeObjectType($node->class, $staticCallToFunction->getObjectType())) {
                 continue;
             }
 

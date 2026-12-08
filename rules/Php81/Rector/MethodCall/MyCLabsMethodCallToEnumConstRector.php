@@ -13,8 +13,10 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -82,7 +84,7 @@ CODE_SAMPLE
             return $this->refactorMethodCall($node, $enumCaseName);
         }
 
-        if (! $this->isObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'))) {
+        if (! $this->nodeTypeResolver->isNativeObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'))) {
             return null;
         }
 
@@ -130,9 +132,19 @@ CODE_SAMPLE
         return str_contains(str_replace('\\', '/', $fileName), '/vendor/');
     }
 
-    private function isVendorEnumExpr(Expr $expr): bool
+    private function isVendorEnumType(Type $type): bool
     {
-        return array_any($this->getType($expr)->getObjectClassNames(), fn (string $className): bool => $this->reflectionProvider->hasClass($className) && $this->isVendorClass($className));
+        return array_any($type->getObjectClassNames(), fn (string $className): bool => $this->reflectionProvider->hasClass($className) && $this->isVendorClass($className));
+    }
+
+    private function resolveCallerType(Expr $expr): Type
+    {
+        // magic static call returns the enum itself, its native return type is unknown
+        if ($expr instanceof StaticCall && $expr->class instanceof Name) {
+            return $this->getType($expr->class);
+        }
+
+        return $this->getNativeType($expr);
     }
 
     private function refactorGetKeyMethodCall(MethodCall $methodCall): ?PropertyFetch
@@ -216,10 +228,10 @@ CODE_SAMPLE
     private function isCallerClassEnum(StaticCall|MethodCall $node): bool
     {
         if ($node instanceof StaticCall) {
-            return $this->isObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'));
+            return $this->nodeTypeResolver->isNativeObjectType($node->class, new ObjectType('MyCLabs\Enum\Enum'));
         }
 
-        return $this->isObjectType($node->var, new ObjectType('MyCLabs\Enum\Enum'));
+        return $this->nodeTypeResolver->isNativeObjectType($node->var, new ObjectType('MyCLabs\Enum\Enum'));
     }
 
     private function getNonEnumReturnTypeExpr(Node $node): ?Expr
@@ -272,7 +284,7 @@ CODE_SAMPLE
      */
     private function getPropertyFetchOrVariable(PropertyFetch|Variable $expr): null|PropertyFetch|Variable
     {
-        if (! $this->isObjectType($expr, new ObjectType('MyCLabs\Enum\Enum'))) {
+        if (! $this->nodeTypeResolver->isNativeObjectType($expr, new ObjectType('MyCLabs\Enum\Enum'))) {
             return null;
         }
 
@@ -304,11 +316,12 @@ CODE_SAMPLE
             return null;
         }
 
-        if (! $this->isObjectType($methodCall->var, new ObjectType('MyCLabs\Enum\Enum'))) {
+        $callerType = $this->resolveCallerType($methodCall->var);
+        if (! new ObjectType('MyCLabs\Enum\Enum')->isSuperTypeOf($callerType)->yes()) {
             return null;
         }
 
-        if ($this->isVendorEnumExpr($methodCall->var)) {
+        if ($this->isVendorEnumType($callerType)) {
             return null;
         }
 

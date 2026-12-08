@@ -112,8 +112,27 @@ final class NodeTypeResolver
             throw new ShouldNotHappenException(sprintf(self::ERROR_MESSAGE, $node::class, ClassLike::class));
         }
 
-        $resolvedType = $this->getType($node);
+        return $this->isResolvedTypeOfObjectType($node, $this->getType($node), $requiredObjectType);
+    }
 
+    /**
+     * Same as isObjectType(), but without PHPDoc types
+     */
+    public function isNativeObjectType(Node $node, ObjectType $requiredObjectType): bool
+    {
+        if (! $node instanceof Expr) {
+            return $this->isObjectType($node, $requiredObjectType);
+        }
+
+        if ($node instanceof ClassConstFetch) {
+            return false;
+        }
+
+        return $this->isResolvedTypeOfObjectType($node, $this->getNativeType($node), $requiredObjectType);
+    }
+
+    private function isResolvedTypeOfObjectType(Node $node, Type $resolvedType, ObjectType $requiredObjectType): bool
+    {
         // cover call $this on trait
         if ($resolvedType instanceof ErrorType && ($node instanceof Variable && $this->nodeNameResolver->isName(
             $node,

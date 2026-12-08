@@ -154,7 +154,7 @@ final class RenamePropertyRector extends AbstractRector implements ConfigurableR
 
         foreach ($this->renamedPropertiesByOldProperty[strtolower($propertyName)] ?? [] as $renamedProperty) {
             $varPropertyFetch = $propertyFetch instanceof PropertyFetch ? $propertyFetch->var : $propertyFetch->class;
-            if (! $this->isObjectType($varPropertyFetch, $renamedProperty->getObjectType())) {
+            if (! $this->nodeTypeResolver->isNativeObjectType($varPropertyFetch, $renamedProperty->getObjectType())) {
                 continue;
             }
 
