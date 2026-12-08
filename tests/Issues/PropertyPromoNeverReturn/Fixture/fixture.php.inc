@@ -4,8 +4,8 @@ namespace Rector\Tests\Issues\PropertyPromoNeverReturn\Fixture;
 
 class Fixture
 {
-    private $value;
     private array $rules;
+    private $value;
 
     public function __construct($value)
     {
