@@ -102,7 +102,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($returnExpr->isFirstClassCallable()) {
+        if ($returnExpr->isPartialFunctionApplication()) {
             return null;
         }
 

@@ -57,7 +57,7 @@ final class RandomFunctionRector extends AbstractRector implements MinPhpVersion
      */
     public function refactor(Node $node): FuncCall|null
     {
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 

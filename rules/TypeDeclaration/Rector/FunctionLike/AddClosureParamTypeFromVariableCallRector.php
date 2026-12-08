@@ -160,7 +160,7 @@ CODE_SAMPLE
                 return NodeVisitor::DONT_TRAVERSE_CHILDREN;
             }
 
-            if (! $node instanceof FuncCall || $node->isFirstClassCallable()) {
+            if (! $node instanceof FuncCall || $node->isPartialFunctionApplication()) {
                 return null;
             }
 

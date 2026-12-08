@@ -139,7 +139,7 @@ final class ClosureFromCallableToFirstClassCallableRector extends AbstractRector
             return true;
         }
 
-        if ($staticCall->isFirstClassCallable()) {
+        if ($staticCall->isPartialFunctionApplication()) {
             return true;
         }
 

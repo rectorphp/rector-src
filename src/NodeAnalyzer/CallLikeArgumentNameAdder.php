@@ -96,7 +96,7 @@ final readonly class CallLikeArgumentNameAdder
 
     private function shouldSkip(CallLike $callLike): bool
     {
-        if ($callLike->isFirstClassCallable()) {
+        if ($callLike->isPartialFunctionApplication()) {
             return true;
         }
 

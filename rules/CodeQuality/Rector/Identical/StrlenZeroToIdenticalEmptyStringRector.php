@@ -85,7 +85,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return null;
         }
 

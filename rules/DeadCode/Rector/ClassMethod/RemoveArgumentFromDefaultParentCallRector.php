@@ -135,7 +135,7 @@ CODE_SAMPLE
                     continue;
                 }
 
-                if ($stmt->expr->isFirstClassCallable()) {
+                if ($stmt->expr->isPartialFunctionApplication()) {
                     continue;
                 }
 

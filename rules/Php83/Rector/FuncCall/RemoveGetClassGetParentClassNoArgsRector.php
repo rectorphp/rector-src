@@ -66,7 +66,7 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
      */
     public function refactor(Node $node): ?Node
     {
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 

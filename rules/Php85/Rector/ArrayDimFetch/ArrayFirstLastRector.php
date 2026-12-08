@@ -91,7 +91,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($arrayDimFetch->dim->isFirstClassCallable()) {
+        if ($arrayDimFetch->dim->isPartialFunctionApplication()) {
             return null;
         }
 
@@ -129,7 +129,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($arrayDimFetch->var->isFirstClassCallable()) {
+        if ($arrayDimFetch->var->isPartialFunctionApplication()) {
             return null;
         }
 
@@ -161,7 +161,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            if ($arrayDimFetch->dim->left->isFirstClassCallable()) {
+            if ($arrayDimFetch->dim->left->isPartialFunctionApplication()) {
                 return null;
             }
 

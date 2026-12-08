@@ -82,7 +82,7 @@ CODE_SAMPLE
         /** @var FuncCall $eachFuncCall */
         $eachFuncCall = $assign->expr;
 
-        if ($eachFuncCall->isFirstClassCallable()) {
+        if ($eachFuncCall->isPartialFunctionApplication()) {
             return null;
         }
 

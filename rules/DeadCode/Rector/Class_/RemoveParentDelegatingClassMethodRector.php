@@ -235,7 +235,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($expr->isFirstClassCallable()) {
+        if ($expr->isPartialFunctionApplication()) {
             return null;
         }
 

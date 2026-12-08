@@ -39,7 +39,7 @@ final readonly class ArrayCallbackParamTypeResolver
      */
     public function refactorFirstParamType(FuncCall $funcCall, array $functionNames, bool $narrowNullable): ?Node
     {
-        if ($funcCall->isFirstClassCallable()) {
+        if ($funcCall->isPartialFunctionApplication()) {
             return null;
         }
 

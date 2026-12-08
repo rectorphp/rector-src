@@ -113,7 +113,7 @@ CODE_SAMPLE
                     return null;
                 }
 
-                if ($subNode->isFirstClassCallable()) {
+                if ($subNode->isPartialFunctionApplication()) {
                     return null;
                 }
 

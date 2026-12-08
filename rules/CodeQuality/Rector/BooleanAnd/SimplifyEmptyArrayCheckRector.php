@@ -93,7 +93,7 @@ final class SimplifyEmptyArrayCheckRector extends AbstractRector
                     return false;
                 }
 
-                if ($node->isFirstClassCallable()) {
+                if ($node->isPartialFunctionApplication()) {
                     return false;
                 }
 

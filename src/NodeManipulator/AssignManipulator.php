@@ -55,7 +55,7 @@ final readonly class AssignManipulator
         }
 
         // no placeholders
-        if ($bareExpr->isFirstClassCallable()) {
+        if ($bareExpr->isPartialFunctionApplication()) {
             return null;
         }
 

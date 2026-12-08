@@ -92,7 +92,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($node->else->isFirstClassCallable()) {
+        if ($node->else->isPartialFunctionApplication()) {
             return null;
         }
 

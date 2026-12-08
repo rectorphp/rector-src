@@ -107,7 +107,7 @@ CODE_SAMPLE
             return true;
         }
 
-        if ($ternary->cond->isFirstClassCallable()) {
+        if ($ternary->cond->isPartialFunctionApplication()) {
             return true;
         }
 
@@ -135,7 +135,7 @@ CODE_SAMPLE
             return true;
         }
 
-        if ($ternary->else->isFirstClassCallable()) {
+        if ($ternary->else->isPartialFunctionApplication()) {
             return true;
         }
 
@@ -156,7 +156,7 @@ CODE_SAMPLE
         /** @var FuncCall $isObjectFuncCall */
         $isObjectFuncCall = $ternary->cond;
 
-        if ($isObjectFuncCall->isFirstClassCallable()) {
+        if ($isObjectFuncCall->isPartialFunctionApplication()) {
             return false;
         }
 

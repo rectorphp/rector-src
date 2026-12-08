@@ -24,7 +24,7 @@ final class ParametersAcceptorSelectorVariantsWrapper
             return ParametersAcceptorSelector::combineAcceptors($variants);
         }
 
-        if ($node->isFirstClassCallable()) {
+        if ($node->isPartialFunctionApplication()) {
             return ParametersAcceptorSelector::combineAcceptors($variants);
         }
 
