@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\PhpParser\Node\Value;
 
-use ArithmeticError;
+use Error;
 use PhpParser\ConstExprEvaluationException;
 use PhpParser\ConstExprEvaluator;
 use PhpParser\Node\Arg;
@@ -34,7 +34,6 @@ use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\Reflection\ClassReflectionAnalyzer;
 use Rector\Reflection\ReflectionResolver;
 use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
-use TypeError;
 
 /**
  * @see \Rector\Tests\PhpParser\Node\Value\ValueResolverTest
@@ -169,7 +168,7 @@ final class ValueResolver
         try {
             $constExprEvaluator = $this->getConstExprEvaluator();
             return $constExprEvaluator->evaluateDirectly($expr);
-        } catch (ConstExprEvaluationException|TypeError|ArithmeticError) {
+        } catch (ConstExprEvaluationException|Error) {
         }
 
         if ($expr instanceof Class_) {
