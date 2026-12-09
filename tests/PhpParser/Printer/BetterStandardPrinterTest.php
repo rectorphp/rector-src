@@ -158,7 +158,7 @@ return [
 ];
 PHP;
 
-        $this->assertSame($expected, $printed);
+        $this->assertSame(str_replace("\r\n", "\n", $expected), $printed);
     }
 
     public function testNoNewlineOnFluentCallWithoutAttribute(): void
