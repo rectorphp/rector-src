@@ -27,6 +27,7 @@ jobs:
                     - rectorphp/rector-pest
                     - rectorphp/rector-doctrine
                     - rectorphp/rector-downgrade-php
+                    - driftingly/rector-laravel
                 actions:
                     -
                         name: 'Unit Tests'
