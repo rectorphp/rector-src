@@ -32,15 +32,15 @@ class NoStmtsWithoutComments
     public function run($foo)
     {
         switch ($foo) {
+            case 'D':
+                $type = 'BAR';
+                break;
             case 'A':
             case 'B':
             case 'C':
             case 'E':
             case 'F':
             default:
-                break;
-            case 'D':
-                $type = 'BAR';
                 break;
         }
     }

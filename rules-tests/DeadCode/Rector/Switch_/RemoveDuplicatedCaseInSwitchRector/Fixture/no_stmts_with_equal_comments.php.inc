@@ -35,18 +35,18 @@ class NoStmtsWithEqualComments
     public function run($foo)
     {
         switch ($foo) {
-            case 'A':
-            case 'E':
-            case 'F':
-            default:
-                // Equal comment
-                break;
             case 'B':
             case 'C':
                 // Some comment
                 break;
             case 'D':
                 $type = 'BAR';
+                break;
+            case 'A':
+            case 'E':
+            case 'F':
+            default:
+                // Equal comment
                 break;
         }
     }

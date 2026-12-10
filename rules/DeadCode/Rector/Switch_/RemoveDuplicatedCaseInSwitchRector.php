@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Switch_;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Break_;
@@ -106,8 +107,8 @@ CODE_SAMPLE
 
     private function removeDuplicatedCases(Switch_ $switch): void
     {
-        /** @var Case_[] $result */
-        $result = [];
+        /** @var array<int, Case_[]> $resultByKey */
+        $resultByKey = [];
 
         /** @var int[] $processedCasesKeys */
         $processedCasesKeys = [];
@@ -122,7 +123,7 @@ CODE_SAMPLE
             $processedCasesKeys[] = $outerCaseKey;
 
             if ($outerCase->stmts === []) {
-                $result[] = $outerCase;
+                $resultByKey[$outerCaseKey] = [$outerCase];
                 continue;
             }
 
@@ -131,6 +132,9 @@ CODE_SAMPLE
 
             /** @var Case_[] $equalCases */
             $equalCases = [];
+
+            // merged cases are placed where the default is, so it stays last
+            $anchorKey = $outerCaseKey;
 
             foreach ($switch->cases as $innerCaseKey => $innerCase) {
                 if (in_array($innerCaseKey, $processedCasesKeys)) {
@@ -149,21 +153,25 @@ CODE_SAMPLE
                 }
 
                 if ($this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
-                    foreach ($casesWithoutStmts as $caseWithoutStmtsKey => $caseWithoutStmts) {
-                        $equalCases[] = $caseWithoutStmts;
-                        $processedCasesKeys[] = $caseWithoutStmtsKey;
+                    foreach ($casesWithoutStmts + [
+                        $innerCaseKey => $innerCase,
+                    ] as $equalCaseKey => $equalCase) {
+                        $equalCases[] = $equalCase;
+                        $processedCasesKeys[] = $equalCaseKey;
+
+                        if (! $equalCase->cond instanceof Expr) {
+                            $anchorKey = $equalCaseKey;
+                        }
                     }
 
                     $innerCase->stmts = [];
-                    $equalCases[] = $innerCase;
-                    $processedCasesKeys[] = $innerCaseKey;
                 }
 
                 $casesWithoutStmts = [];
             }
 
             if ($equalCases === []) {
-                $result[] = $outerCase;
+                $resultByKey[$outerCaseKey] = [$outerCase];
                 continue;
             }
 
@@ -172,10 +180,11 @@ CODE_SAMPLE
             $equalCases[array_key_last($equalCases)]->stmts = $outerCase->stmts;
             $outerCase->stmts = [];
 
-            $result = array_merge($result, [$outerCase, ...$equalCases]);
+            $resultByKey[$anchorKey] = [$outerCase, ...$equalCases];
         }
 
-        $switch->cases = $result;
+        ksort($resultByKey);
+        $switch->cases = array_merge(...$resultByKey);
     }
 
     /**
