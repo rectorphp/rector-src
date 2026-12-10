@@ -140,6 +140,11 @@ CODE_SAMPLE
             return $this->isInitializedProperty($phpPropertyReflection, $propertyName);
         }
 
+        // public and protected untyped properties can be assigned from outside the class
+        if (! $phpPropertyReflection->isPrivate()) {
+            return false;
+        }
+
         $property = $this->astResolver->resolvePropertyFromPropertyReflection($phpPropertyReflection);
 
         /**

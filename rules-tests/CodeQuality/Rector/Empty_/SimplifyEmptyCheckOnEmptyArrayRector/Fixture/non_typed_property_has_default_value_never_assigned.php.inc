@@ -5,7 +5,7 @@ namespace Rector\Tests\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayR
 final class NonTypedPropertyHasDefaultValueNeverAssigned
 {
     /** @var array */
-    public $property = [];
+    private $property = [];
 
     public function isEmpty(): bool
     {
@@ -22,7 +22,7 @@ namespace Rector\Tests\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayR
 final class NonTypedPropertyHasDefaultValueNeverAssigned
 {
     /** @var array */
-    public $property = [];
+    private $property = [];
 
     public function isEmpty(): bool
     {

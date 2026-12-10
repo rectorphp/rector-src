@@ -5,7 +5,7 @@ namespace Rector\Tests\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayR
 final class SkipNonTypedPropertyHasDefaultValueHasAssignDynamicProperty
 {
     /** @var array */
-    public $property = [];
+    private $property = [];
 
     public function assignDynamicProperty(string $dynamicProperty)
     {
