@@ -4,7 +4,7 @@ namespace Rector\Tests\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayR
 
 final class ReplaceIsArrayCheck
 {
-    public $arrayProperty = [];
+    private $arrayProperty = [];
 
     public function isEmptyArray($values): bool
     {
@@ -30,7 +30,7 @@ namespace Rector\Tests\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayR
 
 final class ReplaceIsArrayCheck
 {
-    public $arrayProperty = [];
+    private $arrayProperty = [];
 
     public function isEmptyArray($values): bool
     {
