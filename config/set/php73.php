@@ -11,7 +11,6 @@ use Rector\Php73\Rector\FuncCall\RegexDashEscapeRector;
 use Rector\Php73\Rector\FuncCall\SensitiveDefineRector;
 use Rector\Php73\Rector\FuncCall\SetCookieRector;
 use Rector\Php73\Rector\FuncCall\StringifyStrNeedlesRector;
-use Rector\Php73\Rector\String_\SensitiveHereNowDocRector;
 use Rector\Renaming\Rector\FuncCall\RenameFunctionRector;
 
 return static function (RectorConfig $rectorConfig): void {
@@ -46,8 +45,5 @@ return static function (RectorConfig $rectorConfig): void {
         SensitiveDefineRector::class,
 
         SensitiveConstantNameRector::class,
-
-        SensitiveHereNowDocRector::class,
-
     ]);
 };

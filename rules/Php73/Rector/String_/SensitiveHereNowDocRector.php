@@ -6,7 +6,8 @@ namespace Rector\Php73\Rector\String_;
 
 use PhpParser\Node;
 use PhpParser\Node\Scalar\String_;
-use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\Configuration\Deprecation\Contract\DeprecatedInterface;
+use Rector\Exception\ShouldNotHappenException;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -14,12 +15,10 @@ use Rector\ValueObject\PhpVersion;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 
 /**
- * @see \Rector\Tests\Php73\Rector\String_\SensitiveHereNowDocRector\SensitiveHereNowDocRectorTest
+ * @deprecated This rule is deprecated, as it is too niche to be helpful and changes way too many heredocs. Let PHPStan report it if needed.
  */
-final class SensitiveHereNowDocRector extends AbstractRector implements MinPhpVersionInterface
+final class SensitiveHereNowDocRector extends AbstractRector implements MinPhpVersionInterface, DeprecatedInterface
 {
-    private const string WRAP_SUFFIX = '_WRAP';
-
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_73;
@@ -60,37 +59,9 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
-        $kind = $node->getAttribute(AttributeKey::KIND);
-        if (! in_array($kind, [String_::KIND_HEREDOC, String_::KIND_NOWDOC], true)) {
-            return null;
-        }
-
-        // the doc label is not in the string → ok
-        /** @var string $docLabel */
-        $docLabel = $node->getAttribute(AttributeKey::DOC_LABEL);
-
-        if (! \str_contains($node->value, $docLabel)) {
-            return null;
-        }
-
-        $node->setAttribute(AttributeKey::DOC_LABEL, $this->uniquateDocLabel($node->value, $docLabel));
-
-        // invoke redraw
-        $node->setAttribute(AttributeKey::ORIGINAL_NODE, null);
-
-        return $node;
-    }
-
-    private function uniquateDocLabel(string $value, string $docLabel): string
-    {
-        $docLabel .= self::WRAP_SUFFIX;
-        $docLabelCounterTemplate = $docLabel . '_%d';
-
-        $i = 0;
-        while (\str_contains($value, $docLabel)) {
-            $docLabel = sprintf($docLabelCounterTemplate, ++$i);
-        }
-
-        return $docLabel;
+        throw new ShouldNotHappenException(sprintf(
+            '"%s" rule is deprecated, as it is too niche to be helpful and changes way too many heredocs. Let PHPStan report it if needed',
+            self::class
+        ));
     }
 }

@@ -71,6 +71,8 @@ final class AttributeKey
     public const string PHP_ATTRIBUTE_NAME = 'php_attribute_name';
 
     /**
+     * @api
+     *
      * Used internally by php-parser
      */
     public const string DOC_LABEL = 'docLabel';
