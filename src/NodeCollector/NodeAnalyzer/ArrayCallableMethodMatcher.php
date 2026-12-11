@@ -138,7 +138,7 @@ final readonly class ArrayCallableMethodMatcher
     }
 
     private function resolveClassContextType(
-        ClassConstFetch|Class_ $classContext,
+        ClassConstFetch|Class_|String_ $classContext,
         Scope $scope,
         ?string $classMethodName
     ): MixedType|ObjectType {
@@ -189,8 +189,8 @@ final readonly class ArrayCallableMethodMatcher
 
     private function resolveCallerType(Expr $expr, Scope $scope, ?string $classMethodName): Type
     {
-        if ($expr instanceof ClassConstFetch || $expr instanceof Class_) {
-            // class context means self|static ::class or __CLASS__
+        if ($expr instanceof ClassConstFetch || $expr instanceof Class_ || $expr instanceof String_) {
+            // class context means self|static ::class, __CLASS__ or 'ClassName'
             $callerType = $this->resolveClassContextType($expr, $scope, $classMethodName);
         } else {
             $callerType = $this->nodeTypeResolver->getType($expr);
