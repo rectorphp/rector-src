@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\DeadCode\Rector\Assign;
 
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
@@ -154,7 +155,7 @@ CODE_SAMPLE
     private function removeVarTagOfRemovedVariable(Expression $expression, string $variableName): void
     {
         $phpDocInfo = $this->phpDocInfoFactory->createFromNode($expression);
-        if ($phpDocInfo === null) {
+        if (!$phpDocInfo instanceof PhpDocInfo) {
             return;
         }
 
