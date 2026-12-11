@@ -156,7 +156,7 @@ CODE_SAMPLE
             'Symfony\Component\HttpFoundation\Request',
             'Symfony\Component\HttpFoundation\ParameterBag',
             'Symfony\Component\HttpFoundation\HeaderBag',
-        ], fn(string $className): bool => $this->isObjectType($methodCall->var, new ObjectType($className)));
+        ], fn (string $className): bool => $this->isObjectType($methodCall->var, new ObjectType($className)));
     }
 
     private function hasComment(Arg $arg): bool
