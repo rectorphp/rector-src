@@ -27,10 +27,8 @@ class Fixture
     public function run()
     {
         $string = '';
-        $string = $string;
 
         $array = [];
-        $array = $array;
 
         $array = (array) $string;
     }
