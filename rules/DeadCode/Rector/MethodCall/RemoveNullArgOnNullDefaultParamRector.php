@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
+use PHPStan\Type\ObjectType;
 use Rector\DeadCode\NodeAnalyzer\CallLikeParamDefaultResolver;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
@@ -90,6 +91,10 @@ CODE_SAMPLE
             return null;
         }
 
+        if ($node instanceof MethodCall && $this->isSymfonyRequestOrBagGet($node)) {
+            return null;
+        }
+
         // named args are handled by RemoveNullNamedArgOnNullDefaultParamRector
         foreach ($args as $arg) {
             if ($arg->name instanceof Identifier) {
@@ -137,6 +142,28 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * explicit default is kept for readability, e.g. $request->query->get('id', null)
+     */
+    private function isSymfonyRequestOrBagGet(MethodCall $methodCall): bool
+    {
+        if (! $this->isName($methodCall->name, 'get')) {
+            return false;
+        }
+
+        foreach ([
+            'Symfony\Component\HttpFoundation\Request',
+            'Symfony\Component\HttpFoundation\ParameterBag',
+            'Symfony\Component\HttpFoundation\HeaderBag',
+        ] as $className) {
+            if ($this->isObjectType($methodCall->var, new ObjectType($className))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasComment(Arg $arg): bool
