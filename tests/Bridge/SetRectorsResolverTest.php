@@ -34,7 +34,7 @@ final class SetRectorsResolverTest extends TestCase
         $rectorRulesWithConfiguration = $this->setRectorsResolver->resolveFromFilePathIncludingConfiguration(
             __DIR__ . '/../../config/set/php73.php'
         );
-        $this->assertCount(10, $rectorRulesWithConfiguration);
+        $this->assertCount(9, $rectorRulesWithConfiguration);
 
         $this->assertArrayHasKey(0, $rectorRulesWithConfiguration);
         $this->assertArrayHasKey(8, $rectorRulesWithConfiguration);
