@@ -14,6 +14,7 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
 use Rector\DeadCode\PhpDoc\Guard\TemplateTypeRemovalGuard;
@@ -80,6 +81,10 @@ final readonly class DeadVarTagValueNodeAnalyzer
         }
 
         if ($propertyType instanceof UnionType && ! $docType instanceof UnionType) {
+            if ($this->isDocTypeMoreSpecific($docType, TypeCombinator::removeNull($propertyType))) {
+                return false;
+            }
+
             return ! $docType instanceof IntersectionType;
         }
 
@@ -105,5 +110,15 @@ final readonly class DeadVarTagValueNodeAnalyzer
             TypeCombinator::removeNull($docType),
             $propertyType
         );
+    }
+
+    private function isDocTypeMoreSpecific(Type $docType, Type $nativeType): bool
+    {
+        if ($docType->equals($nativeType)) {
+            return false;
+        }
+
+        return $nativeType->isSuperTypeOf($docType)
+            ->yes();
     }
 }
