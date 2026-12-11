@@ -71,6 +71,11 @@ final class AttributeKey
     public const string PHP_ATTRIBUTE_NAME = 'php_attribute_name';
 
     /**
+     * Used internally by php-parser
+     */
+    public const string DOC_LABEL = 'docLabel';
+
+    /**
      * Prints array in newlined fastion, one item per line
      */
     public const string NEWLINED_ARRAY_PRINT = 'newlined_array_print';
