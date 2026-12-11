@@ -152,18 +152,11 @@ CODE_SAMPLE
         if (! $this->isName($methodCall->name, 'get')) {
             return false;
         }
-
-        foreach ([
+        return array_any([
             'Symfony\Component\HttpFoundation\Request',
             'Symfony\Component\HttpFoundation\ParameterBag',
             'Symfony\Component\HttpFoundation\HeaderBag',
-        ] as $className) {
-            if ($this->isObjectType($methodCall->var, new ObjectType($className))) {
-                return true;
-            }
-        }
-
-        return false;
+        ], fn(string $className): bool => $this->isObjectType($methodCall->var, new ObjectType($className)));
     }
 
     private function hasComment(Arg $arg): bool
