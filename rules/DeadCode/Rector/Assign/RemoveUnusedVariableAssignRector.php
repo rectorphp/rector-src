@@ -22,6 +22,7 @@ use PhpParser\NodeVisitor;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
 use Rector\DeadCode\NodeAnalyzer\NoDiscardCallAnalyzer;
@@ -154,7 +155,7 @@ CODE_SAMPLE
     private function removeVarTagOfRemovedVariable(Expression $expression, string $variableName): void
     {
         $phpDocInfo = $this->phpDocInfoFactory->createFromNode($expression);
-        if ($phpDocInfo === null) {
+        if (! $phpDocInfo instanceof PhpDocInfo) {
             return;
         }
 
