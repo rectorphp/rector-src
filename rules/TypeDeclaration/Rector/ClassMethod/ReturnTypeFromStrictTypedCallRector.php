@@ -144,7 +144,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            $node->returnType = $unionType;
+            $node->returnType = $returnType;
 
             return $node;
         }

@@ -32,7 +32,7 @@ namespace Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTy
 
 final class MixOfNullableTypes
 {
-    public function getData(): int|null|string
+    public function getData(): int|string|null
     {
         if (mt_rand(0, 100)) {
             return $this->getFirstMix();
