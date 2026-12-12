@@ -7,6 +7,7 @@ namespace Rector\CodeQuality\Rector\FuncCall;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\FuncCall;
 use Rector\Rector\AbstractRector;
@@ -89,6 +90,12 @@ CODE_SAMPLE
                     continue;
                 }
 
+                if ($nestedArrayItemItem->key instanceof Expr && ! $this->isNonNumericStringKey(
+                    $nestedArrayItemItem->key
+                )) {
+                    return null;
+                }
+
                 $array->items[] = $nestedArrayItemItem->unpack
                     ? $nestedArrayItemItem
                     : new ArrayItem($nestedArrayItemItem->value, $nestedArrayItemItem->key);
@@ -101,5 +108,16 @@ CODE_SAMPLE
         }
 
         return $array;
+    }
+
+    /**
+     * array_merge() renumbers integer keys, while in array literal the last item with the same key wins
+     */
+    private function isNonNumericStringKey(Expr $expr): bool
+    {
+        $keyType = $this->nodeTypeResolver->getNativeType($expr);
+        return $keyType->isString()
+            ->yes() && $keyType->isNumericString()
+            ->no();
     }
 }
