@@ -172,7 +172,15 @@ CODE_SAMPLE
             return ! $classMethod->isPublic();
         }
 
-        if ($this->isName($classMethod, MethodName::INVOKE)) {
+        // the class can be used as a stub or null object, the missing method would cause an error
+        if ($this->isNames($classMethod, [
+            MethodName::INVOKE,
+            MethodName::CALL,
+            MethodName::CALL_STATIC,
+            MethodName::__GET,
+            MethodName::__SET,
+            MethodName::UNSET,
+        ])) {
             return true;
         }
 
