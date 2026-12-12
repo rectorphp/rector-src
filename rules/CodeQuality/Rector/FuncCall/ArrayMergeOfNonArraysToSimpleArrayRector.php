@@ -80,6 +80,11 @@ CODE_SAMPLE
                 return null;
             }
 
+            // each item of unpacked array is separate argument
+            if ($arg->unpack) {
+                return null;
+            }
+
             $nestedArrayItem = $arg->value;
             if (! $nestedArrayItem instanceof Array_) {
                 return null;
