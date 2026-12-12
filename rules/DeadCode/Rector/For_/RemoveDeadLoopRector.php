@@ -13,12 +13,14 @@ use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\While_;
-use PhpParser\NodeVisitor;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
+use Rector\NodeManipulator\StmtsManipulator;
+use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -29,9 +31,23 @@ use Rector\RuleDoc\RuleDefinition;
  */
 final class RemoveDeadLoopRector extends AbstractRector
 {
+    /**
+     * @var array<class-string<Expr>>
+     */
+    private const array STATE_CHANGE_NODE_TYPES = [
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+    ];
+
     public function __construct(
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly StmtsManipulator $stmtsManipulator
     ) {
     }
 
@@ -70,37 +86,68 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [Do_::class, For_::class, Foreach_::class, While_::class];
+        return NodeGroup::STMTS_AWARE;
     }
 
     /**
-     * @param Do_|For_|Foreach_|While_ $node
+     * @param StmtsAware $node
      */
-    public function refactor(Node $node): ?int
+    public function refactor(Node $node): ?Node
     {
-        if ($node->stmts !== []) {
+        if ($node->stmts === null) {
             return null;
         }
 
-        if ($node instanceof Do_ || $node instanceof While_) {
-            if ($this->hasStateChange([$node->cond])) {
-                return null;
+        $hasChanged = false;
+        foreach ($node->stmts as $key => $stmt) {
+            if (! $stmt instanceof Do_ && ! $stmt instanceof For_ && ! $stmt instanceof Foreach_ && ! $stmt instanceof While_) {
+                continue;
             }
 
-            $exprs = [$node->cond];
-        } elseif ($node instanceof For_) {
-            if ($this->hasStateChange($node->cond)) {
-                return null;
+            if (! $this->isDeadLoop($stmt)) {
+                continue;
             }
 
-            $exprs = [...$node->init, ...$node->cond, ...$node->loop];
+            if ($this->isLoopVariableUsedInNextStmt($stmt, $node, $key)) {
+                continue;
+            }
+
+            unset($node->stmts[$key]);
+            $hasChanged = true;
+        }
+
+        if ($hasChanged) {
+            return $node;
+        }
+
+        return null;
+    }
+
+    private function isDeadLoop(Do_|For_|Foreach_|While_ $loop): bool
+    {
+        if ($loop->stmts !== []) {
+            return false;
+        }
+
+        if ($loop instanceof Do_ || $loop instanceof While_) {
+            if ($this->hasStateChange([$loop->cond])) {
+                return false;
+            }
+
+            $exprs = [$loop->cond];
+        } elseif ($loop instanceof For_) {
+            if ($this->hasStateChange($loop->cond)) {
+                return false;
+            }
+
+            $exprs = [...$loop->init, ...$loop->cond, ...$loop->loop];
         } else {
             // iterating a generator or an Iterator runs its code
-            if (! $this->getNativeType($node->expr)->isArray()->yes()) {
-                return null;
+            if (! $this->getNativeType($loop->expr)->isArray()->yes()) {
+                return false;
             }
 
-            $exprs = [$node->expr, $node->valueVar];
+            $exprs = [$loop->expr, $loop->valueVar];
         }
 
         foreach ($exprs as $expr) {
@@ -109,11 +156,60 @@ CODE_SAMPLE
             }
 
             if ($this->sideEffectNodeDetector->detect($expr)) {
-                return null;
+                return false;
             }
         }
 
-        return NodeVisitor::REMOVE_NODE;
+        return true;
+    }
+
+    /**
+     * The loop can be used to find the last item or the first matching position, e.g.
+     * for ($i = 0; $text[$i] === ' '; ++$i) {}
+     *
+     * @param StmtsAware $stmtsAware
+     */
+    private function isLoopVariableUsedInNextStmt(
+        Do_|For_|Foreach_|While_ $loop,
+        Node $stmtsAware,
+        int $key
+    ): bool {
+        foreach ($this->resolveChangedVariables($loop) as $variable) {
+            $variableName = $this->getName($variable);
+
+            // dynamic variable, we can't tell
+            if ($variableName === null) {
+                return true;
+            }
+
+            if ($this->stmtsManipulator->isVariableUsedInNextStmt($stmtsAware, $key + 1, $variableName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return Variable[]
+     */
+    private function resolveChangedVariables(Do_|For_|Foreach_|While_ $loop): array
+    {
+        if ($loop instanceof Foreach_) {
+            $changedExprs = array_filter([$loop->keyVar, $loop->valueVar]);
+        } elseif ($loop instanceof For_) {
+            /** @var array<Assign|AssignOp|AssignRef|PreInc|PostInc|PreDec|PostDec> $stateChanges */
+            $stateChanges = $this->betterNodeFinder->findInstancesOf(
+                [...$loop->init, ...$loop->loop],
+                self::STATE_CHANGE_NODE_TYPES
+            );
+            $changedExprs = array_map(static fn (Expr $expr): Expr => $expr->var, $stateChanges);
+        } else {
+            // condition without any change
+            return [];
+        }
+
+        return $this->betterNodeFinder->findInstanceOf($changedExprs, Variable::class);
     }
 
     /**
@@ -121,14 +217,6 @@ CODE_SAMPLE
      */
     private function hasStateChange(array $exprs): bool
     {
-        return $this->betterNodeFinder->hasInstancesOf($exprs, [
-            Assign::class,
-            AssignOp::class,
-            AssignRef::class,
-            PreInc::class,
-            PostInc::class,
-            PreDec::class,
-            PostDec::class,
-        ]);
+        return $this->betterNodeFinder->hasInstancesOf($exprs, self::STATE_CHANGE_NODE_TYPES);
     }
 }
