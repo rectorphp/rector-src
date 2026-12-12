@@ -78,7 +78,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->privateMethodParamRemover->removeParams($node, $classMethod, $unusedParameters)) {
+            if ($this->privateMethodParamRemover->removeParams($node, $classMethod, $unusedParameters, true)) {
                 $hasChanged = true;
             }
         }

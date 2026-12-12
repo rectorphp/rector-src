@@ -7,7 +7,14 @@ namespace Rector\DeadCode\NodeManipulator;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Param;
@@ -18,6 +25,7 @@ use PHPStan\Type\ObjectType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\BetterPhpDocParser\PhpDocManipulator\PhpDocTagRemover;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeCollector\NodeAnalyzer\ArrayCallableMethodMatcher;
 use Rector\NodeCollector\ValueObject\ArrayCallable;
 use Rector\NodeCollector\ValueObject\ArrayCallableDynamicMethod;
@@ -36,16 +44,21 @@ final readonly class PrivateMethodParamRemover
         private NodeNameResolver $nodeNameResolver,
         private NodeTypeResolver $nodeTypeResolver,
         private ArrayCallableMethodMatcher $arrayCallableMethodMatcher,
+        private SideEffectNodeDetector $sideEffectNodeDetector,
     ) {
     }
 
     /**
      * @param array<int, Param> $paramsToRemove
      */
-    public function removeParams(Class_ $class, ClassMethod $classMethod, array $paramsToRemove): bool
-    {
+    public function removeParams(
+        Class_ $class,
+        ClassMethod $classMethod,
+        array $paramsToRemove,
+        bool $skipArgWithSideEffect = false
+    ): bool {
         // early remove callers, to keep args in sync
-        if (! $this->removeCallerArgs($class, $classMethod, $paramsToRemove)) {
+        if (! $this->removeCallerArgs($class, $classMethod, $paramsToRemove, $skipArgWithSideEffect)) {
             return false;
         }
 
@@ -68,8 +81,12 @@ final readonly class PrivateMethodParamRemover
     /**
      * @param array<int, Param> $paramsToRemove
      */
-    private function removeCallerArgs(Class_ $class, ClassMethod $classMethod, array $paramsToRemove): bool
-    {
+    private function removeCallerArgs(
+        Class_ $class,
+        ClassMethod $classMethod,
+        array $paramsToRemove,
+        bool $skipArgWithSideEffect
+    ): bool {
         $classMethods = $class->getMethods();
         if ($classMethods === []) {
             return false;
@@ -111,6 +128,11 @@ final readonly class PrivateMethodParamRemover
                     return false;
                 }
 
+                // the arg would not be evaluated anymore, e.g. array_shift($items)
+                if ($skipArgWithSideEffect && in_array($key, $keysArg, true) && $this->hasSideEffect($arg->value)) {
+                    return false;
+                }
+
                 // a named arg in its own param position behaves like a positional one
                 if ($arg->name instanceof Identifier) {
                     if (isset($classMethod->params[$key]) && $this->nodeNameResolver->isName(
@@ -130,6 +152,23 @@ final readonly class PrivateMethodParamRemover
         }
 
         return true;
+    }
+
+    private function hasSideEffect(Expr $expr): bool
+    {
+        if ($this->betterNodeFinder->hasInstancesOf($expr, [
+            Assign::class,
+            AssignOp::class,
+            AssignRef::class,
+            PreInc::class,
+            PostInc::class,
+            PreDec::class,
+            PostDec::class,
+        ])) {
+            return true;
+        }
+
+        return $this->sideEffectNodeDetector->detect($expr);
     }
 
     private function isUsedAsArrayCallable(Class_ $class, ClassMethod $classMethod): bool
