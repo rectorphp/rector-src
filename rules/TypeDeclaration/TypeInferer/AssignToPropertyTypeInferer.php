@@ -8,6 +8,11 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp\Div;
+use PhpParser\Node\Expr\AssignOp\Minus;
+use PhpParser\Node\Expr\AssignOp\Mul;
+use PhpParser\Node\Expr\AssignOp\Plus;
+use PhpParser\Node\Expr\AssignOp\Pow;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Identifier;
@@ -15,9 +20,11 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\NodeVisitor;
 use PHPStan\Type\ArrayType;
+use PHPStan\Type\FloatType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use Rector\Enum\ClassName;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\PropertyFetchAnalyzer;
@@ -63,7 +70,48 @@ final readonly class AssignToPropertyTypeInferer
             $assignedExprTypes[] = new NullType();
         }
 
-        return $this->resolveTypeWithVerifyDefaultValue($property, $assignedExprTypes);
+        $inferredType = $this->resolveTypeWithVerifyDefaultValue($property, $assignedExprTypes);
+        if (! $inferredType instanceof Type) {
+            return null;
+        }
+
+        // e.g. "private $total = 0;" with "$this->total += 1.5;", int type would cut the decimal part
+        if (! $inferredType->isInteger()->no() && $inferredType->isFloat()->no() && $this->hasAssignOpToFloat(
+            $classLike,
+            $propertyName
+        )) {
+            return TypeCombinator::union($inferredType, new FloatType());
+        }
+
+        return $inferredType;
+    }
+
+    private function hasAssignOpToFloat(ClassLike $classLike, string $propertyName): bool
+    {
+        $hasAssignOpToFloat = false;
+
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable($classLike->stmts, function (Node $node) use (
+            $propertyName,
+            &$hasAssignOpToFloat,
+        ): ?int {
+            if (! $node instanceof Div && ! $node instanceof Plus && ! $node instanceof Minus && ! $node instanceof Mul && ! $node instanceof Pow) {
+                return null;
+            }
+
+            if (! $this->propertyFetchAnalyzer->isLocalPropertyFetchName($node->var, $propertyName)) {
+                return null;
+            }
+
+            // int with int remains int, except division
+            if (! $node instanceof Div && $this->nodeTypeResolver->getNativeType($node->expr)->isInteger()->yes()) {
+                return null;
+            }
+
+            $hasAssignOpToFloat = true;
+            return NodeVisitor::STOP_TRAVERSAL;
+        });
+
+        return $hasAssignOpToFloat;
     }
 
     /**
