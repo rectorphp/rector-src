@@ -8,12 +8,15 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
+use PHPStan\Type\NeverType;
+use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\TypeDeclaration\TypeInferer\SilentVoidResolver;
 
 final readonly class ReturnAnalyzer
 {
     public function __construct(
-        private SilentVoidResolver $silentVoidResolver
+        private SilentVoidResolver $silentVoidResolver,
+        private NodeTypeResolver $nodeTypeResolver
     ) {
     }
 
@@ -34,6 +37,11 @@ final readonly class ReturnAnalyzer
         // possible void
         foreach ($returns as $return) {
             if (! $return->expr instanceof Expr) {
+                return false;
+            }
+
+            // a function with "never" return type must not contain any return
+            if ($this->nodeTypeResolver->getNativeType($return->expr) instanceof NeverType) {
                 return false;
             }
         }
