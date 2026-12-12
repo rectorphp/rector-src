@@ -171,6 +171,11 @@ CODE_SAMPLE
             return;
         }
 
+        // iterating a generator or an Iterator runs its code
+        if (! $this->getNativeType($for->expr)->isArray()->yes()) {
+            return;
+        }
+
         $exprs = array_filter([$for->expr, $for->keyVar, $for->valueVar]);
         $variables = $this->betterNodeFinder->findInstanceOf($exprs, Variable::class);
         foreach ($variables as $variable) {
