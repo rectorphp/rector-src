@@ -140,7 +140,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->hasInternalPointerChangeNext($stmtsAware, $key + 1, $totalKeys, $keyFuncCall)) {
+            if ($this->hasInternalPointerUsedNext($stmtsAware, $key + 1, $totalKeys, $keyFuncCall)) {
                 continue;
             }
 
@@ -231,7 +231,7 @@ CODE_SAMPLE
     /**
      * @param StmtsAware $stmtsAware
      */
-    private function hasInternalPointerChangeNext(
+    private function hasInternalPointerUsedNext(
         Node $stmtsAware,
         int $nextKey,
         int $totalKeys,
@@ -242,14 +242,14 @@ CODE_SAMPLE
                 continue;
             }
 
-            $hasPrevCallNext = (bool) $this->betterNodeFinder->findFirst(
+            $hasPointerCallNext = (bool) $this->betterNodeFinder->findFirst(
                 $stmtsAware->stmts[$key],
                 function (Node $subNode) use ($funcCall): bool {
                     if (! $subNode instanceof FuncCall) {
                         return false;
                     }
 
-                    if (! $this->isNames($subNode, ['prev', 'next'])) {
+                    if (! $this->isNames($subNode, ['prev', 'next', 'current', 'pos'])) {
                         return false;
                     }
 
@@ -267,7 +267,7 @@ CODE_SAMPLE
                 }
             );
 
-            if ($hasPrevCallNext) {
+            if ($hasPointerCallNext) {
                 return true;
             }
         }
