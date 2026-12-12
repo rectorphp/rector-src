@@ -7,20 +7,27 @@ namespace Rector\DeadCode\NodeManipulator;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Return_;
+use PhpParser\NodeVisitor;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\BetterPhpDocParser\PhpDocManipulator\PhpDocTagRemover;
@@ -31,6 +38,7 @@ use Rector\NodeCollector\ValueObject\ArrayCallable;
 use Rector\NodeCollector\ValueObject\ArrayCallableDynamicMethod;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
+use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 
@@ -45,20 +53,18 @@ final readonly class PrivateMethodParamRemover
         private NodeTypeResolver $nodeTypeResolver,
         private ArrayCallableMethodMatcher $arrayCallableMethodMatcher,
         private SideEffectNodeDetector $sideEffectNodeDetector,
+        private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
+        private ReflectionProvider $reflectionProvider,
     ) {
     }
 
     /**
      * @param array<int, Param> $paramsToRemove
      */
-    public function removeParams(
-        Class_ $class,
-        ClassMethod $classMethod,
-        array $paramsToRemove,
-        bool $skipArgWithSideEffect = false
-    ): bool {
+    public function removeParams(Class_ $class, ClassMethod $classMethod, array $paramsToRemove): bool
+    {
         // early remove callers, to keep args in sync
-        if (! $this->removeCallerArgs($class, $classMethod, $paramsToRemove, $skipArgWithSideEffect)) {
+        if (! $this->removeCallerArgs($class, $classMethod, $paramsToRemove)) {
             return false;
         }
 
@@ -81,12 +87,8 @@ final readonly class PrivateMethodParamRemover
     /**
      * @param array<int, Param> $paramsToRemove
      */
-    private function removeCallerArgs(
-        Class_ $class,
-        ClassMethod $classMethod,
-        array $paramsToRemove,
-        bool $skipArgWithSideEffect
-    ): bool {
+    private function removeCallerArgs(Class_ $class, ClassMethod $classMethod, array $paramsToRemove): bool
+    {
         $classMethods = $class->getMethods();
         if ($classMethods === []) {
             return false;
@@ -129,7 +131,7 @@ final readonly class PrivateMethodParamRemover
                 }
 
                 // the arg would not be evaluated anymore, e.g. array_shift($items)
-                if ($skipArgWithSideEffect && in_array($key, $keysArg, true) && $this->hasSideEffect($arg->value)) {
+                if (in_array($key, $keysArg, true) && $this->hasSideEffect($class, $arg->value, true)) {
                     return false;
                 }
 
@@ -154,21 +156,98 @@ final readonly class PrivateMethodParamRemover
         return true;
     }
 
-    private function hasSideEffect(Expr $expr): bool
+    private function hasSideEffect(Class_ $class, Expr $expr, bool $allowGetterCall): bool
     {
-        if ($this->betterNodeFinder->hasInstancesOf($expr, [
-            Assign::class,
-            AssignOp::class,
-            AssignRef::class,
-            PreInc::class,
-            PostInc::class,
-            PreDec::class,
-            PostDec::class,
-        ])) {
+        $hasSideEffect = false;
+
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable($expr, function (Node $node) use (
+            $class,
+            $allowGetterCall,
+            &$hasSideEffect
+        ): ?int {
+            // closure body runs only once called, not when passed
+            if ($node instanceof Closure || $node instanceof ArrowFunction) {
+                return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+            }
+
+            if (! $this->isSideEffectNode($class, $node, $allowGetterCall)) {
+                return null;
+            }
+
+            $hasSideEffect = true;
+            return NodeVisitor::STOP_TRAVERSAL;
+        });
+
+        return $hasSideEffect;
+    }
+
+    private function isSideEffectNode(Class_ $class, Node $node, bool $allowGetterCall): bool
+    {
+        if ($node instanceof Assign
+            || $node instanceof AssignOp
+            || $node instanceof AssignRef
+            || $node instanceof PreInc
+            || $node instanceof PostInc
+            || $node instanceof PreDec
+            || $node instanceof PostDec) {
             return true;
         }
 
-        return $this->sideEffectNodeDetector->detect($expr);
+        if ($allowGetterCall && $node instanceof MethodCall && $this->isGetterCall($class, $node)) {
+            return false;
+        }
+
+        if ($node instanceof New_ && $this->isNewWithoutConstructor($node)) {
+            return false;
+        }
+
+        return $this->sideEffectNodeDetector->detectCallExpr($node);
+    }
+
+    /**
+     * Local method with a single return of expr without side effect, e.g. "return $this->value;"
+     */
+    private function isGetterCall(Class_ $class, MethodCall $methodCall): bool
+    {
+        if (! $this->nodeNameResolver->isName($methodCall->var, 'this')) {
+            return false;
+        }
+
+        if (! $methodCall->name instanceof Identifier) {
+            return false;
+        }
+
+        $getterClassMethod = $class->getMethod($methodCall->name->toString());
+        if (! $getterClassMethod instanceof ClassMethod) {
+            return false;
+        }
+
+        // a child class could override it
+        if (! $getterClassMethod->isPrivate() && ! $class->isFinal()) {
+            return false;
+        }
+
+        $stmts = (array) $getterClassMethod->stmts;
+        if (count($stmts) !== 1 || ! $stmts[0] instanceof Return_ || ! $stmts[0]->expr instanceof Expr) {
+            return false;
+        }
+
+        return ! $this->hasSideEffect($class, $stmts[0]->expr, false);
+    }
+
+    private function isNewWithoutConstructor(New_ $new): bool
+    {
+        if (! $new->class instanceof Name) {
+            return false;
+        }
+
+        $className = $this->nodeNameResolver->getName($new->class);
+        if ($className === null || ! $this->reflectionProvider->hasClass($className)) {
+            return false;
+        }
+
+        $classReflection = $this->reflectionProvider->getClass($className);
+        return ! $classReflection->hasConstructor() && ! $classReflection->hasNativeMethod('__destruct');
     }
 
     private function isUsedAsArrayCallable(Class_ $class, ClassMethod $classMethod): bool
