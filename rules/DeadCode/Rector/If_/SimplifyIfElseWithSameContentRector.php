@@ -15,12 +15,12 @@ use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Else_;
-use PhpParser\Node\Stmt\ElseIf_;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeVisitor;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\Exception\ShouldNotHappenException;
-use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Printer\BetterStandardPrinter;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -33,7 +33,7 @@ final class SimplifyIfElseWithSameContentRector extends AbstractRector
 {
     public function __construct(
         private readonly BetterStandardPrinter $betterStandardPrinter,
-        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
     ) {
     }
@@ -91,35 +91,50 @@ CODE_SAMPLE
             return null;
         }
 
-        // the condition would not run anymore
-        if ($this->hasConditionWithSideEffect($node)) {
-            return null;
+        // an elseif condition runs only when the previous ones are false
+        foreach ($node->elseifs as $elseIf) {
+            if ($this->hasSideEffect($elseIf->cond)) {
+                return null;
+            }
         }
 
-        if ($node->stmts === []) {
+        $stmts = $node->stmts;
+
+        // the if condition always runs, keep it
+        if ($this->hasSideEffect($node->cond)) {
+            array_unshift($stmts, new Expression($node->cond));
+        }
+
+        if ($stmts === []) {
             return NodeVisitor::REMOVE_NODE;
         }
 
-        return $node->stmts;
+        return $stmts;
     }
 
-    private function hasConditionWithSideEffect(If_ $if): bool
+    private function hasSideEffect(Expr $expr): bool
     {
-        $conds = [$if->cond, ...array_map(static fn (ElseIf_ $elseIf): Expr => $elseIf->cond, $if->elseifs)];
+        $hasSideEffect = false;
 
-        if ($this->betterNodeFinder->hasInstancesOf($conds, [
-            Assign::class,
-            AssignOp::class,
-            AssignRef::class,
-            PreInc::class,
-            PostInc::class,
-            PreDec::class,
-            PostDec::class,
-        ])) {
-            return true;
-        }
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable($expr, function (Node $node) use (
+            &$hasSideEffect
+        ): ?int {
+            if (! $node instanceof Assign
+                && ! $node instanceof AssignOp
+                && ! $node instanceof AssignRef
+                && ! $node instanceof PreInc
+                && ! $node instanceof PostInc
+                && ! $node instanceof PreDec
+                && ! $node instanceof PostDec
+                && ! $this->sideEffectNodeDetector->detectCallExpr($node)) {
+                return null;
+            }
 
-        return array_any($conds, fn (Expr $expr): bool => $this->sideEffectNodeDetector->detect($expr));
+            $hasSideEffect = true;
+            return NodeVisitor::STOP_TRAVERSAL;
+        });
+
+        return $hasSideEffect;
     }
 
     private function isIfWithConstantReturns(If_ $if): bool
