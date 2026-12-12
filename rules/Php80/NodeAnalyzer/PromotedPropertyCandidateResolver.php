@@ -34,7 +34,8 @@ final readonly class PromotedPropertyCandidateResolver
         private PropertyFetchAnalyzer $propertyFetchAnalyzer,
         private PhpDocInfoFactory $phpDocInfoFactory,
         private PhpAttributeAnalyzer $phpAttributeAnalyzer,
-        private ClassAnnotationMatcher $classAnnotationMatcher
+        private ClassAnnotationMatcher $classAnnotationMatcher,
+        private ChangedVariableAnalyzer $changedVariableAnalyzer
     ) {
     }
 
@@ -164,6 +165,16 @@ final readonly class PromotedPropertyCandidateResolver
                 $assignStmtPosition,
                 $propertyName,
                 $matchedParam
+            )) {
+                continue;
+            }
+
+            // later $param writes are rewritten to $this->property too, so the stored value would change:
+            // $this->name = $name; $name = strtolower($name);
+            $followingStmts = array_slice((array) $constructClassMethod->stmts, $assignStmtPosition + 1);
+            if ($this->changedVariableAnalyzer->isChangedInStmts(
+                $followingStmts,
+                (string) $this->nodeNameResolver->getName($matchedParam)
             )) {
                 continue;
             }
