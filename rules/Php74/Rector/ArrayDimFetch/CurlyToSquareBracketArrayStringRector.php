@@ -79,7 +79,9 @@ CODE_SAMPLE
 
         if (isset($oldTokens[$endTokenPost]) && (string) $oldTokens[$endTokenPost] === '}') {
             $startTokenPos = $arrayDimFetch->getStartTokenPos();
-            return ! isset($oldTokens[$startTokenPos]) || (string) $oldTokens[$startTokenPos] !== '${';
+
+            // compare token id, as its text might be already changed to "{$" by VariableInStringInterpolationFixerRector
+            return ! isset($oldTokens[$startTokenPos]) || ! $oldTokens[$startTokenPos]->is(T_DOLLAR_OPEN_CURLY_BRACES);
         }
 
         return false;
