@@ -438,6 +438,11 @@ CODE_SAMPLE
             return true;
         }
 
+        // promoted property would be a reference to the passed variable
+        if ($param->byRef) {
+            return true;
+        }
+
         if ($this->paramAnalyzer->isNullable($param)) {
             /** @var NullableType $type */
             $type = $param->type;
