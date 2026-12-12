@@ -76,14 +76,19 @@ final readonly class AssignToPropertyTypeInferer
         }
 
         // e.g. "private $total = 0;" with "$this->total += 1.5;", int type would cut the decimal part
-        if (! $inferredType->isInteger()->no() && $inferredType->isFloat()->no() && $this->hasAssignOpToFloat(
-            $classLike,
-            $propertyName
-        )) {
-            return TypeCombinator::union($inferredType, new FloatType());
+        if ($inferredType->isInteger()->no()) {
+            return $inferredType;
         }
 
-        return $inferredType;
+        if (! $inferredType->isFloat()->no()) {
+            return $inferredType;
+        }
+
+        if (! $this->hasAssignOpToFloat($classLike, $propertyName)) {
+            return $inferredType;
+        }
+
+        return TypeCombinator::union($inferredType, new FloatType());
     }
 
     private function hasAssignOpToFloat(ClassLike $classLike, string $propertyName): bool
@@ -102,8 +107,9 @@ final readonly class AssignToPropertyTypeInferer
                 return null;
             }
 
-            // int with int remains int, except division
-            if (! $node instanceof Div && $this->nodeTypeResolver->getNativeType($node->expr)->isInteger()->yes()) {
+            // int with int remains int, except division and power, e.g. "2 ** -1" is 0.5
+            $isIntOnlyOperation = ! $node instanceof Div && ! $node instanceof Pow;
+            if ($isIntOnlyOperation && $this->nodeTypeResolver->getNativeType($node->expr)->isInteger()->yes()) {
                 return null;
             }
 
