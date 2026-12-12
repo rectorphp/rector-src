@@ -63,3 +63,27 @@ final class SkipParamChangedInLoop
         }
     }
 }
+
+final class SkipParamChangedByNamedRefArg
+{
+    private array $matches;
+
+    public function __construct(array $matches, string $subject)
+    {
+        $this->matches = $matches;
+
+        preg_match(matches: $matches, pattern: '#a#', subject: $subject);
+    }
+}
+
+final class SkipParamChangedByVariadicRefArg
+{
+    private string $city;
+
+    public function __construct(string $city, string $address)
+    {
+        $this->city = $city;
+
+        sscanf($address, '%d %s %s', $number, $street, $city);
+    }
+}

@@ -22,11 +22,13 @@ use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeVisitor;
+use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
@@ -156,13 +158,44 @@ final readonly class ChangedVariableAnalyzer
 
         $byRefExprs = [];
         foreach ($args as $position => $arg) {
-            $parameterReflection = $parameterReflections[$position] ?? null;
+            $parameterReflection = $this->matchParameterReflection($arg, $position, $parameterReflections);
             if ($parameterReflection?->passedByReference()->yes()) {
                 $byRefExprs[] = $arg->value;
             }
         }
 
         return $byRefExprs;
+    }
+
+    /**
+     * @param ParameterReflection[] $parameterReflections
+     */
+    private function matchParameterReflection(
+        Arg $arg,
+        int $position,
+        array $parameterReflections
+    ): ?ParameterReflection {
+        // named arg can be in any order
+        if ($arg->name instanceof Identifier) {
+            $argName = $arg->name->toString();
+
+            return array_find(
+                $parameterReflections,
+                fn (ParameterReflection $parameterReflection): bool => $parameterReflection->getName() === $argName
+            );
+        }
+
+        if (isset($parameterReflections[$position])) {
+            return $parameterReflections[$position];
+        }
+
+        // extra args go to the variadic param, e.g. array_multisort()
+        $lastParameterReflection = end($parameterReflections);
+        if ($lastParameterReflection instanceof ParameterReflection && $lastParameterReflection->isVariadic()) {
+            return $lastParameterReflection;
+        }
+
+        return null;
     }
 
     private function isVariableOrItsDimFetch(Expr $expr, string $variableName): bool
