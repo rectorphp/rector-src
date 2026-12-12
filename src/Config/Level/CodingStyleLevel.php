@@ -8,7 +8,6 @@ use Rector\CodeQuality\Rector\If_\CompleteMissingIfElseBracketRector;
 use Rector\CodingStyle\Rector\Assign\SplitDoubleAssignRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\CodingStyle\Rector\ClassConst\SplitGroupedClassConstantsRector;
-use Rector\CodingStyle\Rector\ClassLike\NewlineBetweenClassLikeStmtsRector;
 use Rector\CodingStyle\Rector\ClassMethod\FuncGetArgsToVariadicParamRector;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
@@ -46,7 +45,6 @@ final class CodingStyleLevel
      */
     public const array RULES = [
         SeparateMultiUseImportsRector::class,
-        NewlineBetweenClassLikeStmtsRector::class,
         AlternativeIfToBracketRector::class,
         CompleteMissingIfElseBracketRector::class,
         SimplifyQuoteEscapeRector::class,
