@@ -9,7 +9,6 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -50,9 +49,8 @@ CODE_SAMPLE
 
     /**
      * @param Expression $node
-     * @return Stmt[]|null
      */
-    public function refactor(Node $node): ?array
+    public function refactor(Node $node): ?Expression
     {
         if (! $node->expr instanceof FuncCall) {
             return null;
@@ -71,32 +69,15 @@ CODE_SAMPLE
             return null;
         }
 
+        // skip 2+ pushed values, as each value would need its own statement
         $args = $funcCall->getArgs();
-        if ($args === []) {
+        if (count($args) !== 2) {
             return null;
         }
 
-        $firstArg = array_shift($args);
-        if ($args === []) {
-            return null;
-        }
+        $node->expr = new Assign(new ArrayDimFetch($args[0]->value), $args[1]->value);
 
-        $arrayDimFetch = new ArrayDimFetch($firstArg->value);
-
-        $newStmts = [];
-
-        foreach ($args as $key => $arg) {
-            $assign = new Assign($arrayDimFetch, $arg->value);
-            $assignExpression = new Expression($assign);
-            $newStmts[] = $assignExpression;
-
-            // keep comments of first line
-            if ($key === 0) {
-                $this->mirrorComments($assignExpression, $node);
-            }
-        }
-
-        return $newStmts;
+        return $node;
     }
 
     private function hasArraySpread(FuncCall $funcCall): bool
