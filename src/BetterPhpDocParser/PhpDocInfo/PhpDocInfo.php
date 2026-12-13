@@ -38,6 +38,7 @@ use Rector\PhpDocParser\PhpDocParser\PhpDocNodeVisitor\CallablePhpDocNodeVisitor
 use Rector\StaticTypeMapper\Naming\NameScopeFactory;
 use Rector\StaticTypeMapper\StaticTypeMapper;
 use Rector\Validation\RectorAssert;
+use WeakReference;
 use Webmozart\Assert\InvalidArgumentException;
 
 /**
@@ -65,16 +66,26 @@ final class PhpDocInfo
 
     private bool $isSingleLine = false;
 
+    /**
+     * Weak, as the node holds this PhpDocInfo in its attribute. A strong reference would be a cycle,
+     * that is never freed while the garbage collector is disabled, see bin/rector.php
+     *
+     * @var WeakReference<\PhpParser\Node>
+     */
+    private WeakReference $nodeReference;
+
     public function __construct(
         private readonly PhpDocNode $phpDocNode,
         private readonly PhpDocNode $originalPhpDocNode,
         private readonly TokenIterator $tokenIterator,
         private readonly StaticTypeMapper $staticTypeMapper,
-        private readonly \PhpParser\Node $node,
+        \PhpParser\Node $node,
         private readonly AnnotationNaming $annotationNaming,
         private readonly PhpDocNodeByTypeFinder $phpDocNodeByTypeFinder,
         private readonly NameScopeFactory $nameScopeFactory
     ) {
+        $this->nodeReference = WeakReference::create($node);
+
         if (! in_array(Lexer::TOKEN_PHPDOC_EOL, array_column($tokenIterator->getTokens(), Lexer::TYPE_OFFSET), true)) {
             $this->isSingleLine = true;
         }
@@ -401,9 +412,27 @@ final class PhpDocInfo
         $this->isSingleLine = false;
     }
 
+    /**
+     * The PhpDocInfo is moved to the new node on node replacement, while the original node can be freed.
+     * Then the node that holds it now takes over.
+     */
+    public function changeNodeIfFreed(\PhpParser\Node $node): void
+    {
+        if ($this->nodeReference->get() instanceof \PhpParser\Node) {
+            return;
+        }
+
+        $this->nodeReference = WeakReference::create($node);
+    }
+
     public function getNode(): \PhpParser\Node
     {
-        return $this->node;
+        $node = $this->nodeReference->get();
+        if (! $node instanceof \PhpParser\Node) {
+            throw new ShouldNotHappenException('The node of this PhpDocInfo was already freed');
+        }
+
+        return $node;
     }
 
     /**
@@ -598,7 +627,7 @@ final class PhpDocInfo
             return [$referenceToResolve];
         }
 
-        $nameScope = $this->nameScopeFactory->createNameScopeFromNodeWithoutTemplateTypes($this->node);
+        $nameScope = $this->nameScopeFactory->createNameScopeFromNodeWithoutTemplateTypes($this->getNode());
         $resolvedClassName = $nameScope->resolveStringName($referenceToResolve);
 
         if (str_contains($reference, '\\')) {
@@ -616,6 +645,6 @@ final class PhpDocInfo
             return new MixedType();
         }
 
-        return $this->staticTypeMapper->mapPHPStanPhpDocTypeToPHPStanType($phpDocTagValueNode, $this->node);
+        return $this->staticTypeMapper->mapPHPStanPhpDocTypeToPHPStanType($phpDocTagValueNode, $this->getNode());
     }
 }

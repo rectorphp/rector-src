@@ -11,13 +11,20 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocTextNode;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\BetterPhpDocParser\Printer\PhpDocInfoPrinter;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\Reflection\BetterReflection\SourceLocatorProvider\DynamicSourceLocatorProvider;
 use Rector\StaticTypeMapper\ValueObject\Type\NonExistingObjectType;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
+use WeakReference;
 
 final class PhpDocInfoTest extends AbstractLazyTestCase
 {
     private PhpDocInfo $phpDocInfo;
+
+    /**
+     * The PhpDocInfo holds its node only as a weak reference, so keep it
+     */
+    private Nop $nop;
 
     private PhpDocInfoPrinter $phpDocInfoPrinter;
 
@@ -72,14 +79,56 @@ final class PhpDocInfoTest extends AbstractLazyTestCase
         $this->assertSame($fileContent, $printedPhpDocInfo);
     }
 
+    public function testNodeIsFreedWithoutGarbageCollector(): void
+    {
+        $phpDocInfoFactory = $this->make(PhpDocInfoFactory::class);
+
+        $nop = new Nop();
+        $nop->setDocComment(new Doc('/** @var SomeType $value */'));
+
+        $phpDocInfo = $phpDocInfoFactory->createFromNode($nop);
+        $this->assertInstanceOf(PhpDocInfo::class, $phpDocInfo);
+        $this->assertSame($phpDocInfo, $phpDocInfoFactory->createFromNode($nop));
+
+        $nodeReference = WeakReference::create($nop);
+        $phpDocInfoReference = WeakReference::create($phpDocInfo);
+
+        // no cycle between the node and its PhpDocInfo, as bin/rector.php disables the garbage collector
+        unset($nop, $phpDocInfo);
+
+        $this->assertNull($nodeReference->get());
+        $this->assertNull($phpDocInfoReference->get());
+    }
+
+    public function testMovedToAnotherNodeAfterOriginalNodeIsFreed(): void
+    {
+        $phpDocInfoFactory = $this->make(PhpDocInfoFactory::class);
+
+        $nop = new Nop();
+        $nop->setDocComment(new Doc('/** @var SomeType $value */'));
+
+        $phpDocInfo = $phpDocInfoFactory->createFromNode($nop);
+        $this->assertInstanceOf(PhpDocInfo::class, $phpDocInfo);
+
+        // same as on node replacement, see CommentsMerger::mirrorComments()
+        $newNop = new Nop();
+        $newNop->setAttribute(AttributeKey::PHP_DOC_INFO, $phpDocInfo);
+        unset($nop);
+
+        $phpDocInfo = $phpDocInfoFactory->createFromNodeOrEmpty($newNop);
+
+        $this->assertSame($newNop, $phpDocInfo->getNode());
+        $this->assertEquals(new NonExistingObjectType('SomeType'), $phpDocInfo->getVarType());
+    }
+
     private function createPhpDocInfoFromFile(string $path): ?PhpDocInfo
     {
         $phpDocInfoFactory = $this->make(PhpDocInfoFactory::class);
         $phpDocContent = FileSystem::read($path);
 
-        $nop = new Nop();
-        $nop->setDocComment(new Doc($phpDocContent));
+        $this->nop = new Nop();
+        $this->nop->setDocComment(new Doc($phpDocContent));
 
-        return $phpDocInfoFactory->createFromNode($nop);
+        return $phpDocInfoFactory->createFromNode($this->nop);
     }
 }

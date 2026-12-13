@@ -14,6 +14,7 @@ use Rector\CodingStyle\NodeAnalyzer\UseImportNameMatcher;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\Naming\Naming\UseImportsResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use WeakReference;
 
 /**
  * Matches "@ORM\Entity" to FQN names based on use imports in the file
@@ -21,9 +22,12 @@ use Rector\NodeTypeResolver\Node\AttributeKey;
 final class ClassAnnotationMatcher
 {
     /**
-     * @var array<non-empty-string, non-empty-string>
+     * Keyed by node object id. The id is reused once a node is freed, so the node is kept as a weak
+     * reference to verify the cached names still belong to it.
+     *
+     * @var array<int, array{WeakReference<Node>, array<string, non-empty-string>}>
      */
-    private array $fullyQualifiedNameByHash = [];
+    private array $fullyQualifiedNamesByObjectId = [];
 
     public function __construct(
         private readonly UseImportNameMatcher $useImportNameMatcher,
@@ -37,10 +41,18 @@ final class ClassAnnotationMatcher
      */
     public function resolveTagFullyQualifiedName(string $tag, Node $node): string
     {
-        $uniqueId = $tag . spl_object_id($node);
-        if (isset($this->fullyQualifiedNameByHash[$uniqueId])) {
-            return $this->fullyQualifiedNameByHash[$uniqueId];
+        $objectId = spl_object_id($node);
+
+        [$nodeReference, $fullyQualifiedNames] = $this->fullyQualifiedNamesByObjectId[$objectId] ?? [null, []];
+        if ($nodeReference?->get() !== $node) {
+            $fullyQualifiedNames = [];
         }
+
+        if (isset($fullyQualifiedNames[$tag])) {
+            return $fullyQualifiedNames[$tag];
+        }
+
+        $originalTag = $tag;
 
         $tag = ltrim($tag, '@');
         if ($tag === '') {
@@ -52,7 +64,8 @@ final class ClassAnnotationMatcher
 
         $fullyQualifiedClass ??= $tag;
 
-        $this->fullyQualifiedNameByHash[$uniqueId] = $fullyQualifiedClass;
+        $fullyQualifiedNames[$originalTag] = $fullyQualifiedClass;
+        $this->fullyQualifiedNamesByObjectId[$objectId] = [WeakReference::create($node), $fullyQualifiedNames];
 
         return $fullyQualifiedClass;
     }

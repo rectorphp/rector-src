@@ -10,11 +10,15 @@ use PhpParser\Node\Stmt\Expression;
 use PHPStan\Type\Type;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\PhpParser\Node\NodeFactory;
+use WeakReference;
 
 final class ClassMethodAssignManipulator
 {
     /**
-     * @var array<int, string[]>
+     * Keyed by class method object id. The id is reused once a node is freed, so the class method is
+     * kept as a weak reference to verify the added names still belong to it.
+     *
+     * @var array<int, array{WeakReference<ClassMethod>, string[]}>
      */
     private array $alreadyAddedClassMethodNames = [];
 
@@ -37,8 +41,13 @@ final class ClassMethodAssignManipulator
         $classMethod->params[] = $this->nodeFactory->createParamFromNameAndType($name, $type);
         $classMethod->stmts[] = new Expression($assign);
 
-        $classMethodId = spl_object_id($classMethod);
-        $this->alreadyAddedClassMethodNames[$classMethodId][] = $name;
+        $names = $this->resolveAlreadyAddedNames($classMethod);
+        $names[] = $name;
+
+        $this->alreadyAddedClassMethodNames[spl_object_id($classMethod)] = [
+            WeakReference::create($classMethod),
+            $names,
+        ];
     }
 
     private function hasMethodParameter(ClassMethod $classMethod, string $name): bool
@@ -49,11 +58,23 @@ final class ClassMethodAssignManipulator
             }
         }
 
-        $classMethodId = spl_object_id($classMethod);
-        if (! isset($this->alreadyAddedClassMethodNames[$classMethodId])) {
-            return false;
+        return in_array($name, $this->resolveAlreadyAddedNames($classMethod), true);
+    }
+
+    /**
+     * @return string[]
+     */
+    private function resolveAlreadyAddedNames(ClassMethod $classMethod): array
+    {
+        [$classMethodReference, $names] = $this->alreadyAddedClassMethodNames[spl_object_id($classMethod)] ?? [
+            null,
+            [],
+        ];
+
+        if ($classMethodReference?->get() !== $classMethod) {
+            return [];
         }
 
-        return in_array($name, $this->alreadyAddedClassMethodNames[$classMethodId], true);
+        return $names;
     }
 }
