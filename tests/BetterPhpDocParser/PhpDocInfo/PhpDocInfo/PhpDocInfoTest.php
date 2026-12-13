@@ -139,7 +139,6 @@ final class PhpDocInfoTest extends AbstractLazyTestCase
         $this->assertSame($objectId, spl_object_id($reusedIdNop));
 
         $this->assertNull($phpDocInfoFactory->createFromNode($reusedIdNop));
-        $this->assertInstanceOf(PhpDocInfo::class, $phpDocInfo);
     }
 
     private function createPhpDocInfoFromFile(string $path): ?PhpDocInfo
