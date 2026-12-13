@@ -29,6 +29,11 @@ final readonly class UsedVariableNameAnalyzer
             return false;
         }
 
+        // fast path, same as areNamesEqual() for plain variable names
+        if (is_string($node->name) && is_string($variable->name)) {
+            return strcasecmp($node->name, $variable->name) === 0;
+        }
+
         return $this->nodeNameResolver->areNamesEqual($variable, $node);
     }
 }
