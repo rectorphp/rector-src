@@ -5,8 +5,17 @@ declare(strict_types=1);
 namespace Rector\Php71\Rector\FuncCall;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
 use PHPStan\Reflection\Annotations\AnnotationMethodReflection;
@@ -14,8 +23,10 @@ use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\Php\PhpMethodReflection;
 use PHPStan\Reflection\Type\UnionTypeMethodReflection;
+use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\Enum\ObjectReference;
 use Rector\NodeAnalyzer\VariadicAnalyzer;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -30,7 +41,9 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
 {
     public function __construct(
         private readonly VariadicAnalyzer $variadicAnalyzer,
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly SideEffectNodeDetector $sideEffectNodeDetector,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -104,11 +117,30 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
             return null;
         }
 
+        // the arg would not be evaluated anymore, e.g. array_shift($items)
+        foreach (array_slice($node->getRawArgs(), $maximumAllowedParameterCount) as $extraArg) {
+            if ($extraArg instanceof Arg && $this->hasSideEffect($extraArg->value)) {
+                return null;
+            }
+        }
+
         for ($i = $maximumAllowedParameterCount; $i <= $numberOfArguments; ++$i) {
             unset($node->args[$i]);
         }
 
         return $node;
+    }
+
+    private function hasSideEffect(Expr $expr): bool
+    {
+        if ($this->sideEffectNodeDetector->detect($expr)) {
+            return true;
+        }
+
+        return $this->betterNodeFinder->hasInstancesOf(
+            $expr,
+            [Assign::class, AssignOp::class, AssignRef::class, PreInc::class, PostInc::class, PreDec::class, PostDec::class]
+        );
     }
 
     private function shouldSkipFunctionReflection(MethodReflection|FunctionReflection $reflection): bool
