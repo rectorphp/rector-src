@@ -82,10 +82,13 @@ jobs:
                         name: 'Fixture Checks in Rector Packages'
                         run: |
                             status=0
-                            for package in rector-symfony rector-phpunit rector-pest rector-doctrine rector-downgrade-php; do
-                                git clone --depth 1 --quiet https://github.com/rectorphp/$package ../$package
-                                php scripts/no-invalid-fixture-separator.php ../$package/rules-tests ../$package/tests || status=1
-                                php scripts/no-duplicated-fixtures.php ../$package/rules-tests ../$package/tests || status=1
+                            for repository in rectorphp/rector-symfony rectorphp/rector-phpunit rectorphp/rector-pest rectorphp/rector-doctrine rectorphp/rector-downgrade-php driftingly/rector-laravel; do
+                                package=$(basename $repository)
+                                git clone --depth 1 --quiet https://github.com/$repository ../$package
+                                # rector-laravel has no rules-tests directory
+                                directories=$(ls -d ../$package/rules-tests ../$package/tests 2>/dev/null || true)
+                                php scripts/no-invalid-fixture-separator.php $directories || status=1
+                                php scripts/no-duplicated-fixtures.php $directories || status=1
                             done
                             exit $status
 
