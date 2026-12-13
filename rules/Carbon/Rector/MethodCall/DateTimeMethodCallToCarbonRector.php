@@ -84,7 +84,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($new->getArgs()) !== 1) {
+        if (count($new->getRawArgs()) !== 1) {
             // @todo handle in separate static call
             return null;
         }

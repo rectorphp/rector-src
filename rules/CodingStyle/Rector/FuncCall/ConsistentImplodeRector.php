@@ -70,7 +70,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($node->getArgs()) === 1) {
+        if (count($node->getRawArgs()) === 1) {
             $arrayArg = $node->getArg('array', 0);
             if (! $arrayArg instanceof Arg) {
                 return null;
@@ -83,7 +83,7 @@ CODE_SAMPLE
             return $node;
         }
 
-        if (count($node->getArgs()) !== 2) {
+        if (count($node->getRawArgs()) !== 2) {
             return null;
         }
 

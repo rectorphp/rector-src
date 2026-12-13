@@ -58,7 +58,7 @@ CODE_SAMPLE
         }
 
         // we need exact 2nd arg to assess value type
-        if (count($node->getArgs()) !== 2) {
+        if (count($node->getRawArgs()) !== 2) {
             return null;
         }
 
