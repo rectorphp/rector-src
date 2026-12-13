@@ -425,6 +425,11 @@ final class PhpDocInfo
         $this->nodeReference = WeakReference::create($node);
     }
 
+    public function isForNode(\PhpParser\Node $node): bool
+    {
+        return $this->nodeReference->get() === $node;
+    }
+
     public function getNode(): \PhpParser\Node
     {
         $node = $this->nodeReference->get();

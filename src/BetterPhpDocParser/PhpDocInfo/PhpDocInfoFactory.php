@@ -63,7 +63,7 @@ final class PhpDocInfoFactory
         $phpDocInfo = ($this->phpDocInfosByObjectId[$objectId] ?? null)?->get();
 
         // the object id is reused once a node is freed, so make sure it is the same node
-        if ($phpDocInfo instanceof PhpDocInfo && $phpDocInfo->getNode() === $node) {
+        if ($phpDocInfo instanceof PhpDocInfo && $phpDocInfo->isForNode($node)) {
             return $phpDocInfo;
         }
 

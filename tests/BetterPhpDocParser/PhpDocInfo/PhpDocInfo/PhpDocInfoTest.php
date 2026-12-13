@@ -121,6 +121,26 @@ final class PhpDocInfoTest extends AbstractLazyTestCase
         $this->assertEquals(new NonExistingObjectType('SomeType'), $phpDocInfo->getVarType());
     }
 
+    public function testReusedObjectIdOfFreedNode(): void
+    {
+        $phpDocInfoFactory = $this->make(PhpDocInfoFactory::class);
+
+        $nop = new Nop();
+        $nop->setDocComment(new Doc('/** @var SomeType $value */'));
+
+        $phpDocInfo = $phpDocInfoFactory->createFromNode($nop);
+        $this->assertInstanceOf(PhpDocInfo::class, $phpDocInfo);
+
+        // the PhpDocInfo stays alive, while its node is freed
+        $objectId = spl_object_id($nop);
+        unset($nop);
+
+        $reusedIdNop = new Nop();
+        $this->assertSame($objectId, spl_object_id($reusedIdNop));
+
+        $this->assertNull($phpDocInfoFactory->createFromNode($reusedIdNop));
+    }
+
     private function createPhpDocInfoFromFile(string $path): ?PhpDocInfo
     {
         $phpDocInfoFactory = $this->make(PhpDocInfoFactory::class);
