@@ -18,6 +18,7 @@ use PhpParser\Node\Stmt\Return_;
 use Rector\CodeQuality\NodeAnalyzer\VariableDimFetchAssignResolver;
 use Rector\Exception\NotImplementedYetException;
 use Rector\PhpParser\Enum\NodeGroup;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -29,6 +30,7 @@ final class InlineArrayReturnAssignRector extends AbstractRector
 {
     public function __construct(
         private readonly VariableDimFetchAssignResolver $variableDimFetchAssignResolver,
+        private readonly BetterNodeFinder $betterNodeFinder,
     ) {
     }
 
@@ -205,6 +207,12 @@ CODE_SAMPLE
             }
 
             if (! $this->isName($arrayDimFetch, $variableName)) {
+                return false;
+            }
+
+            // value reads the array being built, e.g. $items['b'] = $items['a'] + 1;
+            // once inlined, the variable no longer exists
+            if ($this->betterNodeFinder->findVariableOfName($assign->expr, $variableName) instanceof Variable) {
                 return false;
             }
         }
