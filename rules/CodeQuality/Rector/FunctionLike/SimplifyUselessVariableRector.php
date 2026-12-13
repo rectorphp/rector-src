@@ -10,13 +10,17 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\TryCatch;
 use PHPStan\Type\MixedType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
+use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeAnalyzer\CallAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -29,7 +33,9 @@ final class SimplifyUselessVariableRector extends AbstractRector
     public function __construct(
         private readonly VariableAnalyzer $variableAnalyzer,
         private readonly CallAnalyzer $callAnalyzer,
-        private readonly PhpDocInfoFactory $phpDocInfoFactory
+        private readonly PhpDocInfoFactory $phpDocInfoFactory,
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer
     ) {
     }
 
@@ -99,6 +105,11 @@ CODE_SAMPLE
                 return null;
             }
 
+            // finally runs after the return expr, and can still read the variable
+            if ($this->isUsedInFinally($node, $stmt)) {
+                return null;
+            }
+
             if (! $previousStmt instanceof Expression) {
                 return null;
             }
@@ -155,6 +166,23 @@ CODE_SAMPLE
         }
 
         return $this->variableAnalyzer->isUsedByReference($variable);
+    }
+
+    private function isUsedInFinally(Node $node, Return_ $return): bool
+    {
+        if (! $node instanceof TryCatch || ! $node->finally instanceof Finally_) {
+            return false;
+        }
+
+        $variable = $return->expr;
+        if (! $variable instanceof Variable) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $node->finally->stmts,
+            fn (Node $subNode): bool => $this->exprUsedInNodeAnalyzer->isUsed($subNode, $variable)
+        );
     }
 
     private function isVariableMentionedInComment(Return_ $return): bool
