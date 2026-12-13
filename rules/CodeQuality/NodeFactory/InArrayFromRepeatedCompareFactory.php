@@ -6,7 +6,13 @@ namespace Rector\CodeQuality\NodeFactory;
 
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use Rector\CodeQuality\ValueObject\ComparedExprAndValueExpr;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\PhpParser\Comparing\NodeComparator;
@@ -24,8 +30,8 @@ final readonly class InArrayFromRepeatedCompareFactory
     /**
      * Builds the "$value, [...]" args of an in_array() call from a repeated compare chain,
      * once all compared expressions are confirmed equal. Returns null when the chain is too
-     * short, the compared expressions differ, or a value or compared expression is not a plain
-     * variable or constant value, as in_array() changes how often and when each one is evaluated.
+     * short, the compared expressions differ, a value expression is not safe to evaluate eagerly,
+     * or the compared expression contains a call, as in_array() evaluates it only once.
      *
      * @param ComparedExprAndValueExpr[] $comparedExprAndValueExprs
      * @return Arg[]|null
@@ -65,13 +71,36 @@ final readonly class InArrayFromRepeatedCompareFactory
         // the chain evaluates the compared expr once per compare, in_array() only once,
         // e.g. f() === 1 || f() === 2 differs when f() returns 0, then 2
         $comparedExpr = $firstComparedExprAndValue->getComparedExpr();
-        if (! $this->isSafeToEvaluateEagerly($comparedExpr)) {
+        if (! $this->isSafeToReadRepeatedly($comparedExpr)) {
             return null;
         }
 
         $array = $this->nodeFactory->createArray($valueExprs);
 
         return $this->nodeFactory->createArgs([$comparedExpr, $array]);
+    }
+
+    /**
+     * Property and array fetches are allowed here: unlike in value position, the chain reads them
+     * on every compare anyway, so in_array() reads them fewer times, not earlier
+     */
+    private function isSafeToReadRepeatedly(Expr $expr): bool
+    {
+        if ($expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch) {
+            return $expr->name instanceof Identifier && $this->isSafeToReadRepeatedly($expr->var);
+        }
+
+        if ($expr instanceof StaticPropertyFetch) {
+            return $expr->class instanceof Name && $expr->name instanceof Identifier;
+        }
+
+        if ($expr instanceof ArrayDimFetch) {
+            return $expr->dim instanceof Expr
+                && $this->isSafeToEvaluateEagerly($expr->dim)
+                && $this->isSafeToReadRepeatedly($expr->var);
+        }
+
+        return $this->isSafeToEvaluateEagerly($expr);
     }
 
     private function isSafeToEvaluateEagerly(Expr $expr): bool
