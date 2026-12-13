@@ -63,9 +63,6 @@ $rectorConfig->boot();
 $phpDocInfoFactory = $rectorConfig->make(PhpDocInfoFactory::class);
 $phpDocInfoPrinter = $rectorConfig->make(PhpDocInfoPrinter::class);
 
-// the factory caches every PhpDocInfo by node object id; clear it before each run to limit memory
-$phpDocInfosByObjectId = new ReflectionProperty(PhpDocInfoFactory::class, 'phpDocInfosByObjectId');
-
 $cpuSeconds = static function (): float {
     $usage = getrusage();
     return $usage['ru_utime.tv_sec'] + $usage['ru_utime.tv_usec'] / 1_000_000
@@ -103,12 +100,8 @@ $measure = static function (string $doc, string $case) use (
     $createPhpDocInfo,
     $change,
     $phpDocInfoPrinter,
-    $cpuSeconds,
-    $phpDocInfoFactory,
-    $phpDocInfosByObjectId
+    $cpuSeconds
 ): float {
-    $phpDocInfosByObjectId->setValue($phpDocInfoFactory, []);
-
     $phpDocInfos = [];
     for ($i = 0; $i < ITERATIONS; ++$i) {
         $phpDocInfos[] = $case === 'parse' ? null : $createPhpDocInfo($doc);

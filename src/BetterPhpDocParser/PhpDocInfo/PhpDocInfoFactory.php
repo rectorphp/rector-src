@@ -16,11 +16,15 @@ use Rector\BetterPhpDocParser\PhpDocParser\BetterPhpDocParser;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\StaticTypeMapper\Naming\NameScopeFactory;
 use Rector\StaticTypeMapper\StaticTypeMapper;
+use WeakReference;
 
 final class PhpDocInfoFactory
 {
     /**
-     * @var array<int, PhpDocInfo>
+     * Weak, as PhpDocInfo holds its node: a strong reference here would keep every node with a docblock
+     * in memory for the whole run. The PhpDocInfo lives as long as the node attribute holds it.
+     *
+     * @var array<int, WeakReference<PhpDocInfo>>
      */
     private array $phpDocInfosByObjectId = [];
 
@@ -40,6 +44,7 @@ final class PhpDocInfoFactory
         // already added
         $phpDocInfo = $node->getAttribute(AttributeKey::PHP_DOC_INFO);
         if ($phpDocInfo instanceof PhpDocInfo) {
+            $phpDocInfo->changeNodeIfFreed($node);
             return $phpDocInfo;
         }
 
@@ -55,8 +60,11 @@ final class PhpDocInfoFactory
     {
         $objectId = spl_object_id($node);
 
-        if (isset($this->phpDocInfosByObjectId[$objectId])) {
-            return $this->phpDocInfosByObjectId[$objectId];
+        $phpDocInfo = ($this->phpDocInfosByObjectId[$objectId] ?? null)?->get();
+
+        // the object id is reused once a node is freed, so make sure it is the same node
+        if ($phpDocInfo instanceof PhpDocInfo && $phpDocInfo->getNode() === $node) {
+            return $phpDocInfo;
         }
 
         $docComment = $node->getDocComment();
@@ -76,7 +84,7 @@ final class PhpDocInfoFactory
         }
 
         $phpDocInfo = $this->createFromPhpDocNode($phpDocNode, $tokenIterator, $node);
-        $this->phpDocInfosByObjectId[$objectId] = $phpDocInfo;
+        $this->phpDocInfosByObjectId[$objectId] = WeakReference::create($phpDocInfo);
 
         return $phpDocInfo;
     }
