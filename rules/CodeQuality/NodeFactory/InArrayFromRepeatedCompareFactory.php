@@ -24,7 +24,8 @@ final readonly class InArrayFromRepeatedCompareFactory
     /**
      * Builds the "$value, [...]" args of an in_array() call from a repeated compare chain,
      * once all compared expressions are confirmed equal. Returns null when the chain is too
-     * short, the compared expressions differ, or a value expression is not safe to evaluate eagerly.
+     * short, the compared expressions differ, or a value or compared expression is not a plain
+     * variable or constant value, as in_array() changes how often and when each one is evaluated.
      *
      * @param ComparedExprAndValueExpr[] $comparedExprAndValueExprs
      * @return Arg[]|null
@@ -61,9 +62,16 @@ final readonly class InArrayFromRepeatedCompareFactory
             }
         }
 
+        // the chain evaluates the compared expr once per compare, in_array() only once,
+        // e.g. f() === 1 || f() === 2 differs when f() returns 0, then 2
+        $comparedExpr = $firstComparedExprAndValue->getComparedExpr();
+        if (! $this->isSafeToEvaluateEagerly($comparedExpr)) {
+            return null;
+        }
+
         $array = $this->nodeFactory->createArray($valueExprs);
 
-        return $this->nodeFactory->createArgs([$firstComparedExprAndValue->getComparedExpr(), $array]);
+        return $this->nodeFactory->createArgs([$comparedExpr, $array]);
     }
 
     private function isSafeToEvaluateEagerly(Expr $expr): bool
