@@ -128,7 +128,7 @@ CODE_SAMPLE
         }
 
         // single-arg assert only; keep asserts that carry a description message
-        if (count($expr->getArgs()) !== 1) {
+        if (count($expr->getRawArgs()) !== 1) {
             return false;
         }
 

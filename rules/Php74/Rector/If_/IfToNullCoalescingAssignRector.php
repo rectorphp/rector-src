@@ -166,7 +166,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            if (count($expr->getArgs()) !== 1) {
+            if (count($expr->getRawArgs()) !== 1) {
                 return null;
             }
 

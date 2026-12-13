@@ -71,7 +71,7 @@ CODE_SAMPLE
         }
 
         // avoid multiple dir nesting for now
-        if (count($dirnameFuncCall->getArgs()) !== 1) {
+        if (count($dirnameFuncCall->getRawArgs()) !== 1) {
             return null;
         }
 

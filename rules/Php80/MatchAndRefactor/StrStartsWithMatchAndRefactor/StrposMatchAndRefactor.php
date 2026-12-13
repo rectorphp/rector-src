@@ -72,7 +72,7 @@ final readonly class StrposMatchAndRefactor implements StrStartWithMatchAndRefac
             return null;
         }
 
-        if (count($funcCall->getArgs()) < 2) {
+        if (count($funcCall->getRawArgs()) < 2) {
             return null;
         }
 

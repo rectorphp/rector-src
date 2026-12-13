@@ -95,7 +95,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($arrayDimFetch->dim->getArgs()) !== 1) {
+        if (count($arrayDimFetch->dim->getRawArgs()) !== 1) {
             return null;
         }
 
@@ -133,7 +133,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($arrayDimFetch->var->getArgs()) !== 1) {
+        if (count($arrayDimFetch->var->getRawArgs()) !== 1) {
             return null;
         }
 
@@ -165,7 +165,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            if (count($arrayDimFetch->dim->left->getArgs()) !== 1) {
+            if (count($arrayDimFetch->dim->left->getRawArgs()) !== 1) {
                 return null;
             }
 

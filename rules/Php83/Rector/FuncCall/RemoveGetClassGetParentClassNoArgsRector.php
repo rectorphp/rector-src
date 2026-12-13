@@ -70,7 +70,7 @@ final class RemoveGetClassGetParentClassNoArgsRector extends AbstractRector impl
             return null;
         }
 
-        if (count($node->getArgs()) !== 0) {
+        if (count($node->getRawArgs()) !== 0) {
             return null;
         }
 

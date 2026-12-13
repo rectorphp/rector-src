@@ -99,7 +99,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($node->getArgs()) !== 3) {
+        if (count($node->getRawArgs()) !== 3) {
             return null;
         }
 

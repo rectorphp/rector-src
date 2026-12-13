@@ -76,7 +76,7 @@ final readonly class StrncmpMatchAndRefactor implements StrStartWithMatchAndRefa
             return false;
         }
 
-        if (count($strncmpFuncCall->getArgs()) < 2) {
+        if (count($strncmpFuncCall->getRawArgs()) < 2) {
             return false;
         }
 

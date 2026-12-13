@@ -71,7 +71,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($node->getArgs()) !== 2) {
+        if (count($node->getRawArgs()) !== 2) {
             return null;
         }
 

@@ -142,7 +142,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (count($substrFuncCall->getArgs()) < 2) {
+        if (count($substrFuncCall->getRawArgs()) < 2) {
             return null;
         }
 

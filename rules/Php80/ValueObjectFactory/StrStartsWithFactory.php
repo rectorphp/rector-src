@@ -16,7 +16,7 @@ final class StrStartsWithFactory
             return null;
         }
 
-        if (count($funcCall->getArgs()) < 2) {
+        if (count($funcCall->getRawArgs()) < 2) {
             return null;
         }
 

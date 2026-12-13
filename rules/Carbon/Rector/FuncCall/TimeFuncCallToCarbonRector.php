@@ -70,7 +70,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if (! $firstClassCallable && count($node->getArgs()) !== 0) {
+        if (! $firstClassCallable && count($node->getRawArgs()) !== 0) {
             return null;
         }
 

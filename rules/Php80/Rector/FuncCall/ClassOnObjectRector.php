@@ -71,7 +71,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($node->getArgs() === []) {
+        if ($node->getRawArgs() === []) {
             return new ClassConstFetch(new Name('self'), 'class');
         }
 
