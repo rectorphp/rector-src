@@ -86,7 +86,7 @@ jobs:
                                 package=$(basename $repository)
                                 git clone --depth 1 --quiet https://github.com/$repository ../$package
                                 # rector-laravel has no rules-tests directory
-                                directories=$(ls -d ../$package/rules-tests ../$package/tests 2>/dev/null)
+                                directories=$(ls -d ../$package/rules-tests ../$package/tests 2>/dev/null || true)
                                 php scripts/no-invalid-fixture-separator.php $directories || status=1
                                 php scripts/no-duplicated-fixtures.php $directories || status=1
                             done
