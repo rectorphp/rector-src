@@ -348,3 +348,14 @@ parameters:
             paths:
                 - tests/Issues/
                 - tests/PhpParser/NodeTraverser/StopTraverseOnTypeChange/Class_
+
+        # GeneratedConfig::EXTENSIONS is generated per install, its literal value differs between local and CI
+        -
+            identifier: nullCoalesce.offset
+            path: src/Bootstrap/ExtensionConfigResolver.php
+            reportUnmatched: false
+
+        -
+            identifier: foreach.emptyArray
+            path: src/Bootstrap/ExtensionConfigResolver.php
+            reportUnmatched: false
