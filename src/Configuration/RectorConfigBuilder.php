@@ -289,12 +289,8 @@ final class RectorConfigBuilder
         }
 
         if ($this->importNames || $this->importDocBlockNames) {
-            $rectorConfig->importNames($this->importNames, $this->importDocBlockNames);
+            $rectorConfig->importNames($this->importNames, $this->importDocBlockNames, $this->partialImports);
             $rectorConfig->importShortClasses($this->importShortClasses);
-        }
-
-        if ($this->partialImports !== []) {
-            $rectorConfig->partialImports($this->partialImports);
         }
 
         if ($this->removeUnusedImports) {
@@ -846,30 +842,22 @@ final class RectorConfigBuilder
         return $this;
     }
 
+    /**
+     * @param string[] $partialImports Namespaces to import instead of their classes, e.g. with "PhpParser\Node":
+     * use PhpParser\Node; ... new Node\Expr\Assign()
+     */
     public function withImportNames(
         bool $importNames = true,
         bool $importDocBlockNames = true,
         bool $importShortClasses = true,
-        bool $removeUnusedImports = true
+        bool $removeUnusedImports = true,
+        array $partialImports = []
     ): self {
         $this->importNames = $importNames;
         $this->importDocBlockNames = $importDocBlockNames;
         $this->importShortClasses = $importShortClasses;
         $this->removeUnusedImports = $removeUnusedImports;
-        return $this;
-    }
-
-    /**
-     * Classes under these namespaces are imported by the namespace itself, e.g. with "PhpParser\Node":
-     * use PhpParser\Node; ... new Node\Expr\Assign()
-     *
-     * Works together with withImportNames()
-     *
-     * @param string[] $namespaces
-     */
-    public function withPartialImports(array $namespaces): self
-    {
-        $this->partialImports = $namespaces;
+        $this->partialImports = $partialImports;
         return $this;
     }
 

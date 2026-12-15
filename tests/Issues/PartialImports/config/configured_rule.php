@@ -5,5 +5,4 @@ declare(strict_types=1);
 use Rector\Config\RectorConfig;
 
 return RectorConfig::configure()
-    ->withImportNames()
-    ->withPartialImports(['PhpParser\Node']);
+    ->withImportNames(partialImports: ['PhpParser\Node']);

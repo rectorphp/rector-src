@@ -53,7 +53,7 @@ final class Option
     public const string IMPORT_SHORT_CLASSES = 'import_short_classes';
 
     /**
-     * @internal Use @see \Rector\Config\RectorConfig::partialImports() instead
+     * @internal Use @see \Rector\Config\RectorConfig::importNames() instead
      */
     public const string PARTIAL_IMPORTS = 'partial_imports';
 
