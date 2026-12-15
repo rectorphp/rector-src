@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\Closure;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Closure;
 use PHPStan\Type\NeverType;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
+use Rector\TypeDeclaration\TypeAnalyzer\TooWideReturnTypeAnalyzer;
 use Rector\TypeDeclaration\TypeInferer\ReturnTypeInferer;
 use Rector\ValueObject\PhpVersion;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
@@ -24,6 +27,8 @@ final class ClosureReturnTypeRector extends AbstractRector implements MinPhpVers
     public function __construct(
         private readonly ReturnTypeInferer $returnTypeInferer,
         private readonly StaticTypeMapper $staticTypeMapper,
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly TooWideReturnTypeAnalyzer $tooWideReturnTypeAnalyzer,
     ) {
     }
 
@@ -68,6 +73,17 @@ CODE_SAMPLE
 
         // handled by other rules
         if ($closureReturnType instanceof NeverType) {
+            return null;
+        }
+
+        $returnedExprs = [];
+        foreach ($this->betterNodeFinder->findReturnsScoped($node) as $return) {
+            if ($return->expr instanceof Expr) {
+                $returnedExprs[] = $return->expr;
+            }
+        }
+
+        if ($this->tooWideReturnTypeAnalyzer->isTooWide($closureReturnType, $returnedExprs)) {
             return null;
         }
 
