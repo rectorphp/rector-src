@@ -6,6 +6,7 @@ namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
@@ -31,9 +32,12 @@ use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
+use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\PHPStan\Type\TypeFactory;
 use Rector\NodeTypeResolver\TypeComparator\TypeComparator;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -51,7 +55,8 @@ final class StrictArrayParamDimFetchRector extends AbstractRector
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
         private readonly TypeComparator $typeComparator,
         private readonly TypeFactory $typeFactory,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly PhpDocInfoFactory $phpDocInfoFactory
     ) {
     }
 
@@ -147,6 +152,14 @@ CODE_SAMPLE
                 $node,
                 $position
             )) {
+                continue;
+            }
+
+            if ($this->isDocumentedAsMixed($node, $param)) {
+                continue;
+            }
+
+            if ($node instanceof Closure && $this->isClosureWithUnknownArg($node, $position)) {
                 continue;
             }
 
@@ -398,6 +411,64 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * Explicit "@param mixed" $functionLike accepts anything, including ArrayAccess objects
+     */
+    private function isDocumentedAsMixed(ClassMethod|Function_|Closure $functionLike, Param $param): bool
+    {
+        $phpDocInfo = $this->phpDocInfoFactory->createFromNode($functionLike);
+        $paramTagValueNode = $phpDocInfo?->getParamTagValueByName((string) $this->getName($param));
+
+        return $paramTagValueNode instanceof ParamTagValueNode
+            && $paramTagValueNode->type instanceof IdentifierTypeNode
+            && strtolower($paramTagValueNode->type->name) === 'mixed';
+    }
+
+    /**
+     * Closure in an array is called by unknown code, assigned closure can be called with a non-array value
+     */
+    private function isClosureWithUnknownArg(Closure $closure, int $position): bool
+    {
+        $newStmts = $this->getFile()
+            ->getNewStmts();
+
+        /** @var ArrayItem[] $arrayItems */
+        $arrayItems = $this->betterNodeFinder->findInstanceOf($newStmts, ArrayItem::class);
+        if (array_any($arrayItems, fn (ArrayItem $arrayItem): bool => $arrayItem->value === $closure)) {
+            return true;
+        }
+
+        /** @var Assign[] $assigns */
+        $assigns = $this->betterNodeFinder->findInstanceOf($newStmts, Assign::class);
+        $closureAssign = array_find($assigns, fn (Assign $assign): bool => $assign->expr === $closure);
+        if (! $closureAssign instanceof Assign || ! $closureAssign->var instanceof Variable) {
+            return false;
+        }
+
+        $variableName = $this->getName($closureAssign->var);
+        if ($variableName === null) {
+            return false;
+        }
+
+        /** @var FuncCall[] $funcCalls */
+        $funcCalls = $this->betterNodeFinder->findInstanceOf($newStmts, FuncCall::class);
+
+        return array_any($funcCalls, function (FuncCall $funcCall) use ($variableName, $position): bool {
+            if (! $funcCall->name instanceof Variable || ! $this->isName($funcCall->name, $variableName)) {
+                return false;
+            }
+
+            if ($funcCall->isPartialFunctionApplication()) {
+                return false;
+            }
+
+            $arg = $funcCall->getArgs()[$position] ?? null;
+            return $arg instanceof Arg && ! $this->getType($arg->value)
+                ->isArray()
+                ->yes();
+        });
     }
 
     private function isCalledWithArrayAccessArg(ClassMethod $classMethod, int $position): bool
