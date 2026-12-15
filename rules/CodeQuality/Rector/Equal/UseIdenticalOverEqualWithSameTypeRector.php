@@ -101,6 +101,13 @@ CODE_SAMPLE
             return null;
         }
 
+        // two numeric strings are compared as numbers, e.g. '1e3' == '1000'
+        if ($normalizedLeftType instanceof StringType
+            && ! $leftStaticType->isNumericString()->no()
+            && ! $rightStaticType->isNumericString()->no()) {
+            return null;
+        }
+
         return $this->processIdenticalOrNotIdentical($node);
     }
 
