@@ -7,6 +7,7 @@ namespace Rector\Config;
 use Composer\Semver\Semver;
 use Entropy\Console\Contract\CommandInterface;
 use Entropy\Container\Container;
+use Nette\Utils\Strings;
 use Rector\Composer\InstalledPackageResolver;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
@@ -31,6 +32,11 @@ use Webmozart\Assert\Assert;
  */
 final class RectorConfig extends Container
 {
+    /**
+     * Matches the deprecated per-version PHP set files, e.g. .../config/set/php82.php
+     */
+    private const string DEPRECATED_PHP_SET_REGEX = '#/config/set/php\d+\.php$#';
+
     /**
      * @var array<class-string<ConfigurableRectorInterface>, mixed[]>
      */
@@ -122,6 +128,10 @@ final class RectorConfig extends Container
             // all LevelSetList constants lead to this empty set
             if (str_ends_with($set, '/config/set/deprecated-level-set.php')) {
                 Notifier::notifyDeprecatedLevelSetList();
+            }
+
+            if (Strings::match($set, self::DEPRECATED_PHP_SET_REGEX) !== null) {
+                Notifier::notifyDeprecatedPhpSet($set);
             }
 
             $this->import($set);
