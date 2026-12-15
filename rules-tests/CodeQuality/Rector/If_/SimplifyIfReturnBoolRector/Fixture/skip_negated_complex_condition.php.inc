@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector\Fixture;
 
-trait ValidatesAttributes
+trait SkipNegatedComplexCondition
 {
     public function validateDimensions()
     {
@@ -31,30 +31,13 @@ trait ValidatesAttributes
 
         return true;
     }
-}
 
-?>
------
-<?php
-
-namespace Rector\Tests\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector\Fixture;
-
-trait ValidatesAttributes
-{
-    public function validateDimensions()
+    public function hasValue($value)
     {
-        return !(true || true);
-    }
+        if (is_string($value) && (trim($value) === '' || $value === 'null')) {
+            return false;
+        }
 
-    public function function2($value, $secondValue)
-    {
-        return !($value === true || $secondValue === true);
-    }
-
-    public function function3($attribute, $value, $parameters)
-    {
-        return !($this->failsBasicDimensionChecks($parameters, $width, $height) || $this->failsRatioCheck($parameters, $width, $height));
+        return true;
     }
 }
-
-?>
