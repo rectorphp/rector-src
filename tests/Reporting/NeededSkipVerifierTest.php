@@ -16,6 +16,7 @@ use Rector\Reporting\NeededSkipVerifier;
 use Rector\Skipper\Skipper\Skipper;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 use Rector\Tests\Reporting\Source\MakeClassFinalRector;
+use Rector\Tests\Reporting\Source\NeverEndingRector;
 use Rector\ValueObject\ProcessResult;
 
 final class NeededSkipVerifierTest extends AbstractLazyTestCase
@@ -130,6 +131,23 @@ final class NeededSkipVerifierTest extends AbstractLazyTestCase
         $neededSkipVerifier = $rectorConfig->make(NeededSkipVerifier::class);
 
         // each rule alone changes the file, so neither skip is unnecessary
+        $this->assertSame([], $neededSkipVerifier->verify($processResult));
+    }
+
+    public function testStopsOnFirstChangeOfRuleThatNeverReachesFixedPoint(): void
+    {
+        $filePath = $this->tempDirectory . '/never_ending.php';
+        FileSystem::write($filePath, '<?php class SomeClass {}', null);
+
+        $rectorConfig = new LazyContainerFactory()->create();
+        $rectorConfig->rule(NeverEndingRector::class);
+        $rectorConfig->boot();
+
+        $processResult = new ProcessResult([], [], 0, [], [
+            NeverEndingRector::class => [$filePath],
+        ]);
+
+        $neededSkipVerifier = $rectorConfig->make(NeededSkipVerifier::class);
         $this->assertSame([], $neededSkipVerifier->verify($processResult));
     }
 
