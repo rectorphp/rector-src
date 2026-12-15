@@ -111,6 +111,11 @@ final class RectorConfigBuilder
 
     private bool $importShortClasses = true;
 
+    /**
+     * @var string[]
+     */
+    private array $partialImports = [];
+
     private bool $removeUnusedImports = false;
 
     private bool $noDiffs = false;
@@ -286,6 +291,10 @@ final class RectorConfigBuilder
         if ($this->importNames || $this->importDocBlockNames) {
             $rectorConfig->importNames($this->importNames, $this->importDocBlockNames);
             $rectorConfig->importShortClasses($this->importShortClasses);
+        }
+
+        if ($this->partialImports !== []) {
+            $rectorConfig->partialImports($this->partialImports);
         }
 
         if ($this->removeUnusedImports) {
@@ -847,6 +856,20 @@ final class RectorConfigBuilder
         $this->importDocBlockNames = $importDocBlockNames;
         $this->importShortClasses = $importShortClasses;
         $this->removeUnusedImports = $removeUnusedImports;
+        return $this;
+    }
+
+    /**
+     * Classes under these namespaces are imported by the namespace itself, e.g. with "PhpParser\Node":
+     * use PhpParser\Node; ... new Node\Expr\Assign()
+     *
+     * Works together with withImportNames()
+     *
+     * @param string[] $namespaces
+     */
+    public function withPartialImports(array $namespaces): self
+    {
+        $this->partialImports = $namespaces;
         return $this;
     }
 

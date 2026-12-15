@@ -195,6 +195,17 @@ final class RectorConfig extends Container
     }
 
     /**
+     * @param string[] $namespaces
+     */
+    public function partialImports(array $namespaces): void
+    {
+        Assert::allStringNotEmpty($namespaces);
+
+        $namespaces = array_map(static fn (string $namespace): string => trim($namespace, '\\'), $namespaces);
+        SimpleParameterProvider::setParameter(Option::PARTIAL_IMPORTS, $namespaces);
+    }
+
+    /**
      * Add PHPStan custom config to load extensions and custom configuration to Rector.
      */
     public function phpstanConfig(string $filePath): void

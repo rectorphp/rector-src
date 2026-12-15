@@ -53,6 +53,11 @@ final class Option
     public const string IMPORT_SHORT_CLASSES = 'import_short_classes';
 
     /**
+     * @internal Use @see \Rector\Config\RectorConfig::partialImports() instead
+     */
+    public const string PARTIAL_IMPORTS = 'partial_imports';
+
+    /**
      * @internal Use @see \Rector\Config\RectorConfig::symfonyContainerXml() instead
      */
     public const string SYMFONY_CONTAINER_XML_PATH_PARAMETER = 'symfony_container_xml_path';
