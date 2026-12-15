@@ -6,6 +6,7 @@ namespace Rector\Console;
 
 use Entropy\Console\Output\OutputColorizer;
 use Entropy\Console\Output\OutputPrinter;
+use Rector\DependencyInjection\RectorContainerFactory;
 use Rector\Exception\Configuration\InvalidConfigurationException;
 
 final class Notifier
@@ -41,11 +42,19 @@ final class Notifier
 
     public static function notifyDeprecatedLevelSetList(): void
     {
+        // every parallel worker loads the config again, notify only once
+        if (RectorContainerFactory::isWorkerRun()) {
+            return;
+        }
+
         $message = 'The "LevelSetList::UP_TO_PHP_*" sets are deprecated and no longer contain any rules. '
             . 'Remove them from your config and use "withPhpSets()" or "withPhpLevel()" instead.';
 
         $outputPrinter = new OutputPrinter(new OutputColorizer());
         $outputPrinter->warning($message);
+
+        // no rules are applied, give it time to be noticed
+        sleep(3);
     }
 
     public static function notifyDeprecatedNamingSet(): void
