@@ -843,7 +843,7 @@ final class RectorConfigBuilder
     }
 
     /**
-     * @param string[] $partialImports Namespaces to import instead of their classes, e.g. with "PhpParser\Node":
+     * @param string[] $partialImports [experimental] Namespaces to import instead of their classes, e.g. with "PhpParser\Node":
      * use PhpParser\Node; ... new Node\Expr\Assign()
      */
     public function withImportNames(

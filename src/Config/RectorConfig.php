@@ -184,7 +184,7 @@ final class RectorConfig extends Container
     }
 
     /**
-     * @param string[] $partialImports Namespaces to import instead of their classes, e.g. "PhpParser\Node"
+     * @param string[] $partialImports [experimental] Namespaces to import instead of their classes, e.g. "PhpParser\Node"
      */
     public function importNames(
         bool $importNames = true,
