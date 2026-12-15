@@ -6,6 +6,7 @@ namespace Rector\Set\ValueObject;
 
 /**
  * @api
+ * @see \Rector\Tests\Set\ValueObject\LevelSetListTest
  */
 final class LevelSetList
 {
