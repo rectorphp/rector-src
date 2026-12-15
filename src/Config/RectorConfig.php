@@ -11,6 +11,7 @@ use Rector\Composer\InstalledPackageResolver;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Configuration\RectorConfigBuilder;
+use Rector\Console\Notifier;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\Contract\Rector\RectorInterface;
 use Rector\Enum\Config\Defaults;
@@ -117,6 +118,12 @@ final class RectorConfig extends Container
 
         foreach ($sets as $set) {
             Assert::fileExists($set);
+
+            // all LevelSetList constants lead to this empty set
+            if (str_ends_with($set, '/config/set/deprecated-level-set.php')) {
+                Notifier::notifyDeprecatedLevelSetList();
+            }
+
             $this->import($set);
         }
 
