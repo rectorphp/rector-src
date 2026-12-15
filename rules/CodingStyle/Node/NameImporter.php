@@ -10,6 +10,7 @@ use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\Use_;
 use Rector\CodingStyle\ClassNameImport\ClassNameImportSkipper;
+use Rector\CodingStyle\ClassNameImport\PartialNameImporter;
 use Rector\Naming\Naming\AliasNameResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\FileNode;
@@ -22,7 +23,8 @@ final readonly class NameImporter
     public function __construct(
         private ClassNameImportSkipper $classNameImportSkipper,
         private FullyQualifiedNodeMapper $fullyQualifiedNodeMapper,
-        private AliasNameResolver $aliasNameResolver
+        private AliasNameResolver $aliasNameResolver,
+        private PartialNameImporter $partialNameImporter
     ) {
     }
 
@@ -31,6 +33,9 @@ final readonly class NameImporter
      */
     public function importName(FullyQualified $fullyQualified, File $file, array $currentUses): ?Name
     {
+        if ($this->isPartialImport($fullyQualified)) {
+            return $this->importPartialName($fullyQualified, $file);
+        }
 
         if ($this->classNameImportSkipper->shouldSkipName($fullyQualified, $currentUses)) {
             return null;
@@ -42,6 +47,43 @@ final readonly class NameImporter
         }
 
         return $this->importNameAndCollectNewUseStatement($file, $fullyQualified, $staticType, $currentUses);
+    }
+
+    private function isPartialImport(FullyQualified $fullyQualified): bool
+    {
+        if (! $this->partialNameImporter->isPartialImport($fullyQualified->toString())) {
+            return false;
+        }
+
+        // only classes are imported partially
+        return $fullyQualified->getAttribute(AttributeKey::IS_FUNCCALL_NAME) !== true
+            && $fullyQualified->getAttribute(AttributeKey::IS_CONSTFETCH_NAME) !== true;
+    }
+
+    private function importPartialName(FullyQualified $fullyQualified, File $file): ?Name
+    {
+        // keep explicit alias
+        $staticType = $this->fullyQualifiedNodeMapper->mapToPHPStan($fullyQualified);
+        if (! $staticType instanceof FullyQualifiedObjectType) {
+            return null;
+        }
+
+        // the original name cannot be used here, as nodes copied from another file keep it
+        $oldTokens = $file->getOldTokens();
+        $writtenName = ($oldTokens[$fullyQualified->getStartTokenPos()] ?? null)?->text;
+        if ($writtenName === null || ! str_ends_with('\\' . $fullyQualified->toString(), '\\' . $writtenName)) {
+            $writtenName = $fullyQualified->toCodeString();
+        }
+
+        $partialName = $this->partialNameImporter->importName($file, $fullyQualified->toString(), $writtenName);
+        if ($partialName === null) {
+            return null;
+        }
+
+        $name = new Name($partialName);
+        $name->setAttribute(AttributeKey::NAMESPACED_NAME, $fullyQualified->toString());
+
+        return $name;
     }
 
     /**

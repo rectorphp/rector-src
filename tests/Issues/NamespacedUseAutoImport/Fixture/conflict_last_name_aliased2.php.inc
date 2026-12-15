@@ -22,6 +22,7 @@ final class ConflictLastNameAliased2
 namespace Rector\Tests\Issues\NamespacedUseAutoImport\Fixture;
 
 use PhpParser\Node\Stmt\Class_;
+
 final class ConflictLastNameAliased2
 {
     /**

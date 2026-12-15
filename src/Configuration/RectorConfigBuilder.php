@@ -111,6 +111,11 @@ final class RectorConfigBuilder
 
     private bool $importShortClasses = true;
 
+    /**
+     * @var string[]
+     */
+    private array $partialImports = [];
+
     private bool $removeUnusedImports = false;
 
     private bool $noDiffs = false;
@@ -284,7 +289,7 @@ final class RectorConfigBuilder
         }
 
         if ($this->importNames || $this->importDocBlockNames) {
-            $rectorConfig->importNames($this->importNames, $this->importDocBlockNames);
+            $rectorConfig->importNames($this->importNames, $this->importDocBlockNames, $this->partialImports);
             $rectorConfig->importShortClasses($this->importShortClasses);
         }
 
@@ -837,16 +842,22 @@ final class RectorConfigBuilder
         return $this;
     }
 
+    /**
+     * @param string[] $partialImports [experimental] Namespaces to import instead of their classes, e.g. with "PhpParser\Node":
+     * use PhpParser\Node; ... new Node\Expr\Assign()
+     */
     public function withImportNames(
         bool $importNames = true,
         bool $importDocBlockNames = true,
         bool $importShortClasses = true,
-        bool $removeUnusedImports = true
+        bool $removeUnusedImports = true,
+        array $partialImports = []
     ): self {
         $this->importNames = $importNames;
         $this->importDocBlockNames = $importDocBlockNames;
         $this->importShortClasses = $importShortClasses;
         $this->removeUnusedImports = $removeUnusedImports;
+        $this->partialImports = $partialImports;
         return $this;
     }
 

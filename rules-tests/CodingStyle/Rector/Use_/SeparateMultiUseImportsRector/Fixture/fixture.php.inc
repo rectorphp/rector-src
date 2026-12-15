@@ -16,6 +16,7 @@ namespace Rector\Tests\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector\Fix
 
 use A;
 use B;
+
 class SomeClass
 {
 }
