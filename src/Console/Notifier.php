@@ -39,6 +39,15 @@ final class Notifier
         $outputPrinter->warning($message);
     }
 
+    public static function notifyDeprecatedLevelSetList(): void
+    {
+        $message = 'The "LevelSetList::UP_TO_PHP_*" sets are deprecated and no longer contain any rules. '
+            . 'Remove them from "withSets()" and use "withPhpSets()" or "withPhpLevel()" instead.';
+
+        $outputPrinter = new OutputPrinter(new OutputColorizer());
+        $outputPrinter->warning($message);
+    }
+
     public static function notifyDeprecatedNamingSet(): void
     {
         $message = 'The "naming" prepared set is deprecated, as it often causes conflicting variable and param names and removes context. '

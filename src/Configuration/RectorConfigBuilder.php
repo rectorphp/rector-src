@@ -28,6 +28,7 @@ use Rector\Pest\Set\PestSetList;
 use Rector\Php\PhpVersionResolver\ComposerJsonPhpVersionResolver;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Set\ValueObject\DowngradeLevelSetList;
+use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonyInternalSetList;
 use Rector\Symfony\Set\SymfonySetList;
@@ -46,9 +47,9 @@ final class RectorConfigBuilder
     private const int MAX_LEVEL_GAP = 10;
 
     /**
-     * Matches the deprecated per-version PHP set files, e.g. .../config/set/php82.php or .../config/set/level/up-to-php82.php
+     * Matches the deprecated per-version PHP set files, e.g. .../config/set/php82.php
      */
-    private const string DEPRECATED_PHP_SET_REGEX = '#/config/set/(level/up-to-)?php\d+\.php$#';
+    private const string DEPRECATED_PHP_SET_REGEX = '#/config/set/php\d+\.php$#';
 
     /**
      * A level method and the set that contains the very same rules,
@@ -438,6 +439,11 @@ final class RectorConfigBuilder
      */
     public function withSets(array $sets): self
     {
+        // all LevelSetList constants lead to the same empty set
+        if (in_array(LevelSetList::UP_TO_PHP_86, $sets, true)) {
+            Notifier::notifyDeprecatedLevelSetList();
+        }
+
         foreach ($sets as $set) {
             if (Strings::match($set, self::DEPRECATED_PHP_SET_REGEX) === null) {
                 continue;
