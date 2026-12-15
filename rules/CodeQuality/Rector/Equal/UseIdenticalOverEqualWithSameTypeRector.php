@@ -101,6 +101,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // array items are compared loosely and regardless of key order by ==
+        if ($normalizedLeftType->isArray()->yes()) {
+            return null;
+        }
+
         // two numeric strings are compared as numbers, e.g. '1e3' == '1000'
         if ($normalizedLeftType instanceof StringType
             && ! $leftStaticType->isNumericString()->no()
