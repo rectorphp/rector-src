@@ -168,6 +168,17 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
             return new IdentifierTypeNode($partialName);
         }
 
+        $fileNode = $file->getFileNode();
+        if (! $fileNode instanceof FileNode) {
+            return null;
+        }
+
+        // keep names written under an imported namespace, e.g. "Node\Expr\Assign" or "ORM\Column";
+        // checked before the skipper, that has to go through the whole file
+        if ($fileNode->isPartiallyImported(ltrim($identifierTypeNode->name, '@'), $className)) {
+            return null;
+        }
+
         if ($this->classNameImportSkipper->shouldSkipNameForFullyQualifiedObjectType(
             $file,
             $phpParserNode,
@@ -177,11 +188,6 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
         }
 
         $newNode = new IdentifierTypeNode($fullyQualifiedObjectType->getShortName());
-
-        $fileNode = $file->getFileNode();
-        if (! $fileNode instanceof FileNode) {
-            return null;
-        }
 
         $pendingImports = $fileNode->getPendingImports();
 
@@ -220,11 +226,6 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
         }
 
         $className = $fullyQualifiedObjectType->getClassName();
-
-        // keep names written under an imported namespace, e.g. "Node\Expr\Assign" or "ORM\Column"
-        if ($fileNode->isPartiallyImported(ltrim($identifierTypeNode->name, '@'), $className)) {
-            return false;
-        }
 
         if (! $this->reflectionProvider->hasClass($className)) {
             return false;
