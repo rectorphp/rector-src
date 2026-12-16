@@ -33,6 +33,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\PropertyFetchAnalyzer;
+use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
@@ -60,6 +61,7 @@ final class RecastingRemovalRector extends AbstractRector
         private readonly PropertyFetchAnalyzer $propertyFetchAnalyzer,
         private readonly ReflectionResolver $reflectionResolver,
         private readonly ExprAnalyzer $exprAnalyzer,
+        private readonly VariableAnalyzer $variableAnalyzer,
     ) {
     }
 
@@ -201,6 +203,11 @@ CODE_SAMPLE
     {
         // array dim fetch value can be anything, the type is often inaccurate
         if ($expr instanceof ArrayDimFetch) {
+            return true;
+        }
+
+        // value can be changed from outside, e.g. after a closure is created
+        if ($expr instanceof Variable && $this->variableAnalyzer->isUsedByReference($expr)) {
             return true;
         }
 
