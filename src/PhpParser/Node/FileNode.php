@@ -185,15 +185,15 @@ final class FileNode extends Stmt
         $nestedName = substr($writtenName, $separatorPosition);
 
         foreach ($this->resolveUsedImportTypes() as $usedImportType) {
-            if ($usedImportType instanceof AliasedObjectType) {
-                $shortName = $usedImportType->getClassName();
-                $namespace = $usedImportType->getFullyQualifiedName();
-            } else {
-                $shortName = $usedImportType->getShortName();
-                $namespace = $usedImportType->getClassName();
+            $isAliased = $usedImportType instanceof AliasedObjectType;
+
+            $namespace = $isAliased ? $usedImportType->getFullyQualifiedName() : $usedImportType->getClassName();
+            if ($namespace . $nestedName !== $className) {
+                continue;
             }
 
-            if ($shortName === $importedName && $namespace . $nestedName === $className) {
+            $shortName = $isAliased ? $usedImportType->getClassName() : $usedImportType->getShortName();
+            if ($shortName === $importedName) {
                 return true;
             }
         }

@@ -19,11 +19,14 @@ declare(strict_types=1);
  * Reports CPU time (user+sys) of the fastest and the median run; both resist noise of concurrent load.
  */
 
+use Rector\Application\Provider\CurrentFileProvider;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\DependencyInjection\LazyContainerFactory;
+use Rector\PhpParser\Parser\RectorParser;
 use Rector\PostRector\Application\PostFileProcessor;
 use Rector\Testing\TestingParser\TestingParser;
+use Rector\ValueObject\Application\File;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -42,6 +45,12 @@ SimpleParameterProvider::setParameter(Option::REMOVE_UNUSED_IMPORTS, true);
 
 /** @var TestingParser $testingParser */
 $testingParser = $rectorConfig->make(TestingParser::class);
+
+/** @var RectorParser $rectorParser */
+$rectorParser = $rectorConfig->make(RectorParser::class);
+
+/** @var CurrentFileProvider $currentFileProvider */
+$currentFileProvider = $rectorConfig->make(CurrentFileProvider::class);
 
 /** @var PostFileProcessor $postFileProcessor */
 $postFileProcessor = $rectorConfig->make(PostFileProcessor::class);
@@ -98,9 +107,17 @@ foreach ($sources as $name => $source) {
     $sourceFilePath = sys_get_temp_dir() . '/bench_keep_partial_names_' . getmypid() . '_' . $name . '.php';
     file_put_contents($sourceFilePath, $source);
 
+    // the testing parser drops tokens, but these are needed to detect the written names
+    $tokens = $rectorParser->parseFileContentToStmtsAndTokens($source)
+        ->getTokens();
+
     $cpuTimes = [];
     for ($run = 0; $run < WARMUP + REPEAT; ++$run) {
-        $file = $testingParser->parseFilePathToFile($sourceFilePath);
+        $stmts = $testingParser->parseFileToDecoratedNodes($sourceFilePath);
+
+        $file = new File($sourceFilePath, $source);
+        $file->hydrateStmtsAndTokens($stmts, $stmts, $tokens);
+        $currentFileProvider->setFile($file);
 
         $cpuStart = $cpuSeconds();
         $postFileProcessor->traverse($file->getNewStmts(), $file);
