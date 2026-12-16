@@ -221,6 +221,11 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
 
         $className = $fullyQualifiedObjectType->getClassName();
 
+        // keep names written under an imported namespace, e.g. "Node\Expr\Assign" or "ORM\Column"
+        if ($fileNode->isPartiallyImported(ltrim($identifierTypeNode->name, '@'), $className)) {
+            return false;
+        }
+
         if (! $this->reflectionProvider->hasClass($className)) {
             return false;
         }
