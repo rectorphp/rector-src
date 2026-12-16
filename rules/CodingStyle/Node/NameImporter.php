@@ -37,6 +37,10 @@ final readonly class NameImporter
             return $this->importPartialName($fullyQualified, $file);
         }
 
+        if ($this->isWrittenPartially($fullyQualified, $file)) {
+            return null;
+        }
+
         if ($this->classNameImportSkipper->shouldSkipName($fullyQualified, $currentUses)) {
             return null;
         }
@@ -47,6 +51,23 @@ final readonly class NameImporter
         }
 
         return $this->importNameAndCollectNewUseStatement($file, $fullyQualified, $staticType, $currentUses);
+    }
+
+    /**
+     * Keep names written under an imported namespace, e.g. "Node\Expr\Assign" with "use PhpParser\Node;"
+     */
+    private function isWrittenPartially(FullyQualified $fullyQualified, File $file): bool
+    {
+        $fileNode = $file->getFileNode();
+        if (! $fileNode instanceof FileNode) {
+            return false;
+        }
+
+        // the original name cannot be used here, as nodes copied from another file keep it
+        $oldTokens = $file->getOldTokens();
+        $writtenName = ($oldTokens[$fullyQualified->getStartTokenPos()] ?? null)?->text;
+
+        return $writtenName !== null && $fileNode->isPartiallyImported($writtenName, $fullyQualified->toString());
     }
 
     private function isPartialImport(FullyQualified $fullyQualified): bool

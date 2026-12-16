@@ -221,6 +221,11 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
 
         $className = $fullyQualifiedObjectType->getClassName();
 
+        // keep names written under an imported namespace, e.g. "Node\Expr\Assign" or "ORM\Column"
+        if ($fileNode->isPartiallyImported(ltrim($identifierTypeNode->name, '@'), $className)) {
+            return false;
+        }
+
         if (! $this->reflectionProvider->hasClass($className)) {
             return false;
         }
@@ -235,17 +240,7 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
         }
 
         $namespaceParts = explode('\\', ltrim($firstPath, '\\'));
-        if (count($namespaceParts) <= 1) {
-            return false;
-        }
-
-        // keep names under an aliased import, e.g. "ORM\Cache\Region" with "use Doctrine\ORM as ORM"
-        return ! $this->isAliasedImport($fileNode, $namespaceParts[0]);
-    }
-
-    private function isAliasedImport(FileNode $fileNode, string $name): bool
-    {
-        return array_any($fileNode->resolveUsedImportTypes(), fn(AliasedObjectType|FullyQualifiedObjectType $usedImportType): bool => $usedImportType instanceof AliasedObjectType && $usedImportType->getClassName() === $name);
+        return count($namespaceParts) > 1;
     }
 
     private function processDoctrineAnnotationTagValueNode(

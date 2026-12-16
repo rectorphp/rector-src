@@ -17,23 +17,3 @@ final class SubNamespaceImported
 }
 
 ?>
------
-<?php
-
-namespace Rector\Tests\Issues\AutoImport\Fixture;
-
-use PhpParser\Node;
-use PhpParser\Node\Stmt\Class_;
-
-final class SubNamespaceImported
-{
-
-    /**
-     * @param Class_ $node
-     */
-    public function test(Node $node)
-    {
-    }
-}
-
-?>

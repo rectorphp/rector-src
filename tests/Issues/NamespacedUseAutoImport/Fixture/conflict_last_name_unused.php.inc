@@ -21,12 +21,12 @@ final class ConflictLastNameUnused
 
 namespace Rector\Tests\Issues\NamespacedUseAutoImport\Fixture;
 
-use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node;
 
 final class ConflictLastNameUnused
 {
     /**
-     * @param Class_ $param
+     * @param Node\Stmt\Class_ $param
      */
     public function run($param): void
     {
