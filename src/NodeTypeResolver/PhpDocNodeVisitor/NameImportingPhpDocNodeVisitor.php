@@ -245,13 +245,7 @@ final class NameImportingPhpDocNodeVisitor extends AbstractNodeVisitor
 
     private function isAliasedImport(FileNode $fileNode, string $name): bool
     {
-        foreach ($fileNode->resolveUsedImportTypes() as $usedImportType) {
-            if ($usedImportType instanceof AliasedObjectType && $usedImportType->getClassName() === $name) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($fileNode->resolveUsedImportTypes(), fn(AliasedObjectType|FullyQualifiedObjectType $usedImportType): bool => $usedImportType instanceof AliasedObjectType && $usedImportType->getClassName() === $name);
     }
 
     private function processDoctrineAnnotationTagValueNode(
