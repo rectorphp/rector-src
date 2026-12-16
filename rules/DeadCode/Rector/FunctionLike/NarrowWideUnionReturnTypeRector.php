@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
@@ -30,6 +31,7 @@ use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\BetterPhpDocParser\PhpDocManipulator\PhpDocTypeChanger;
 use Rector\Composer\ComposerJsonPackageVersionResolver;
+use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeTypeResolver\PHPStan\Type\TypeFactory;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
@@ -55,7 +57,8 @@ final class NarrowWideUnionReturnTypeRector extends AbstractRector implements Mi
         private readonly PhpDocTypeChanger $phpDocTypeChanger,
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly TypeFactory $typeFactory,
-        private readonly ComposerJsonPackageVersionResolver $composerJsonPackageVersionResolver
+        private readonly ComposerJsonPackageVersionResolver $composerJsonPackageVersionResolver,
+        private readonly VariableAnalyzer $variableAnalyzer
     ) {
     }
 
@@ -126,6 +129,11 @@ CODE_SAMPLE
         $returnStatements = $this->betterNodeFinder->findReturnsScoped($node);
 
         if ($returnStatements === []) {
+            return null;
+        }
+
+        // value can be changed from outside, e.g. after a closure is created
+        if ($this->hasByRefVariable($returnStatements)) {
             return null;
         }
 
@@ -238,6 +246,17 @@ CODE_SAMPLE
         }
 
         return ! $classReflection->isFinalByKeyword();
+    }
+
+    /**
+     * @param Return_[] $returnStatements
+     */
+    private function hasByRefVariable(array $returnStatements): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst(
+            $returnStatements,
+            fn (Node $node): bool => $node instanceof Variable && $this->variableAnalyzer->isUsedByReference($node)
+        );
     }
 
     /**

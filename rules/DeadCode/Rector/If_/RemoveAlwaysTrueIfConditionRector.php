@@ -24,6 +24,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\IntersectionType;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
 use Rector\NodeAnalyzer\ExprAnalyzer;
+use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
@@ -58,7 +59,8 @@ final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
     public function __construct(
         private readonly ExprAnalyzer $exprAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer
+        private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
+        private readonly VariableAnalyzer $variableAnalyzer
     ) {
     }
 
@@ -129,6 +131,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // value can be changed from outside, e.g. after a closure is created
+        if ($this->hasByRefVariable($node->cond)) {
+            return null;
+        }
+
         if ($node->cond instanceof BooleanAnd) {
             return $this->refactorIfWithBooleanAnd($node);
         }
@@ -169,6 +176,14 @@ CODE_SAMPLE
         }
 
         return $node->stmts;
+    }
+
+    private function hasByRefVariable(Expr $expr): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst(
+            $expr,
+            fn (Node $node): bool => $node instanceof Variable && $this->variableAnalyzer->isUsedByReference($node)
+        );
     }
 
     private function shouldSkipFromVariable(Expr $expr, Scope $scope): bool
