@@ -67,6 +67,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // standalone null type has no value
+        if ($type->isNull()->yes()) {
+            return null;
+        }
+
         $docblockType = $this->getType($node->expr);
         if ($type instanceof MixedType && $docblockType instanceof NullType) {
             return null;
