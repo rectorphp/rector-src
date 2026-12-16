@@ -138,6 +138,14 @@ CODE_SAMPLE
 
         $docReturnType = $phpDocInfo->getReturnType();
 
+        // pseudo type of a PHPStan extension, e.g. "view-string", as class name cannot contain a hyphen
+        if (array_any(
+            $docReturnType->getReferencedClasses(),
+            static fn (string $className): bool => str_contains($className, '-')
+        )) {
+            return null;
+        }
+
         // a subtype/narrowing is legitimate; only a contradiction is dead
         if (! $nativeReturnType->isSuperTypeOf($docReturnType)->no()) {
             return null;
