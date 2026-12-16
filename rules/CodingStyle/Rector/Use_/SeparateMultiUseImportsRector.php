@@ -68,35 +68,32 @@ CODE_SAMPLE
             return null;
         }
 
+        // build a new list rather than splicing into the one being iterated, whose keys
+        // would no longer match after the first split
         $hasChanged = false;
-        foreach ($node->stmts as $key => $stmt) {
+        $stmts = [];
+        foreach ($node->stmts as $stmt) {
+            $separatedStmts = null;
             if ($stmt instanceof Use_) {
-                $refactorUseImport = $this->refactorUseImport($stmt);
-                if ($refactorUseImport !== null) {
-                    unset($node->stmts[$key]);
-                    array_splice($node->stmts, $key, 0, $refactorUseImport);
+                $separatedStmts = $this->refactorUseImport($stmt);
+            } elseif ($stmt instanceof TraitUse) {
+                $separatedStmts = $this->refactorTraitUse($stmt);
+            }
 
-                    $hasChanged = true;
-                }
-
+            if ($separatedStmts === null) {
+                $stmts[] = $stmt;
                 continue;
             }
 
-            if ($stmt instanceof TraitUse) {
-                $refactorTraitUse = $this->refactorTraitUse($stmt);
-                if ($refactorTraitUse !== null) {
-                    unset($node->stmts[$key]);
-                    array_splice($node->stmts, $key, 0, $refactorTraitUse);
-
-                    $hasChanged = true;
-                }
-            }
+            $stmts = [...$stmts, ...$separatedStmts];
+            $hasChanged = true;
         }
 
         if (! $hasChanged) {
             return null;
         }
 
+        $node->stmts = $stmts;
         return $node;
     }
 
