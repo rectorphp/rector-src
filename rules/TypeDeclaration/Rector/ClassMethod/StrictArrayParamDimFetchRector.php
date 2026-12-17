@@ -359,13 +359,16 @@ CODE_SAMPLE
             return false;
         }
 
-        if ($node->expr->isPartialFunctionApplication()) {
-            return false;
-        }
+        // the param can be passed to a nested call, e.g. $text = explode(' ', trim($text));
+        /** @var CallLike[] $callLikes */
+        $callLikes = $this->betterNodeFinder->findInstanceOf($node->expr, CallLike::class);
 
         return array_any(
-            $node->expr->getArgs(),
-            fn (Arg $arg): bool => $arg->value instanceof Variable && $this->isName($arg->value, $paramName)
+            $callLikes,
+            fn (CallLike $callLike): bool => ! $callLike->isPartialFunctionApplication() && array_any(
+                $callLike->getArgs(),
+                fn (Arg $arg): bool => $arg->value instanceof Variable && $this->isName($arg->value, $paramName)
+            )
         );
     }
 
@@ -427,7 +430,7 @@ CODE_SAMPLE
     }
 
     /**
-     * Closure in an array is called by unknown code, assigned closure can be called with a non-array value
+     * Closure held in an array is called by unknown code, assigned closure can be called with a non-array value
      */
     private function isClosureWithUnknownArg(Closure $closure, int $position): bool
     {
@@ -443,7 +446,16 @@ CODE_SAMPLE
         /** @var Assign[] $assigns */
         $assigns = $this->betterNodeFinder->findInstanceOf($newStmts, Assign::class);
         $closureAssign = array_find($assigns, fn (Assign $assign): bool => $assign->expr === $closure);
-        if (! $closureAssign instanceof Assign || ! $closureAssign->var instanceof Variable) {
+        if (! $closureAssign instanceof Assign) {
+            return false;
+        }
+
+        // e.g. $container['service'] = function ($container) { ... };
+        if ($closureAssign->var instanceof ArrayDimFetch) {
+            return true;
+        }
+
+        if (! $closureAssign->var instanceof Variable) {
             return false;
         }
 
