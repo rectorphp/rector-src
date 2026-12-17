@@ -12,6 +12,9 @@ use PHPStan\Parser\RichParser;
 use Rector\PhpParser\ValueObject\StmtsAndTokens;
 use Rector\Util\Reflection\PrivatesAccessor;
 
+/**
+ * @see \Rector\Tests\PhpParser\Parser\RectorParserTest
+ */
 final readonly class RectorParser
 {
     /**
