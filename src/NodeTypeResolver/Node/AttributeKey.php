@@ -197,4 +197,9 @@ final class AttributeKey
      * Closure or arrow function with rebound $this, e.g. (fn () => ...)->call($object)
      */
     public const string IS_REBOUND_CLOSURE = 'is_rebound_closure';
+
+    /**
+     * Arrow function passed as preg_replace_callback() callback, that must return string
+     */
+    public const string IS_STRING_CALLBACK = 'is_string_callback';
 }
