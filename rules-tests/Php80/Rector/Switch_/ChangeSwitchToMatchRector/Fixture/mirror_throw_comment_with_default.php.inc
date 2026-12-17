@@ -4,7 +4,7 @@ namespace Rector\Tests\Php80\Rector\Switch_\ChangeSwitchToMatchRector\Fixture;
 
 final class MirrorThrowCommentWithDefault
 {
-    public static function toStorageValue($input): string
+    public static function toStorageValue(int $input): string
     {
         switch ($input) {
             case 100:
@@ -26,7 +26,7 @@ namespace Rector\Tests\Php80\Rector\Switch_\ChangeSwitchToMatchRector\Fixture;
 
 final class MirrorThrowCommentWithDefault
 {
-    public static function toStorageValue($input): string
+    public static function toStorageValue(int $input): string
     {
         return match ($input) {
             100 => 'yes',
