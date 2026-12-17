@@ -7,9 +7,24 @@ namespace Rector\DeadCode\Rector\Assign;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Exit_;
+use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\TryCatch;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
@@ -25,6 +40,27 @@ use Rector\RuleDoc\RuleDefinition;
  */
 final class RemoveDoubleAssignRector extends AbstractRector
 {
+    /**
+     * @var array<class-string<Expr>>
+     */
+    private const array SIDE_EFFECT_NODE_TYPES = [
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+        Yield_::class,
+        YieldFrom::class,
+        Include_::class,
+        ShellExec::class,
+        Print_::class,
+        Eval_::class,
+        Exit_::class,
+        Throw_::class,
+    ];
+
     public function __construct(
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
         private readonly BetterNodeFinder $betterNodeFinder,
@@ -107,6 +143,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // not only calls have side effects, e.g. $line = $lines[$i++]; or $items[$i++]->name = 1;
+            if ($this->hasNonCallSideEffect($stmt->expr->expr) || $this->hasNonCallSideEffect($stmt->expr->var)) {
+                continue;
+            }
+
             // the assignment target itself may contain a call with side effects,
             // e.g. $object->getService()->property = 1; — removing the first assign would skip the call
             if ($this->betterNodeFinder->findFirst(
@@ -163,6 +204,16 @@ CODE_SAMPLE
         }
 
         return $this->reservedKeywordAnalyzer->isNativeVariable($variableName);
+    }
+
+    private function hasNonCallSideEffect(Expr $expr): bool
+    {
+        // function body does not run on assign
+        if ($expr instanceof FunctionLike) {
+            return false;
+        }
+
+        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::SIDE_EFFECT_NODE_TYPES) !== [];
     }
 
     private function isSelfReferencing(Assign $assign): bool
