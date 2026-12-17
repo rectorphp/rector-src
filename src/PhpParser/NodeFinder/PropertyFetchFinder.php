@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -192,7 +193,7 @@ final readonly class PropertyFetchFinder
         $propertyFetches = $this->betterNodeFinder->find(
             $stmts,
             function (Node $subNode) use ($class, $hasTrait, $propertyName, $scope): bool {
-                if ($subNode instanceof MethodCall || $subNode instanceof StaticCall || $subNode instanceof FuncCall) {
+                if ($subNode instanceof MethodCall || $subNode instanceof StaticCall || $subNode instanceof FuncCall || $subNode instanceof New_) {
                     $this->decoratePropertyFetch($subNode, $scope);
                     return false;
                 }
@@ -223,7 +224,7 @@ final readonly class PropertyFetchFinder
 
     private function decoratePropertyFetch(Node $node, Scope $scope): void
     {
-        if (! $node instanceof MethodCall && ! $node instanceof StaticCall && ! $node instanceof FuncCall) {
+        if (! $node instanceof MethodCall && ! $node instanceof StaticCall && ! $node instanceof FuncCall && ! $node instanceof New_) {
             return;
         }
 
@@ -244,7 +245,7 @@ final readonly class PropertyFetchFinder
         }
     }
 
-    private function isFoundByRefParam(MethodCall|StaticCall|FuncCall $node, int $key, Scope $scope): bool
+    private function isFoundByRefParam(MethodCall|StaticCall|FuncCall|New_ $node, int $key, Scope $scope): bool
     {
         $functionLikeReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($node);
         if ($functionLikeReflection === null) {
