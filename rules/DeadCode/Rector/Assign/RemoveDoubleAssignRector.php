@@ -7,9 +7,16 @@ namespace Rector\DeadCode\Rector\Assign;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\TryCatch;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
@@ -25,6 +32,19 @@ use Rector\RuleDoc\RuleDefinition;
  */
 final class RemoveDoubleAssignRector extends AbstractRector
 {
+    /**
+     * @var array<class-string<Expr>>
+     */
+    private const array STATE_CHANGE_NODE_TYPES = [
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+    ];
+
     public function __construct(
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
         private readonly BetterNodeFinder $betterNodeFinder,
@@ -107,6 +127,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // increments change state as well, e.g. $line = $lines[$i++];
+            if ($this->hasStateChange($stmt->expr->expr)) {
+                continue;
+            }
+
             // the assignment target itself may contain a call with side effects,
             // e.g. $object->getService()->property = 1; — removing the first assign would skip the call
             if ($this->betterNodeFinder->findFirst(
@@ -163,6 +188,16 @@ CODE_SAMPLE
         }
 
         return $this->reservedKeywordAnalyzer->isNativeVariable($variableName);
+    }
+
+    private function hasStateChange(Expr $expr): bool
+    {
+        // function body does not run on assign
+        if ($expr instanceof FunctionLike) {
+            return false;
+        }
+
+        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::STATE_CHANGE_NODE_TYPES) !== [];
     }
 
     private function isSelfReferencing(Assign $assign): bool
