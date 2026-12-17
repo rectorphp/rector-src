@@ -15,10 +15,12 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeNestingScope\ValueObject\ControlStructure;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ClassModifierChecker;
+use Rector\Reflection\ReflectionResolver;
 use Rector\TypeDeclaration\NodeAnalyzer\NeverFuncCallAnalyzer;
 use Rector\VendorLocker\NodeVendorLocker\ClassMethodReturnTypeOverrideGuard;
 
@@ -29,7 +31,8 @@ final readonly class AddNeverReturnType
         private ClassModifierChecker $classModifierChecker,
         private BetterNodeFinder $betterNodeFinder,
         private NeverFuncCallAnalyzer $neverFuncCallAnalyzer,
-        private NodeNameResolver $nodeNameResolver
+        private NodeNameResolver $nodeNameResolver,
+        private ReflectionResolver $reflectionResolver
     ) {
     }
 
@@ -72,6 +75,10 @@ final readonly class AddNeverReturnType
             return true;
         }
 
+        if ($node instanceof ClassMethod && $this->isPossiblyImplementedByChild($node)) {
+            return true;
+        }
+
         if (! $node->returnType instanceof Node) {
             return false;
         }
@@ -81,6 +88,33 @@ final readonly class AddNeverReturnType
             $node->returnType,
             'void'
         );
+    }
+
+    /**
+     * A lone throw is often a placeholder, that child class replaces with real return
+     */
+    private function isPossiblyImplementedByChild(ClassMethod $classMethod): bool
+    {
+        if ($classMethod->isPrivate() || $classMethod->isFinal()) {
+            return false;
+        }
+
+        $stmts = (array) $classMethod->stmts;
+        if (count($stmts) !== 1) {
+            return false;
+        }
+
+        $onlyStmt = $stmts[0];
+        if (! $onlyStmt instanceof Expression || ! $onlyStmt->expr instanceof Throw_) {
+            return false;
+        }
+
+        $classReflection = $this->reflectionResolver->resolveClassReflection($classMethod);
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        return ! $classReflection->isFinalByKeyword() && ! $classReflection->isAnonymous();
     }
 
     private function hasReturnOrYields(ClassMethod|Function_|Closure $node): bool
