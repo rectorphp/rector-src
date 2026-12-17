@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Rector\Application;
 
 use Nette\Utils\FileSystem;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use PHPStan\AnalysedCodeException;
 use PHPStan\Parser\ParserErrorsException;
 use Rector\Caching\Detector\ChangedFilesDetector;
@@ -217,14 +215,7 @@ final readonly class FileProcessor
 
         $oldStmts = $stmtsAndTokens->getStmts();
 
-        // resolve names up front, so used imports (incl. the class FQN) are resolvable at construction,
-        // before scope decoration runs; only annotates namespacedName, does not replace name nodes
-        $nameResolvingNodeTraverser = new NodeTraverser(new NameResolver(null, [
-            'preserveOriginalNames' => true,
-            'replaceNodes' => false,
-        ]));
-        $nameResolvingNodeTraverser->traverse($oldStmts);
-
+        // names are already resolved by the PHPStan RichParser, so used imports (incl. the class FQN) are resolvable here
         // wrap in FileNode to allow file-level rules; seed used imports once, kept in sync incrementally
         $usedImports = $this->usedImportsResolver->resolveForStmts($oldStmts);
         $oldStmts = [new FileNode($oldStmts, $usedImports)];

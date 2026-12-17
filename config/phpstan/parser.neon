@@ -39,5 +39,7 @@ services:
             parser: @currentPhpVersionPhpParser
             nodeVisitors:
                 - @PHPStan\Parser\AnonymousClassVisitor
+                # must run after AnonymousClassVisitor
+                - Rector\DependencyInjection\PHPStan\AnonymousClassNamespacedNameNodeVisitor()
                 - @PHPStan\Parser\ArrayMapArgVisitor
         autowired: no

@@ -6,8 +6,6 @@ namespace Rector\Testing\TestingParser;
 
 use Nette\Utils\FileSystem;
 use PhpParser\Node;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use Rector\Application\Provider\CurrentFileProvider;
 use Rector\CodingStyle\ClassNameImport\UsedImportsResolver;
 use Rector\NodeTypeResolver\NodeScopeAndMetadataDecorator;
@@ -57,14 +55,7 @@ final readonly class TestingParser
         $file = new File($filePath, $fileContent);
         $stmts = $this->rectorParser->parseString($fileContent);
 
-        // resolve names up front, so used imports are resolvable at construction, before decoration;
-        // only annotates namespacedName, does not replace name nodes
-        $nameResolvingNodeTraverser = new NodeTraverser(new NameResolver(null, [
-            'preserveOriginalNames' => true,
-            'replaceNodes' => false,
-        ]));
-        $stmts = $nameResolvingNodeTraverser->traverse($stmts);
-
+        // names are already resolved by the PHPStan RichParser, so used imports are resolvable here
         // wrap in FileNode to enable file-level rules; seed used imports once, kept in sync incrementally
         $stmts = [new FileNode($stmts, $this->usedImportsResolver->resolveForStmts($stmts))];
         $stmts = $this->nodeScopeAndMetadataDecorator->decorateNodesFromFile($filePath, $stmts);
