@@ -4,7 +4,7 @@ namespace Rector\Tests\Php80\Rector\Switch_\ChangeSwitchToMatchRector\Fixture;
 
 final class MirrorCommentWithDefaultExceptionWithNextStmt
 {
-    public function run($value)
+    public function run(int $value)
     {
         switch ($value) {
             case 100:
@@ -30,7 +30,7 @@ namespace Rector\Tests\Php80\Rector\Switch_\ChangeSwitchToMatchRector\Fixture;
 
 final class MirrorCommentWithDefaultExceptionWithNextStmt
 {
-    public function run($value)
+    public function run(int $value)
     {
         $statement = match ($value) {
             // comment 0

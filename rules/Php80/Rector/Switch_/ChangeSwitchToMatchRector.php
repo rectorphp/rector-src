@@ -233,13 +233,13 @@ CODE_SAMPLE
             return $hasIntArm;
         }
 
-        if ($stringArmTypes === []) {
-            return false;
+        // unknown subject: true == 'a', 1 == '1' or '1' == 1 would stop matching
+        if (($stringArmTypes !== [] || $hasIntArm) && ! $condType->isInteger()->yes()) {
+            return true;
         }
 
-        // unknown subject: true == 'a' or 1 == '1' would stop matching
-        if (! $condType->isInteger()->yes()) {
-            return true;
+        if ($stringArmTypes === []) {
+            return false;
         }
 
         // one (string) cast cannot fit both string and non-string arms
