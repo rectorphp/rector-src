@@ -26,7 +26,7 @@ trait MethodReferenceInTrait
     {
         return [
             \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture\MethodReferenceInTrait::class . '::run',
-            '\Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture\MethodReferenceInTrait::run',
+            \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture\MethodReferenceInTrait::class . '::run',
             \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture\MethodReferenceInTrait::class . '::' . $this->name(),
         ];
     }

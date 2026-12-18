@@ -25,7 +25,7 @@ final class OtherClassMethodReference
     {
         return [
             \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . '::run',
-            '\Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::run',
+            \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . '::run',
         ];
     }
 }
