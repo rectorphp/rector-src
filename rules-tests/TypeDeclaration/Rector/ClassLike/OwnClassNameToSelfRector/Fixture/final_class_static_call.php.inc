@@ -1,6 +1,6 @@
 <?php
 
-namespace Rector\Tests\CodingStyle\Rector\ClassLike\OwnClassNameToSelfRector\Fixture;
+namespace Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector\Fixture;
 
 final class FinalClassStaticCall
 {
@@ -19,7 +19,7 @@ final class FinalClassStaticCall
 -----
 <?php
 
-namespace Rector\Tests\CodingStyle\Rector\ClassLike\OwnClassNameToSelfRector\Fixture;
+namespace Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector\Fixture;
 
 final class FinalClassStaticCall
 {

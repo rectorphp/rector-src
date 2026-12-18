@@ -7,7 +7,6 @@ namespace Rector\Config\Level;
 use Rector\CodeQuality\Rector\If_\CompleteMissingIfElseBracketRector;
 use Rector\CodingStyle\Rector\Assign\SplitDoubleAssignRector;
 use Rector\CodingStyle\Rector\ClassConst\SplitGroupedClassConstantsRector;
-use Rector\CodingStyle\Rector\ClassLike\OwnClassNameToSelfRector;
 use Rector\CodingStyle\Rector\ClassMethod\FuncGetArgsToVariadicParamRector;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
@@ -63,6 +62,5 @@ final class CodingStyleLevel
         SplitGroupedClassConstantsRector::class,
         RemoveUselessAliasInUseStatementRector::class,
         CanonicalHeaderNameRector::class,
-        OwnClassNameToSelfRector::class,
     ];
 }

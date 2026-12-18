@@ -20,6 +20,7 @@ use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRe
 use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromGetRepositorySetUpRector;
 use Rector\TypeDeclaration\Rector\Class_\TypedStaticPropertyInBehatContextRector;
 use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamFromDimFetchKeyUseRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
@@ -176,5 +177,8 @@ final class TypeDeclarationLevel
 
         // docblock @return into native return type, intentionally last
         ReturnTypeFromGetRepositoryDocblockRector::class,
+
+        // current class name to self
+        OwnClassNameToSelfRector::class,
     ];
 }

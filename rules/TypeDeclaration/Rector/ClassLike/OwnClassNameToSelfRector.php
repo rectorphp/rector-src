@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rector\CodingStyle\Rector\ClassLike;
+namespace Rector\TypeDeclaration\Rector\ClassLike;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -25,7 +25,7 @@ use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 
 /**
- * @see \Rector\Tests\CodingStyle\Rector\ClassLike\OwnClassNameToSelfRector\OwnClassNameToSelfRectorTest
+ * @see \Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector\OwnClassNameToSelfRectorTest
  */
 final class OwnClassNameToSelfRector extends AbstractRector
 {

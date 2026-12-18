@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rector\Tests\CodingStyle\Rector\ClassLike\OwnClassNameToSelfRector;
+namespace Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector;
 
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
