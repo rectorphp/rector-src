@@ -22,6 +22,7 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\GenericTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocTagNode;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\ParamAnalyzer;
 use Rector\NodeManipulator\PropertyFetchAssignManipulator;
 use Rector\NodeManipulator\PropertyManipulator;
@@ -48,7 +49,8 @@ final class ReadOnlyPropertyRector extends AbstractRector implements MinPhpVersi
         private readonly VisibilityManipulator $visibilityManipulator,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
-        private readonly DocBlockUpdater $docBlockUpdater
+        private readonly DocBlockUpdater $docBlockUpdater,
+        private readonly ExprAnalyzer $exprAnalyzer
     ) {
     }
 
@@ -186,6 +188,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // PHPStan trusts the type assigned in constructor over the declared one on readonly property
+        if ($this->isTypeNarrowedInConstructor($class, (string) $this->getName($property))) {
+            return null;
+        }
+
         $this->visibilityManipulator->makeReadonly($property);
         $this->removeReadOnlyDoc($property);
 
@@ -263,6 +270,58 @@ CODE_SAMPLE
         $this->removeReadOnlyDoc($param);
 
         return $param;
+    }
+
+    /**
+     * Constant value makes comparisons always true/false, ignored assign has different type than the declared one
+     */
+    private function isTypeNarrowedInConstructor(Class_ $class, string $propertyName): bool
+    {
+        $constructClassMethod = $class->getMethod(MethodName::CONSTRUCT);
+        if (! $constructClassMethod instanceof ClassMethod) {
+            return false;
+        }
+
+        $assign = $this->betterNodeFinder->findFirst(
+            (array) $constructClassMethod->stmts,
+            fn (Node $node): bool => $node instanceof Assign
+                && $node->var instanceof PropertyFetch
+                && $this->isName($node->var->var, 'this')
+                && $this->isName($node->var, $propertyName)
+        );
+        if (! $assign instanceof Assign) {
+            return false;
+        }
+
+        $assignedExpr = $assign->expr;
+        while ($assignedExpr instanceof Assign) {
+            $assignedExpr = $assignedExpr->expr;
+        }
+
+        if (! $this->exprAnalyzer->isDynamicExpr($assignedExpr)) {
+            return true;
+        }
+
+        return $this->isIgnoredByPHPStan($assign);
+    }
+
+    private function isIgnoredByPHPStan(Assign $assign): bool
+    {
+        $fileLines = explode("\n", $this->getFile()->getOriginalFileContent());
+
+        // comment on the line above, unless it belongs to another statement
+        $previousLine = ltrim($fileLines[$assign->getStartLine() - 2] ?? '');
+        if (str_contains($previousLine, '@phpstan-ignore') && preg_match('#^(//|/?\*|\#)#', $previousLine) === 1) {
+            return true;
+        }
+
+        for ($line = $assign->getStartLine(); $line <= $assign->getEndLine(); ++$line) {
+            if (str_contains($fileLines[$line - 1] ?? '', '@phpstan-ignore')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isPropertyReturnedByRef(Class_ $class, string $propertyName): bool
