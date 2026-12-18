@@ -29,7 +29,7 @@ final class SelfMethodReference
     {
         return [
             'contentTemplate' => self::class . '::indexAction',
-            'withSlash' => '\Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture\SelfMethodReference::indexAction',
+            'withSlash' => self::class . '::indexAction',
         ];
     }
 
