@@ -12,6 +12,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -92,11 +93,30 @@ CODE_SAMPLE
             return $expr;
         }
 
-        if ($expr instanceof InterpolatedString && $expr->parts[0] instanceof InterpolatedStringPart) {
-            return $expr->parts[0];
+        if ($expr instanceof InterpolatedString) {
+            return $this->resolveInterpolatedHead($expr);
         }
 
         return null;
+    }
+
+    private function resolveInterpolatedHead(InterpolatedString $interpolatedString): ?InterpolatedStringPart
+    {
+        if ($interpolatedString->getAttribute(AttributeKey::KIND) === String_::KIND_HEREDOC) {
+            return null;
+        }
+
+        $firstPart = $interpolatedString->parts[0];
+        if (! $firstPart instanceof InterpolatedStringPart) {
+            return null;
+        }
+
+        // a changed part is printed without escaping, so "etag: \"$id\"" would become invalid code
+        if ($firstPart->getAttribute(AttributeKey::RAW_VALUE) !== $firstPart->value) {
+            return null;
+        }
+
+        return $firstPart;
     }
 
     private function canonicalize(string $header): ?string
