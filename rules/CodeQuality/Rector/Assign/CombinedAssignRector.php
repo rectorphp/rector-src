@@ -14,10 +14,16 @@ use PhpParser\Node\Expr\BinaryOp\BitwiseAnd;
 use PhpParser\Node\Expr\BinaryOp\BitwiseOr;
 use PhpParser\Node\Expr\BinaryOp\BitwiseXor;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
+use PhpParser\Node\Expr\ShellExec;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
 use Rector\PhpParser\Node\AssignAndBinaryMap;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -29,6 +35,26 @@ use Rector\RuleDoc\RuleDefinition;
  */
 final class CombinedAssignRector extends AbstractRector
 {
+    /**
+     * @var array<class-string<Node>>
+     */
+    private const array SIDE_EFFECT_NODE_TYPES = [
+        CallLike::class,
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+        Yield_::class,
+        YieldFrom::class,
+        Include_::class,
+        Eval_::class,
+        Print_::class,
+        ShellExec::class,
+    ];
+
     public function __construct(
         private readonly AssignAndBinaryMap $assignAndBinaryMap,
         private readonly BetterNodeFinder $betterNodeFinder
@@ -69,7 +95,7 @@ final class CombinedAssignRector extends AbstractRector
         // combined assign evaluates the variable once, e.g. $items[$i++] = $items[$i++] + 1 evaluates it twice
         if ($this->betterNodeFinder->hasInstancesOf(
             $node->var,
-            [CallLike::class, Assign::class, AssignOp::class, AssignRef::class, PreInc::class, PostInc::class, PreDec::class, PostDec::class]
+            self::SIDE_EFFECT_NODE_TYPES
         )) {
             return null;
         }
