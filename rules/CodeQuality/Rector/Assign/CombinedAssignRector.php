@@ -7,11 +7,19 @@ namespace Rector\CodeQuality\Rector\Assign;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BitwiseAnd;
 use PhpParser\Node\Expr\BinaryOp\BitwiseOr;
 use PhpParser\Node\Expr\BinaryOp\BitwiseXor;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use Rector\PhpParser\Node\AssignAndBinaryMap;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -22,7 +30,8 @@ use Rector\RuleDoc\RuleDefinition;
 final class CombinedAssignRector extends AbstractRector
 {
     public function __construct(
-        private readonly AssignAndBinaryMap $assignAndBinaryMap
+        private readonly AssignAndBinaryMap $assignAndBinaryMap,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -54,6 +63,14 @@ final class CombinedAssignRector extends AbstractRector
         $binaryNode = $node->expr;
 
         if (! $this->nodeComparator->areNodesEqual($node->var, $binaryNode->left)) {
+            return null;
+        }
+
+        // combined assign evaluates the variable once, e.g. $items[$i++] = $items[$i++] + 1 evaluates it twice
+        if ($this->betterNodeFinder->hasInstancesOf(
+            $node->var,
+            [CallLike::class, Assign::class, AssignOp::class, AssignRef::class, PreInc::class, PostInc::class, PreDec::class, PostDec::class]
+        )) {
             return null;
         }
 
