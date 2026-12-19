@@ -409,20 +409,19 @@ final class BetterStandardPrinter extends Standard
     }
 
     /**
-     * Keep opening brace next to the closing parenthesis when params are printed one per line
+     * Keep opening brace next to the closing parenthesis when newlined_params_print is set to true
      * @see https://www.php-fig.org/psr/psr-12/#44-methods-and-functions
      */
     protected function pStmt_ClassMethod(ClassMethod $classMethod): string
     {
-        $printedParams = $this->pParams($classMethod->params);
-        if ($classMethod->stmts === null || ! str_ends_with($printedParams, $this->nl)) {
+        if ($classMethod->stmts === null || ! $this->hasNewlinedParams($classMethod->params)) {
             return parent::pStmt_ClassMethod($classMethod);
         }
 
         return $this->pAttrGroups($classMethod->attrGroups)
             . $this->pModifiers($classMethod->flags)
             . 'function ' . ($classMethod->byRef ? '&' : '') . $classMethod->name
-            . '(' . $printedParams . ')'
+            . '(' . $this->pParams($classMethod->params) . ')'
             . ($classMethod->returnType instanceof Node ? ': ' . $this->p($classMethod->returnType) : '')
             . ' {' . $this->pStmts($classMethod->stmts) . $this->nl . '}';
     }
@@ -434,10 +433,8 @@ final class BetterStandardPrinter extends Standard
      */
     protected function pParams(array $params): string
     {
-        foreach ($params as $param) {
-            if ($param->getAttribute(AttributeKey::NEWLINED_PARAMS_PRINT) === true) {
-                return $this->pCommaSeparatedMultiline($params, true) . $this->nl;
-            }
+        if ($this->hasNewlinedParams($params)) {
+            return $this->pCommaSeparatedMultiline($params, true) . $this->nl;
         }
 
         return parent::pParams($params);
@@ -799,5 +796,16 @@ final class BetterStandardPrinter extends Standard
         }
 
         return $hasNop;
+    }
+
+    /**
+     * @param Param[] $params
+     */
+    private function hasNewlinedParams(array $params): bool
+    {
+        return array_any(
+            $params,
+            static fn (Param $param): bool => $param->getAttribute(AttributeKey::NEWLINED_PARAMS_PRINT) === true
+        );
     }
 }
