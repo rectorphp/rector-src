@@ -7,12 +7,14 @@ namespace Rector\DeadCode\NodeAnalyzer;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Cast\Array_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\Foreach_;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -33,9 +35,14 @@ final readonly class PropertyWriteonlyAnalyzer
                 'get_object_vars'
             ) && ! $node->isFirstClassCallable()) {
                 $firstArg = $node->getArg('object', 0);
-                if ($firstArg instanceof Arg && $firstArg->value instanceof Variable && $firstArg->value->name === 'this') {
+                if ($firstArg instanceof Arg && $this->isThisVariable($firstArg->value)) {
                     return true;
                 }
+            }
+
+            // all properties are read by iterating or casting $this
+            if (($node instanceof Foreach_ || $node instanceof Array_) && $this->isThisVariable($node->expr)) {
+                return true;
             }
 
             if (! $node instanceof PropertyFetch && ! $node instanceof NullsafePropertyFetch) {
@@ -71,5 +78,10 @@ final readonly class PropertyWriteonlyAnalyzer
         }
 
         return true;
+    }
+
+    private function isThisVariable(Expr $expr): bool
+    {
+        return $expr instanceof Variable && $expr->name === 'this';
     }
 }
