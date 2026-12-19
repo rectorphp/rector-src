@@ -6,10 +6,26 @@ namespace Rector\CodingStyle\Rector\Assign;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
+use PhpParser\Node\Expr\ShellExec;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Stmt\Expression;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -19,6 +35,32 @@ use Rector\RuleDoc\RuleDefinition;
  */
 final class SplitDoubleAssignRector extends AbstractRector
 {
+    /**
+     * @var array<class-string<Node>>
+     */
+    private const array SIDE_EFFECT_NODE_TYPES = [
+        CallLike::class,
+        Clone_::class,
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+        Yield_::class,
+        YieldFrom::class,
+        Include_::class,
+        Eval_::class,
+        Print_::class,
+        ShellExec::class,
+    ];
+
+    public function __construct(
+        private readonly BetterNodeFinder $betterNodeFinder
+    ) {
+    }
+
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
@@ -97,11 +139,16 @@ CODE_SAMPLE
                 return [];
             }
 
+            // destructured variables cannot be reused as the assigned value
+            if ($assign->var instanceof List_ || $assign->var instanceof Array_) {
+                return [];
+            }
+
             $expressions[] = new Expression(new Assign($assign->var, $expr));
 
-            // CallLike check need to be after first fill Expression
-            // so use existing variable defined to avoid repetitive call
-            if ($expr instanceof CallLike) {
+            // side effect check need to be after first fill Expression
+            // so use existing variable defined to avoid repetitive call, also inside the expression
+            if ($this->betterNodeFinder->hasInstancesOf($expr, self::SIDE_EFFECT_NODE_TYPES)) {
                 $expr = $assign->var;
             }
 
