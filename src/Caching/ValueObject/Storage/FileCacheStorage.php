@@ -9,7 +9,6 @@ use Nette\Utils\FileSystem;
 use Rector\Caching\Contract\ValueObject\Storage\CacheStorageInterface;
 use Rector\Caching\ValueObject\CacheFilePaths;
 use Rector\Caching\ValueObject\CacheItem;
-use Rector\Exception\Cache\CachingException;
 
 /**
  * Inspired by https://github.com/phpstan/phpstan-src/blob/1e7ceae933f07e5a250b61ed94799e6c2ea8daa2/src/Cache/FileCacheStorage.php
@@ -25,25 +24,25 @@ final readonly class FileCacheStorage implements CacheStorageInterface
 
     public function load(string $key, string $variableKey): mixed
     {
-        return (function (string $key, string $variableKey) {
-            $cacheFilePaths = $this->getCacheFilePaths($key);
+        $filePath = $this->getCacheFilePaths($key)
+            ->getFilePath();
+        if (! \is_file($filePath)) {
+            return null;
+        }
 
-            $filePath = $cacheFilePaths->getFilePath();
-            if (! \is_file($filePath)) {
-                return null;
-            }
+        // read as data, never include: the cache file might be written by someone else
+        $cacheItem = @\unserialize(FileSystem::read($filePath), [
+            'allowed_classes' => [CacheItem::class],
+        ]);
+        if (! $cacheItem instanceof CacheItem) {
+            return null;
+        }
 
-            $cacheItem = (require $filePath);
-            if (! $cacheItem instanceof CacheItem) {
-                return null;
-            }
+        if (! $cacheItem->isVariableKeyValid($variableKey)) {
+            return null;
+        }
 
-            if (! $cacheItem->isVariableKeyValid($variableKey)) {
-                return null;
-            }
-
-            return $cacheItem->getData();
-        })($key, $variableKey);
+        return $cacheItem->getData();
     }
 
     public function save(string $key, string $variableKey, mixed $data): void
@@ -54,21 +53,9 @@ final readonly class FileCacheStorage implements CacheStorageInterface
 
         $filePath = $cacheFilePaths->getFilePath();
 
-        $errorBefore = \error_get_last();
-        $exported = @\var_export(new CacheItem($variableKey, $data), true);
-        $errorAfter = \error_get_last();
-        if ($errorAfter !== null && $errorBefore !== $errorAfter) {
-            throw new CachingException(\sprintf(
-                'Error occurred while saving item %s (%s) to cache: %s',
-                $key,
-                $variableKey,
-                $errorAfter['message']
-            ));
-        }
-
         // atomic write via temp file + rename(), so a parallel reader never sees a partially written cache file
         // handles the Windows rename() edge case too, see https://github.com/rectorphp/rector/issues/9876
-        FileSystem::writeAtomic($filePath, \sprintf("<?php declare(strict_types = 1);\n\nreturn %s;", $exported), null);
+        FileSystem::writeAtomic($filePath, \serialize(new CacheItem($variableKey, $data)), null);
     }
 
     public function clean(string $key): void
@@ -119,7 +106,7 @@ final readonly class FileCacheStorage implements CacheStorageInterface
         $keyHash = sha1($key);
         $firstDirectory = sprintf('%s/%s', $this->directory, substr($keyHash, 0, 2));
         $secondDirectory = sprintf('%s/%s', $firstDirectory, substr($keyHash, 2, 2));
-        $filePath = sprintf('%s/%s.php', $secondDirectory, $keyHash);
+        $filePath = sprintf('%s/%s.cache', $secondDirectory, $keyHash);
 
         return new CacheFilePaths($firstDirectory, $secondDirectory, $filePath);
     }

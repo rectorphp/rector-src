@@ -22,7 +22,7 @@ composer clear-cache
 composer install --ansi
 
 # ensure remove cache directory
-php -r 'shell_exec("rm -rf " . sys_get_temp_dir() . "/rector_cached_files");';
+php -r 'shell_exec("rm -rf " . sys_get_temp_dir() . "/rector_$(id -u)");';
 
 composer install --no-dev --ansi
 

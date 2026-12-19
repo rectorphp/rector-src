@@ -16,14 +16,6 @@ final readonly class CacheItem
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $properties
-     */
-    public static function __set_state(array $properties): self
-    {
-        return new self($properties['variableKey'], $properties['data']);
-    }
-
     public function isVariableKeyValid(string $variableKey): bool
     {
         return $this->variableKey === $variableKey;

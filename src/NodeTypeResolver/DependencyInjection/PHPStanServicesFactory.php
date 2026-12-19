@@ -15,6 +15,7 @@ use PHPStan\File\FileHelper;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeNodeResolver;
 use PHPStan\Reflection\ReflectionProvider;
+use Rector\Caching\DefaultCacheDirectory;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\NodeTypeResolver\Reflection\BetterReflection\SourceLocatorProvider\DynamicSourceLocatorProvider;
@@ -45,9 +46,13 @@ MESSAGE_ERROR;
         $containerFactory = new ContainerFactory(getcwd());
         $additionalConfigFiles = $this->resolveAdditionalConfigFiles();
 
+        // the container is a PHP file included by PHPStan, so nobody else can be allowed to write it
+        $containerCacheDirectory = SimpleParameterProvider::provideStringParameter(Option::CONTAINER_CACHE_DIRECTORY);
+        DefaultCacheDirectory::ensureIsPrivate($containerCacheDirectory);
+
         try {
             $this->container = $containerFactory->create(
-                SimpleParameterProvider::provideStringParameter(Option::CONTAINER_CACHE_DIRECTORY),
+                $containerCacheDirectory,
                 $additionalConfigFiles,
                 []
             );
