@@ -11,6 +11,8 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Scalar;
+use PhpParser\Node\Scalar\InterpolatedString;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\PhpParser\Printer\BetterStandardPrinter;
@@ -68,8 +70,15 @@ CODE_SAMPLE
             return null;
         }
 
+        $hasChanged = false;
+
         foreach ($duplicatedArrayItemsGroups as $duplicatedArrayItems) {
             $keys = array_keys($duplicatedArrayItems);
+
+            // an item between them may set the same key, so the last value would not win anymore once moved
+            if ($this->hasOverridableItemBetween($node, $keys[0], $keys[count($keys) - 1])) {
+                continue;
+            }
 
             // the last value wins, but the key stays at its first position
             $node->items[$keys[0]] = $duplicatedArrayItems[$keys[count($keys) - 1]];
@@ -77,9 +86,35 @@ CODE_SAMPLE
             foreach (array_slice($keys, 1) as $key) {
                 unset($node->items[$key]);
             }
+
+            $hasChanged = true;
+        }
+
+        if (! $hasChanged) {
+            return null;
         }
 
         return $node;
+    }
+
+    private function hasOverridableItemBetween(Array_ $array, int $firstPosition, int $lastPosition): bool
+    {
+        for ($position = $firstPosition + 1; $position < $lastPosition; ++$position) {
+            $arrayItem = $array->items[$position] ?? null;
+            if (! $arrayItem instanceof ArrayItem) {
+                continue;
+            }
+
+            if ($arrayItem->unpack) {
+                return true;
+            }
+
+            if ($arrayItem->key instanceof Expr && (! $arrayItem->key instanceof Scalar || $arrayItem->key instanceof InterpolatedString)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
