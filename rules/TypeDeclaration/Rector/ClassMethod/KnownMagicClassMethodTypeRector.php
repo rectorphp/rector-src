@@ -8,10 +8,12 @@ use PhpParser\Node;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassMethod;
 use Rector\Php\PhpVersionProvider;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
+use Rector\TypeDeclaration\TypeInferer\SilentVoidResolver;
 use Rector\ValueObject\MethodName;
 use Rector\ValueObject\PhpVersion;
 use Rector\VendorLocker\ParentClassMethodTypeOverrideGuard;
@@ -27,6 +29,7 @@ final class KnownMagicClassMethodTypeRector extends AbstractRector implements Mi
     public function __construct(
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
         private readonly PhpVersionProvider $phpVersionProvider,
+        private readonly SilentVoidResolver $silentVoidResolver,
     ) {
 
     }
@@ -109,9 +112,7 @@ CODE_SAMPLE
                 $hasChanged = true;
             }
 
-            if ($this->isName($classMethod, MethodName::__GET) && $this->phpVersionProvider->isAtLeastPhpVersion(
-                PhpVersion::PHP_80
-            ) && ! $classMethod->returnType instanceof Node) {
+            if ($this->isName($classMethod, MethodName::__GET) && $this->shouldAddMixedReturnType($classMethod)) {
                 $classMethod->returnType = new Identifier('mixed');
                 $hasChanged = true;
             }
@@ -137,5 +138,23 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_70;
+    }
+
+    private function shouldAddMixedReturnType(ClassMethod $classMethod): bool
+    {
+        if ($classMethod->returnType instanceof Node) {
+            return false;
+        }
+
+        if (! $this->phpVersionProvider->isAtLeastPhpVersion(PhpVersion::PHP_80)) {
+            return false;
+        }
+
+        if ($classMethod->stmts === null) {
+            return true;
+        }
+
+        // mixed requires a returned value, so the method must not end without one
+        return ! $this->silentVoidResolver->hasSilentVoid($classMethod);
     }
 }
