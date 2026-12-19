@@ -107,7 +107,13 @@ CODE_SAMPLE
             }
         }
 
-        return new List_($list->items, [
+        // list() keeps a trailing comma as a null item, [] does not: printed multiline, it becomes an empty entry
+        $items = $list->items;
+        if (end($items) === null) {
+            array_pop($items);
+        }
+
+        return new List_($items, [
             AttributeKey::KIND => List_::KIND_ARRAY,
         ]);
     }
