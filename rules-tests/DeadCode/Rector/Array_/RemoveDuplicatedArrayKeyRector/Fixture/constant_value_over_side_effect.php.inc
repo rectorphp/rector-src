@@ -4,7 +4,7 @@ namespace Rector\Tests\DeadCode\Rector\Array_\RemoveDuplicatedArrayKeyRector\Fix
 
 class ConstantValueOverSideEffect
 {
-    public function run(string $name, array $lines)
+    public function run(array $lines)
     {
         return [
             'a' => 1,
@@ -22,7 +22,7 @@ namespace Rector\Tests\DeadCode\Rector\Array_\RemoveDuplicatedArrayKeyRector\Fix
 
 class ConstantValueOverSideEffect
 {
-    public function run(string $name, array $lines)
+    public function run(array $lines)
     {
         return [
             'a' => 2,

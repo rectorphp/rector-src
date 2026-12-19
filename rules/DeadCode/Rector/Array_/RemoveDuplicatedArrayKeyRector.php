@@ -11,11 +11,17 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
+use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
@@ -161,6 +167,12 @@ CODE_SAMPLE
             PreDec::class,
             PostInc::class,
             PostDec::class,
+            Yield_::class,
+            YieldFrom::class,
+            Include_::class,
+            Eval_::class,
+            Print_::class,
+            ShellExec::class,
         ]);
     }
 
@@ -230,7 +242,7 @@ CODE_SAMPLE
             // removed or moved value would not be evaluated as before
             return array_all(
                 $arrayItems,
-                fn (ArrayItem $arrayItem): bool => ! $this->sideEffectNodeDetector->detect($arrayItem->value)
+                fn (ArrayItem $arrayItem): bool => ! $this->hasSideEffect($arrayItem->value)
             );
         });
     }

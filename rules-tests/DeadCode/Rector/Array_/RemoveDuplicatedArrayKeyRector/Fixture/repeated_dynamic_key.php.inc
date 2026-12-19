@@ -4,7 +4,7 @@ namespace Rector\Tests\DeadCode\Rector\Array_\RemoveDuplicatedArrayKeyRector\Fix
 
 class RepeatedDynamicKey
 {
-    public function run(string $name, array $lines)
+    public function run(string $name)
     {
         return [
             $name => 'A',
@@ -22,7 +22,7 @@ namespace Rector\Tests\DeadCode\Rector\Array_\RemoveDuplicatedArrayKeyRector\Fix
 
 class RepeatedDynamicKey
 {
-    public function run(string $name, array $lines)
+    public function run(string $name)
     {
         return [
             $name => 'C',
