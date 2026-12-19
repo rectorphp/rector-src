@@ -109,7 +109,7 @@ CODE_SAMPLE
 
         // list() keeps a trailing comma as a null item, [] does not: printed multiline, it becomes an empty entry
         $items = $list->items;
-        if ($items !== [] && end($items) === null) {
+        if (end($items) === null) {
             array_pop($items);
         }
 
