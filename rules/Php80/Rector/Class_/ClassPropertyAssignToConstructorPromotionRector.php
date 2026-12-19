@@ -6,8 +6,11 @@ namespace Rector\Php80\Rector\Class_;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
@@ -15,6 +18,8 @@ use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
+use PhpParser\Node\Scalar\InterpolatedString;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Property;
@@ -303,6 +308,11 @@ CODE_SAMPLE
                     return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
                 }
 
+                if ($node instanceof InterpolatedString || $node instanceof ShellExec) {
+                    $this->reprintFetchesWithBraces($node, $promotionCandidate->getParamName());
+                    return null;
+                }
+
                 if (! $node instanceof Variable) {
                     return null;
                 }
@@ -411,6 +421,29 @@ CODE_SAMPLE
         $paramType = TypeCombinator::union($paramType, $defaultType);
 
         $param->type = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($paramType, TypeKind::PARAM);
+    }
+
+    /**
+     * "$items[0]" must become "{$this->items[0]}", as "$this->items[0]" reads only $this->items
+     */
+    private function reprintFetchesWithBraces(InterpolatedString|ShellExec $node, string $paramName): void
+    {
+        foreach ($node->parts as $part) {
+            if (! $part instanceof ArrayDimFetch && ! $part instanceof PropertyFetch && ! $part instanceof NullsafePropertyFetch) {
+                continue;
+            }
+
+            if (! $part->var instanceof Variable || ! $this->isName($part->var, $paramName)) {
+                continue;
+            }
+
+            $part->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+
+            // "$items[key]" is a string key, that needs quotes inside braces
+            if ($part instanceof ArrayDimFetch && $part->dim instanceof String_) {
+                $part->dim->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+            }
+        }
     }
 
     /**
