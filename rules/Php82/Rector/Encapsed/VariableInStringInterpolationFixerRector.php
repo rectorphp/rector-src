@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Rector\Php82\Rector\Encapsed;
 
+use Nette\Utils\Strings;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar\InterpolatedString;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
@@ -55,7 +57,7 @@ CODE_SAMPLE
             ->getOldTokens();
         $hasChanged = false;
 
-        foreach ($node->parts as $part) {
+        foreach ($node->parts as $key => $part) {
             if (! $part instanceof Variable && (! $part instanceof ArrayDimFetch || ! $part->var instanceof Variable)) {
                 continue;
             }
@@ -68,6 +70,13 @@ CODE_SAMPLE
 
             if ((string) $oldTokens[$startTokenPos] !== '${') {
                 continue;
+            }
+
+            // a literal "$" right before "{$" would make a variable-variable, e.g. "$${price}" to "${$price}"
+            $previousPart = $node->parts[$key - 1] ?? null;
+            if ($previousPart instanceof InterpolatedStringPart && isset($oldTokens[$previousPart->getEndTokenPos()])) {
+                $previousToken = $oldTokens[$previousPart->getEndTokenPos()];
+                $previousToken->text = Strings::replace($previousToken->text, '#(?<!\\\\)((?:\\\\\\\\)*)\$$#', '$1\\\\$');
             }
 
             if ($part instanceof Variable) {
