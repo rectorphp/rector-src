@@ -6,6 +6,9 @@ namespace Rector\NodeManipulator;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
@@ -14,6 +17,7 @@ use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\Ternary;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\Php71\ValueObject\TwoNodeMatch;
@@ -71,6 +75,10 @@ final readonly class BinaryOpManipulator
             return null;
         }
 
+        if (! $this->isReadableInverse($booleanOr)) {
+            return null;
+        }
+
         $inversedNodeClass = $this->resolveInversedNodeClass($booleanOr);
         if ($inversedNodeClass === null) {
             return null;
@@ -90,6 +98,10 @@ final readonly class BinaryOpManipulator
         }
 
         if ($booleanAnd->right instanceof BooleanAnd) {
+            return null;
+        }
+
+        if (! $this->isReadableInverse($booleanAnd)) {
             return null;
         }
 
@@ -162,6 +174,43 @@ final readonly class BinaryOpManipulator
         }
 
         return $inversedNodeClass;
+    }
+
+    /**
+     * At least one side must invert without adding a negation, and no side can end up as "!(...)"
+     */
+    private function isReadableInverse(BooleanAnd|BooleanOr $binaryOp): bool
+    {
+        $isLeftClean = $this->isCleanlyInversable($binaryOp->left);
+        $isRightClean = $this->isCleanlyInversable($binaryOp->right);
+
+        if (! $isLeftClean && ! $isRightClean) {
+            return false;
+        }
+
+        if (! $isLeftClean && $this->needsParenthesesOnNegation($binaryOp->left)) {
+            return false;
+        }
+
+        return $isRightClean || ! $this->needsParenthesesOnNegation($binaryOp->right);
+    }
+
+    private function isCleanlyInversable(Expr $expr): bool
+    {
+        if ($expr instanceof BooleanNot) {
+            return true;
+        }
+
+        return $expr instanceof BinaryOp && $this->resolveSafeInversedClass($expr) !== null;
+    }
+
+    private function needsParenthesesOnNegation(Expr $expr): bool
+    {
+        return $expr instanceof BinaryOp
+            || $expr instanceof Ternary
+            || $expr instanceof Assign
+            || $expr instanceof AssignOp
+            || $expr instanceof AssignRef;
     }
 
     /**
