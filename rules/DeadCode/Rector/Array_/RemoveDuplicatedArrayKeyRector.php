@@ -8,13 +8,19 @@ use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Scalar;
-use PhpParser\Node\Scalar\InterpolatedString;
+use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Scalar\String_;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeAnalyzer\ExprAnalyzer;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Printer\BetterStandardPrinter;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -28,7 +34,8 @@ final class RemoveDuplicatedArrayKeyRector extends AbstractRector
     public function __construct(
         private readonly BetterStandardPrinter $betterStandardPrinter,
         private readonly ExprAnalyzer $exprAnalyzer,
-        private readonly SideEffectNodeDetector $sideEffectNodeDetector
+        private readonly SideEffectNodeDetector $sideEffectNodeDetector,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -75,8 +82,7 @@ CODE_SAMPLE
         foreach ($duplicatedArrayItemsGroups as $duplicatedArrayItems) {
             $keys = array_keys($duplicatedArrayItems);
 
-            // an item between them may set the same key, so the last value would not win anymore once moved
-            if ($this->hasOverridableItemBetween($node, $keys[0], $keys[count($keys) - 1])) {
+            if ($this->hasConflictingItemBetween($node, $duplicatedArrayItems)) {
                 continue;
             }
 
@@ -97,11 +103,31 @@ CODE_SAMPLE
         return $node;
     }
 
-    private function hasOverridableItemBetween(Array_ $array, int $firstPosition, int $lastPosition): bool
+    /**
+     * @param array<int, ArrayItem> $duplicatedArrayItems
+     */
+    private function hasConflictingItemBetween(Array_ $array, array $duplicatedArrayItems): bool
     {
-        for ($position = $firstPosition + 1; $position < $lastPosition; ++$position) {
+        $positions = array_keys($duplicatedArrayItems);
+        $lastPosition = $positions[count($positions) - 1];
+        $lastArrayItem = $duplicatedArrayItems[$lastPosition];
+
+        // a value or key that can be changed by the items between
+        $isChangeable = $lastArrayItem->key instanceof Variable || $this->exprAnalyzer->isDynamicExpr(
+            $lastArrayItem->value
+        );
+
+        for ($position = $positions[0] + 1; $position < $lastPosition; ++$position) {
             $arrayItem = $array->items[$position] ?? null;
             if (! $arrayItem instanceof ArrayItem) {
+                continue;
+            }
+
+            if ($isChangeable && $this->hasSideEffect($arrayItem->value)) {
+                return true;
+            }
+
+            if (isset($duplicatedArrayItems[$position])) {
                 continue;
             }
 
@@ -109,12 +135,51 @@ CODE_SAMPLE
                 return true;
             }
 
-            if ($arrayItem->key instanceof Expr && (! $arrayItem->key instanceof Scalar || $arrayItem->key instanceof InterpolatedString)) {
+            // the item may set the same key, so the last value would not win anymore once moved
+            if ($arrayItem->key instanceof Expr && ! $this->areDifferentLiteralKeys(
+                $arrayItem->key,
+                $lastArrayItem->key
+            )) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function hasSideEffect(Expr $expr): bool
+    {
+        if ($this->sideEffectNodeDetector->detect($expr)) {
+            return true;
+        }
+
+        return $this->betterNodeFinder->hasInstancesOf($expr, [
+            Assign::class,
+            AssignOp::class,
+            AssignRef::class,
+            PreInc::class,
+            PreDec::class,
+            PostInc::class,
+            PostDec::class,
+        ]);
+    }
+
+    private function areDifferentLiteralKeys(Expr $firstKey, ?Expr $secondKey): bool
+    {
+        if (! $firstKey instanceof String_ && ! $firstKey instanceof Int_) {
+            return false;
+        }
+
+        if (! $secondKey instanceof String_ && ! $secondKey instanceof Int_) {
+            return false;
+        }
+
+        // let PHP normalize the keys, as "1" and 1 are the same key
+        return array_key_first([
+            $firstKey->value => true,
+        ]) !== array_key_first([
+            $secondKey->value => true,
+        ]);
     }
 
     /**
