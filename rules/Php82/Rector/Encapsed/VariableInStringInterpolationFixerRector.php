@@ -76,7 +76,7 @@ CODE_SAMPLE
             $previousPart = $node->parts[$key - 1] ?? null;
             if ($previousPart instanceof InterpolatedStringPart && isset($oldTokens[$previousPart->getEndTokenPos()])) {
                 $previousToken = $oldTokens[$previousPart->getEndTokenPos()];
-                $previousToken->text = Strings::replace($previousToken->text, '#(?<!\\\\)((?:\\\\\\\\)*)\$$#', '$1\\\\$');
+                $previousToken->text = Strings::replace($previousToken->text, '#(?<!\\\\)((?:\\\\\\\\)*)\$$#D', '$1\\\\$');
             }
 
             if ($part instanceof Variable) {

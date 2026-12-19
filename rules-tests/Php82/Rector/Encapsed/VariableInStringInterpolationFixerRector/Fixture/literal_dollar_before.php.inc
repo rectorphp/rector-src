@@ -10,6 +10,8 @@ final class LiteralDollarBefore
         echo "Sum: $${total}";
         echo "Escaped: \$${total}";
         echo "Backslash: \\$${total}";
+        echo "Newline: $
+${total}";
     }
 }
 
@@ -27,6 +29,8 @@ final class LiteralDollarBefore
         echo "Sum: \${$total}";
         echo "Escaped: \${$total}";
         echo "Backslash: \\\${$total}";
+        echo "Newline: $
+{$total}";
     }
 }
 
