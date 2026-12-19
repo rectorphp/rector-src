@@ -77,7 +77,13 @@ CODE_SAMPLE
         $nextProperties = [];
 
         foreach ($allProperties as $allProperty) {
-            $nextProperties[] = new Property($node->flags, [$allProperty], $node->getAttributes());
+            $nextProperties[] = new Property(
+                $node->flags,
+                [$allProperty],
+                $node->getAttributes(),
+                $node->type,
+                $node->attrGroups
+            );
         }
 
         return [$node, ...$nextProperties];
