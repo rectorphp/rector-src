@@ -22,8 +22,7 @@ final class AddDefaultFalse
 {
     public function __construct(
         public string|false $name = false,
-    )
-    {
+    ) {
     }
 }
 

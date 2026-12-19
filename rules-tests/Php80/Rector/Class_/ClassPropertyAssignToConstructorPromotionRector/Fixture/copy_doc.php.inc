@@ -42,8 +42,7 @@ final class CopyDoc
          * @Assert\NotBlank()
          */
         public array $z = [],
-    )
-    {
+    ) {
     }
 }
 ?>

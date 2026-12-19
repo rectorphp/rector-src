@@ -25,8 +25,7 @@ final class FinalClassNonTypedProtectedProperty
 {
     public function __construct(
         protected object $x,
-    )
-    {
+    ) {
     }
 }
 

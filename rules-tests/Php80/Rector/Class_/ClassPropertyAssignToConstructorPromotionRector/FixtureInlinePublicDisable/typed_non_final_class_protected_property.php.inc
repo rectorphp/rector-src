@@ -22,8 +22,7 @@ class TypedNonFinalClassProtectedProperty
 {
     public function __construct(
         protected object $x,
-    )
-    {
+    ) {
     }
 }
 

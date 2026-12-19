@@ -43,8 +43,7 @@ class RectorRun
          * @ORM\Column(type="text")
          */
         private string $content,
-    )
-    {
+    ) {
     }
 
     public function getContent(): string

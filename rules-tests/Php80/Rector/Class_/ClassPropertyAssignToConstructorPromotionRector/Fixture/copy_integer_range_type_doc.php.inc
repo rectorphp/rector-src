@@ -26,8 +26,7 @@ class CopyIntegerRangeType
      */
     public function __construct(
         public int $count,
-    )
-    {
+    ) {
     }
 }
 

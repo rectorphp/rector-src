@@ -22,8 +22,7 @@ final class NullableString
 {
     public function __construct(
         private ?string $name = null,
-    )
-    {
+    ) {
     }
 }
 

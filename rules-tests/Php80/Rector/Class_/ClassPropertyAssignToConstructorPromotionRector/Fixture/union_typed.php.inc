@@ -28,8 +28,7 @@ final class UnionTyped
 {
     public function __construct(
         public stdClass|DateTime $property,
-    )
-    {
+    ) {
     }
 }
 

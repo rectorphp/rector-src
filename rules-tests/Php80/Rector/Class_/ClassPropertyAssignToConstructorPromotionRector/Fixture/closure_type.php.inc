@@ -22,8 +22,7 @@ final class ClosureType
 {
     public function __construct(
         private readonly \Closure $configureContainerBuilder,
-    )
-    {
+    ) {
     }
 }
 

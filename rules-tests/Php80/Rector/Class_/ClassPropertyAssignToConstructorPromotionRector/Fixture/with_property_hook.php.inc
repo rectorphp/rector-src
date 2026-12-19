@@ -33,8 +33,7 @@ final class WithPropertyHook
                 $this->foo = $value;
             }
         },
-    )
-    {
+    ) {
     }
 }
 

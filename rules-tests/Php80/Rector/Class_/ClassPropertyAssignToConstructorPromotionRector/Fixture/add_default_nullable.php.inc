@@ -28,8 +28,7 @@ final class AddDefaultNullable
     public function __construct(
         public ?string $name = null,
         public string|false|null $surname = null,
-    )
-    {
+    ) {
     }
 }
 

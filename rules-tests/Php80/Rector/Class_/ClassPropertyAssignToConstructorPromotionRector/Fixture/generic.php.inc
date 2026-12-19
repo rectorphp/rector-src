@@ -36,8 +36,7 @@ final class Generic
      */
     public function __construct(
         public mixed $value,
-    )
-    {
+    ) {
     }
 }
 ?>

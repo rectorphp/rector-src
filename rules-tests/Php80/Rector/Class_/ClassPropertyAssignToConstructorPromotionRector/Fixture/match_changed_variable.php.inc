@@ -25,8 +25,7 @@ class MatchChangedVariable
 {
     public function __construct(
         public float $x = 0.0,
-    )
-    {
+    ) {
     }
 }
 

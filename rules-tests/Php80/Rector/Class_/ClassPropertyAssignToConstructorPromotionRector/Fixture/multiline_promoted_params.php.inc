@@ -32,8 +32,7 @@ final class MultilinePromotedParams
     public function __construct(
         private \stdClass $viewBuilderFactory,
         private \DateTime $securityChecker,
-    )
-    {
+    ) {
     }
 }
 

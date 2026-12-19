@@ -29,8 +29,7 @@ class WithInterfaceAndItsImplementationUnionWithNullInParam
 {
     public function __construct(
         private null|SomeInterfaceImplementation $x,
-    )
-    {
+    ) {
     }
 }
 

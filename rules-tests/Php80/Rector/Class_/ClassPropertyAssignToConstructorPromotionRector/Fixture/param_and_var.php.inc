@@ -37,8 +37,7 @@ final class ParamAndVar
      */
     public function __construct(
         private array $phpDocNodeVisitors,
-    )
-    {
+    ) {
     }
 }
 

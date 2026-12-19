@@ -36,8 +36,7 @@ class MirrorAdditionalDocblock
          * @Id
          */
         public $name,
-    )
-    {
+    ) {
     }
 }
 

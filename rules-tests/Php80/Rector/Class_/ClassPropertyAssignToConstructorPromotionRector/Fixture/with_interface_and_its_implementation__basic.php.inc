@@ -29,8 +29,7 @@ class WithInterfaceAndItsImplementationBasic
 {
     public function __construct(
         private SomeInterfaceImplementation $x,
-    )
-    {
+    ) {
     }
 }
 

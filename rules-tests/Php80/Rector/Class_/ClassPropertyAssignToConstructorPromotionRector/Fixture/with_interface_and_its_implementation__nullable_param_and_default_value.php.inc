@@ -29,8 +29,7 @@ class WithInterfaceAndItsImplementationNullableParamAndDefaultValue
 {
     public function __construct(
         private ?SomeInterfaceImplementation $x = null,
-    )
-    {
+    ) {
     }
 }
 

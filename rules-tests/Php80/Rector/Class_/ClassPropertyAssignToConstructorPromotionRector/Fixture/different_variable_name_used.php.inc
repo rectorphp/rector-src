@@ -31,8 +31,7 @@ class DifferentVariableNameUsed
      */
     public function __construct(
         private $ID,
-    )
-    {
+    ) {
     }
 }
 

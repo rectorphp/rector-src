@@ -29,8 +29,7 @@ class WithInterfaceAndItsImplementationDefaultValueInParam
 {
     public function __construct(
         private SomeInterfaceImplementation $x = new SomeInterfaceImplementation(),
-    )
-    {
+    ) {
     }
 }
 

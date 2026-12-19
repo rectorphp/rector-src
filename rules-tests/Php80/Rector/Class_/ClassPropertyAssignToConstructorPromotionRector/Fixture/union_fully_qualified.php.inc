@@ -42,8 +42,7 @@ final class UnionFullyQualified
     public function __construct(
         public Y $y,
         public Z $z,
-    )
-    {
+    ) {
     }
 
     public function getX(): X

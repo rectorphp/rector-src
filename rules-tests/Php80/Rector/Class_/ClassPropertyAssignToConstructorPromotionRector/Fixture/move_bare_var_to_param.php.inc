@@ -35,8 +35,7 @@ final class MoveBareVarToParam
     public function __construct(
         private string $name,
         private array $displayProperties,
-    )
-    {
+    ) {
     }
 }
 
