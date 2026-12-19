@@ -439,6 +439,11 @@ CODE_SAMPLE
 
             $part->setAttribute(AttributeKey::ORIGINAL_NODE, null);
 
+            // backticks are patched without braces otherwise
+            if ($node instanceof ShellExec) {
+                $node->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+            }
+
             // "$items[key]" is a string key, that needs quotes inside braces
             if ($part instanceof ArrayDimFetch && $part->dim instanceof String_) {
                 $part->dim->setAttribute(AttributeKey::ORIGINAL_NODE, null);
