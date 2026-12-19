@@ -226,7 +226,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->shouldSkipDefaultRestoredOnUnserialize($node, $property)) {
+            if ($this->shouldSkipDefaultUsedWithoutConstructor($node, $property)) {
                 continue;
             }
 
@@ -691,12 +691,18 @@ CODE_SAMPLE
     }
 
     /**
-     * Unserialization skips the constructor, so a property left out by __sleep() or __unserialize() keeps its default
+     * Unserialization skips the constructor, so a property left out by __sleep() or __unserialize() keeps its default.
+     * So can a mock or a child class of a non-final class, promoted property would be null or uninitialized there.
      */
-    private function shouldSkipDefaultRestoredOnUnserialize(Class_ $class, Property $property): bool
+    private function shouldSkipDefaultUsedWithoutConstructor(Class_ $class, Property $property): bool
     {
-        if (! $property->props[0]->default instanceof Expr) {
+        $defaultExpr = $property->props[0]->default;
+        if (! $defaultExpr instanceof Expr) {
             return false;
+        }
+
+        if (! $class->isFinal() && ! $class->isAnonymous() && ! $this->valueResolver->isNull($defaultExpr)) {
+            return true;
         }
 
         return $class->getMethod('__sleep') instanceof ClassMethod
