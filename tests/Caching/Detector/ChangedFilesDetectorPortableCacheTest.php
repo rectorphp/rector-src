@@ -312,7 +312,7 @@ final class ChangedFilesDetectorPortableCacheTest extends AbstractLazyTestCase
 
         $entryCount = 0;
         foreach (new RecursiveIteratorIterator($recursiveDirectoryIterator) as $fileInfo) {
-            if ($fileInfo instanceof SplFileInfo && $fileInfo->getExtension() === 'php') {
+            if ($fileInfo instanceof SplFileInfo && $fileInfo->getExtension() === 'cache') {
                 ++$entryCount;
             }
         }

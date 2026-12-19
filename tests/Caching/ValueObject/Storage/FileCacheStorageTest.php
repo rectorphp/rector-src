@@ -29,10 +29,10 @@ final class FileCacheStorageTest extends AbstractLazyTestCase
     public function testClean(): void
     {
         $this->fileCacheStorage->save('aaK1STfY', 'TEST', 'file cached');
-        $file1 = __DIR__ . '/Source/0e/76/0e76658526655756207688271159624026011393.php';
+        $file1 = __DIR__ . '/Source/0e/76/0e76658526655756207688271159624026011393.cache';
 
         $this->fileCacheStorage->save('aaO8zKZF', 'TEST', 'file cached with the same two first characters');
-        $file2 = __DIR__ . '/Source/0e/89/0e89257456677279068558073954252716165668.php';
+        $file2 = __DIR__ . '/Source/0e/89/0e89257456677279068558073954252716165668.cache';
 
         $this->fileCacheStorage->clean('aaK1STfY');
 
@@ -57,12 +57,12 @@ final class FileCacheStorageTest extends AbstractLazyTestCase
             $this->markTestSkipped('Atomic replace under an open reader is POSIX-only');
         }
 
-        $filePath = __DIR__ . '/Source/0e/76/0e76658526655756207688271159624026011393.php';
+        $filePath = __DIR__ . '/Source/0e/76/0e76658526655756207688271159624026011393.cache';
 
         $this->fileCacheStorage->save('aaK1STfY', 'TEST', 'first');
         $contentsBeforeSave = (string) file_get_contents($filePath);
 
-        // every parallel worker require()s this path while booting; open it as such a worker would,
+        // every parallel worker reads this path while booting; open it as such a worker would,
         // then save over it mid-read - an atomic write must leave the reader on the file it opened
         $readerHandle = fopen($filePath, 'r');
         $this->assertNotFalse($readerHandle);
@@ -74,6 +74,20 @@ final class FileCacheStorageTest extends AbstractLazyTestCase
 
         $this->assertSame($contentsBeforeSave, $contentsSeenByReader);
         $this->assertSame('second', $this->fileCacheStorage->load('aaK1STfY', 'TEST'));
+
+        $this->fileCacheStorage->clean('aaK1STfY');
+    }
+
+    public function testLoadDoesNotExecuteCacheFile(): void
+    {
+        $filePath = __DIR__ . '/Source/0e/76/0e76658526655756207688271159624026011393.cache';
+        $executedFilePath = __DIR__ . '/Source/executed';
+
+        $this->fileCacheStorage->save('aaK1STfY', 'TEST', 'file cached');
+        file_put_contents($filePath, sprintf('<?php touch(%s); return 1;', var_export($executedFilePath, true)));
+
+        $this->assertNull($this->fileCacheStorage->load('aaK1STfY', 'TEST'));
+        $this->assertFileDoesNotExist($executedFilePath);
 
         $this->fileCacheStorage->clean('aaK1STfY');
     }

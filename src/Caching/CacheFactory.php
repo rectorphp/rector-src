@@ -20,6 +20,8 @@ final readonly class CacheFactory
     {
         $cacheDirectory = SimpleParameterProvider::provideStringParameter(Option::CACHE_DIR);
 
+        DefaultCacheDirectory::ensureIsPrivate($cacheDirectory);
+
         // ensure cache directory exists
         if (! $this->fileSystem->exists($cacheDirectory)) {
             $this->fileSystem->mkdir($cacheDirectory);
