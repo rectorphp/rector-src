@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use Rector\Php\PhpVersionProvider;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -30,6 +32,7 @@ final class KnownMagicClassMethodTypeRector extends AbstractRector implements Mi
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
         private readonly PhpVersionProvider $phpVersionProvider,
         private readonly SilentVoidResolver $silentVoidResolver,
+        private readonly BetterNodeFinder $betterNodeFinder,
     ) {
 
     }
@@ -152,6 +155,13 @@ CODE_SAMPLE
 
         if ($classMethod->stmts === null) {
             return true;
+        }
+
+        // bare "return;" is a compile error with mixed return type
+        foreach ($this->betterNodeFinder->findReturnsScoped($classMethod) as $return) {
+            if (! $return->expr instanceof Expr) {
+                return false;
+            }
         }
 
         // mixed requires a returned value, so the method must not end without one

@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector\Fixture;
 
-final class GetWithoutReturn
+final class GetWithMaybeNoReturn
 {
     private array $values = [];
 
@@ -22,7 +22,7 @@ final class GetWithoutReturn
 
 namespace Rector\Tests\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector\Fixture;
 
-final class GetWithoutReturn
+final class GetWithMaybeNoReturn
 {
     private array $values = [];
 
