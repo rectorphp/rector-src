@@ -2,9 +2,9 @@
 
 namespace Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassTypeToSelfRector\Fixture;
 
-class IntersectionType
+class OwnClassIntersection
 {
-    public function run((IntersectionType&\Countable)|null $value, IntersectionType&\Countable $another): void
+    public function run((OwnClassIntersection&\Countable)|null $value, OwnClassIntersection&\Countable $another): void
     {
     }
 }
@@ -15,7 +15,7 @@ class IntersectionType
 
 namespace Rector\Tests\TypeDeclaration\Rector\ClassLike\OwnClassTypeToSelfRector\Fixture;
 
-class IntersectionType
+class OwnClassIntersection
 {
     public function run((self&\Countable)|null $value, self&\Countable $another): void
     {
