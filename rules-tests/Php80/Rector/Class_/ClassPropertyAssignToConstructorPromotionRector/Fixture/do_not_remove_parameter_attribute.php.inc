@@ -26,8 +26,7 @@ final class DoNotRemoveParameterAttribute
 {
     public function __construct(
         #[\SensitiveParameter] private string $password,
-    )
-    {
+    ) {
     }
 }
 

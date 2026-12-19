@@ -25,8 +25,7 @@ class NonFinalNonTypedPrivateProperty
 {
     public function __construct(
         private object $x,
-    )
-    {
+    ) {
     }
 }
 

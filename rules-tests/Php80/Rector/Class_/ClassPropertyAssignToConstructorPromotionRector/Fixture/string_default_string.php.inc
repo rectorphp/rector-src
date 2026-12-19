@@ -22,8 +22,7 @@ final class StringDefaultString
 {
     public function __construct(
         public string $name = '',
-    )
-    {
+    ) {
     }
 }
 

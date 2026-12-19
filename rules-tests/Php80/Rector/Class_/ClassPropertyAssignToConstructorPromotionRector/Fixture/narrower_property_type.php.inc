@@ -22,8 +22,7 @@ final class NarrowerPropertyType
 {
     public function __construct(
         private object $entity,
-    )
-    {
+    ) {
     }
 }
 

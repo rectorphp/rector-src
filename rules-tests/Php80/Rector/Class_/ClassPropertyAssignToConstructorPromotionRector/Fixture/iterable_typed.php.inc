@@ -30,8 +30,7 @@ class IterableTyped
      */
     public function __construct(
         private iterable $property,
-    )
-    {
+    ) {
     }
 }
 ?>

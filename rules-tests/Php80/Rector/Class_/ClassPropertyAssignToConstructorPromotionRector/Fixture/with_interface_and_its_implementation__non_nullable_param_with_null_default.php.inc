@@ -29,8 +29,7 @@ class WithInterfaceAndItsImplementationNonNullableParamWithNullDefault
 {
     public function __construct(
         private ?\Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector\Source\SomeInterfaceImplementation $x = null,
-    )
-    {
+    ) {
     }
 }
 

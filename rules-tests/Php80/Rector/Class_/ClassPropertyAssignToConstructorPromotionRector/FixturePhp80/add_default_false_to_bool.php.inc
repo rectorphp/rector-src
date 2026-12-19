@@ -22,8 +22,7 @@ final class AddDefaultFalseToBool
 {
     public function __construct(
         private string|false $name = false,
-    )
-    {
+    ) {
     }
 }
 

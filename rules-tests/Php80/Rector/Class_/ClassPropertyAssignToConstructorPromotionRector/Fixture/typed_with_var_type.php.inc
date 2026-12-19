@@ -29,8 +29,7 @@ class TypeWithVarType
 {
     public function __construct(
         private SomeTypedPropertyClass $someTypedPropertyClass,
-    )
-    {
+    ) {
     }
 }
 

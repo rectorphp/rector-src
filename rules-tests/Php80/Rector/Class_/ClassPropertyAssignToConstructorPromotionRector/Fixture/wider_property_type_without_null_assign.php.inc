@@ -23,8 +23,7 @@ final class WiderPropertyTypeWithoutNullAssign
 {
     public function __construct(
         private(set) object $entity,
-    )
-    {
+    ) {
     }
 
 }

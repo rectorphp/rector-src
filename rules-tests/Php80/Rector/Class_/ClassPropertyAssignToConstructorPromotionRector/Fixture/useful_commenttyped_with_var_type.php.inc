@@ -32,8 +32,7 @@ final class UsefulCommentTypeWithVarType
          * @var SomeTypedPropertyClass This is really useful
          */
         private SomeTypedPropertyClass $someTypedPropertyClass,
-    )
-    {
+    ) {
     }
 }
 

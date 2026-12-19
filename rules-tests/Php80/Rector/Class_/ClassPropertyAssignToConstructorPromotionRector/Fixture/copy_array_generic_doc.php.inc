@@ -30,8 +30,7 @@ final class CopyArrayGenericDoc
          * @var array<string, string>
          */
         private array $map,
-    )
-    {
+    ) {
     }
 }
 

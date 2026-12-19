@@ -32,6 +32,7 @@ use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Declare_;
 use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\GroupUse;
@@ -405,6 +406,25 @@ final class BetterStandardPrinter extends Standard
         }
 
         return parent::pExpr_Array($array);
+    }
+
+    /**
+     * Keep opening brace next to the closing parenthesis when params are printed one per line
+     * @see https://www.php-fig.org/psr/psr-12/#44-methods-and-functions
+     */
+    protected function pStmt_ClassMethod(ClassMethod $classMethod): string
+    {
+        $printedParams = $this->pParams($classMethod->params);
+        if ($classMethod->stmts === null || ! str_ends_with($printedParams, $this->nl)) {
+            return parent::pStmt_ClassMethod($classMethod);
+        }
+
+        return $this->pAttrGroups($classMethod->attrGroups)
+            . $this->pModifiers($classMethod->flags)
+            . 'function ' . ($classMethod->byRef ? '&' : '') . $classMethod->name
+            . '(' . $printedParams . ')'
+            . ($classMethod->returnType instanceof Node ? ': ' . $this->p($classMethod->returnType) : '')
+            . ' {' . $this->pStmts($classMethod->stmts) . $this->nl . '}';
     }
 
     /**

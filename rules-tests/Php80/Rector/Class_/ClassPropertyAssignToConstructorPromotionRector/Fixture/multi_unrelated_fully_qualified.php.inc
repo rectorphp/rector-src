@@ -27,8 +27,7 @@ class MultiUnrelatedFullyQualified
     public function __construct(
         public \DateTime $x,
         public \stdClass $y,
-    )
-    {
+    ) {
     }
 }
 

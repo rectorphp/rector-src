@@ -22,8 +22,7 @@ class NullableType2
 {
     public function __construct(
         private ?string $str = null,
-    )
-    {
+    ) {
     }
 }
 
