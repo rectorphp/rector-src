@@ -251,6 +251,18 @@ final class BetterStandardPrinter extends Standard
             $this->useBeforeBlankLine = $this->matchUseWithLostBlankLine($nodes, $origNodes);
         }
 
+        if ($subNodeName === 'params' && $this->origTokens instanceof TokenStream) {
+            /** @var Param[] $nodes */
+            $bodyStartPos = $this->resolveNewlinedParamsBodyStartPos($this->origTokens, $nodes, $origNodes);
+            if ($bodyStartPos !== null) {
+                $openParenthesisPos = $this->origTokens->findRight($startPos, '(');
+                $pos = $bodyStartPos;
+
+                return $this->origTokens->getTokenCode($startPos, $openParenthesisPos + 1, $indentAdjustment)
+                    . $this->pCommaSeparatedMultiline($nodes, true) . $this->nl . ') ';
+            }
+        }
+
         $content = parent::pArray($nodes, $origNodes, $pos, $indentAdjustment, $parentNodeClass, $subNodeName, $fixup);
         if ($content === null) {
             $cutToPos = $this->resolveEmptiedNodeListEndPos($nodes, $origNodes, $startPos, $parentNodeClass, $subNodeName);
@@ -796,6 +808,42 @@ final class BetterStandardPrinter extends Standard
         }
 
         return $hasNop;
+    }
+
+    /**
+     * php-parser keeps the original line of changed params, so a docblock moved to a param would end up inside it.
+     * Params with a docblock are printed one per line instead, up to the opening brace of the method body.
+     *
+     * Returns the token position of the brace, or null when the params keep their original line.
+     *
+     * @param Param[] $params
+     * @param mixed[] $origParams
+     */
+    private function resolveNewlinedParamsBodyStartPos(
+        TokenStream $tokenStream,
+        array $params,
+        array $origParams
+    ): ?int {
+        if (! $this->hasNewlinedParams($params) || ! $this->hasNodeWithComments($params)) {
+            return null;
+        }
+
+        $lastOrigParam = $origParams[array_key_last($origParams)] ?? null;
+        if (! $lastOrigParam instanceof Param) {
+            return null;
+        }
+
+        $afterParamsPos = $lastOrigParam->getEndTokenPos() + 1;
+        $bodyStartPos = $tokenStream->findRight($afterParamsPos, '{');
+
+        // a comment after the last param would get lost
+        foreach ([\T_COMMENT, \T_DOC_COMMENT] as $commentToken) {
+            if ($tokenStream->haveTokenInRange($afterParamsPos, $bodyStartPos, $commentToken)) {
+                return null;
+            }
+        }
+
+        return $bodyStartPos;
     }
 
     /**
