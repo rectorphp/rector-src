@@ -6,13 +6,16 @@ namespace Rector\CodingStyle\Rector\Assign;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
@@ -37,6 +40,7 @@ final class SplitDoubleAssignRector extends AbstractRector
      */
     private const array SIDE_EFFECT_NODE_TYPES = [
         CallLike::class,
+        Clone_::class,
         Assign::class,
         AssignOp::class,
         AssignRef::class,
@@ -132,6 +136,11 @@ CODE_SAMPLE
 
         while ($assign instanceof Assign) {
             if ($assign->var instanceof ArrayDimFetch) {
+                return [];
+            }
+
+            // destructured variables cannot be reused as the assigned value
+            if ($assign->var instanceof List_ || $assign->var instanceof Array_) {
                 return [];
             }
 

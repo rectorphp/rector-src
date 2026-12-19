@@ -9,6 +9,7 @@ final class UsePrevAssignVarExprWithCall
         $src = $imgFile = $tmpDir . uniqid() . '.png';
         $declaredTarget = $mappedTarget = $mappingToObject ? $target : $targetRefl->newInstanceWithoutConstructor();
         $first = $second = $i++;
+        $cloned = $sameCloned = clone $target;
     }
 }
 
@@ -28,6 +29,8 @@ final class UsePrevAssignVarExprWithCall
         $mappedTarget = $declaredTarget;
         $first = $i++;
         $second = $first;
+        $cloned = clone $target;
+        $sameCloned = $cloned;
     }
 }
 
