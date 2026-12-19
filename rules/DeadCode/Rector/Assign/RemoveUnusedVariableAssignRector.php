@@ -164,7 +164,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->hasCallLikeInAssignExpr($assign) || $this->hasSideEffectInAssignedExpr($assign->expr)) {
+            if ($this->hasSideEffectInAssignedExpr($assign->expr)) {
                 // clean safely
                 $cleanAssignedExpr = $this->cleanCastedExpr($assign->expr);
                 $newExpression = new Expression($cleanAssignedExpr);
@@ -263,6 +263,10 @@ CODE_SAMPLE
         // function body does not run on assign
         if ($expr instanceof FunctionLike) {
             return false;
+        }
+
+        if ($this->hasCallLikeInAssignExpr($expr)) {
+            return true;
         }
 
         return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::SIDE_EFFECT_NODE_TYPES) !== [];
