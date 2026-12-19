@@ -7,7 +7,9 @@ namespace Rector\DeadCode\NodeAnalyzer;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Cast\Array_;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -21,6 +23,19 @@ use Rector\PhpParser\Node\BetterNodeFinder;
 
 final readonly class PropertyWriteonlyAnalyzer
 {
+    /**
+     * Functions that read all object properties, including private ones
+     *
+     * @var string[]
+     */
+    private const array OBJECT_READING_FUNCTIONS = [
+        'get_object_vars',
+        'get_mangled_object_vars',
+        'array_walk',
+        'serialize',
+        'var_export',
+    ];
+
     public function __construct(
         private BetterNodeFinder $betterNodeFinder,
         private NodeNameResolver $nodeNameResolver
@@ -30,18 +45,17 @@ final readonly class PropertyWriteonlyAnalyzer
     public function hasClassDynamicPropertyNames(Class_ $class): bool
     {
         return (bool) $this->betterNodeFinder->findFirst($class, function (Node $node): bool {
-            if ($node instanceof FuncCall && $this->nodeNameResolver->isName(
-                $node,
-                'get_object_vars'
-            ) && ! $node->isFirstClassCallable()) {
-                $firstArg = $node->getArg('object', 0);
-                if ($firstArg instanceof Arg && $this->isThisVariable($firstArg->value)) {
-                    return true;
-                }
+            if ($node instanceof FuncCall && $this->isObjectReadingFuncCallOnThis($node)) {
+                return true;
             }
 
             // all properties are read by iterating or casting $this
-            if (($node instanceof Foreach_ || $node instanceof Array_) && $this->isThisVariable($node->expr)) {
+            if (($node instanceof Foreach_ || $node instanceof Array_) && $this->isThisOrItsClone($node->expr)) {
+                return true;
+            }
+
+            // $this is aliased, its properties can be read via the alias
+            if ($node instanceof Assign && $node->var instanceof Variable && $this->isThisVariable($node->expr)) {
                 return true;
             }
 
@@ -78,6 +92,28 @@ final readonly class PropertyWriteonlyAnalyzer
         }
 
         return true;
+    }
+
+    private function isObjectReadingFuncCallOnThis(FuncCall $funcCall): bool
+    {
+        if ($funcCall->isFirstClassCallable()) {
+            return false;
+        }
+
+        if (! $this->nodeNameResolver->isNames($funcCall, self::OBJECT_READING_FUNCTIONS)) {
+            return false;
+        }
+
+        return array_any($funcCall->getArgs(), fn (Arg $arg): bool => $this->isThisOrItsClone($arg->value));
+    }
+
+    private function isThisOrItsClone(Expr $expr): bool
+    {
+        if ($expr instanceof Clone_) {
+            return $this->isThisVariable($expr->expr);
+        }
+
+        return $this->isThisVariable($expr);
     }
 
     private function isThisVariable(Expr $expr): bool
