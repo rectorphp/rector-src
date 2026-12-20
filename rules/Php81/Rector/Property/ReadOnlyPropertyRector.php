@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Rector\Php81\Rector\Property;
 
 use PhpParser\Node;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -188,6 +190,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // a reference to or from it, e.g. $this->total = &$total, is a fatal error on a readonly property
+        if ($this->isPropertyUsedInReference($class, (string) $this->getName($property))) {
+            return null;
+        }
+
         // PHPStan trusts the type assigned in constructor over the declared one on readonly property
         if ($this->isTypeNarrowedInConstructor($class, (string) $this->getName($property))) {
             return null;
@@ -262,6 +269,11 @@ CODE_SAMPLE
 
         // changed via reference in foreach, e.g. foreach ($this->items as &$item), so it cannot be readonly
         if ($this->isPropertyChangedInByRefForeach($class, (string) $this->getName($param))) {
+            return null;
+        }
+
+        // a reference to or from it, e.g. $this->total = &$total, is a fatal error on a readonly property
+        if ($this->isPropertyUsedInReference($class, (string) $this->getName($param))) {
             return null;
         }
 
@@ -370,6 +382,29 @@ CODE_SAMPLE
 
             return $this->isName($node->expr->var, 'this')
                 && $this->isName($node->expr, $propertyName);
+        });
+    }
+
+    private function isPropertyUsedInReference(Class_ $class, string $propertyName): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst($class, function (Node $node) use ($propertyName): bool {
+            if ($node instanceof AssignRef) {
+                $referencedExprs = [$node->var, $node->expr];
+            } elseif ($node instanceof ArrayItem && $node->byRef) {
+                $referencedExprs = [$node->value];
+            } else {
+                return false;
+            }
+
+            foreach ($referencedExprs as $referencedExpr) {
+                if ($referencedExpr instanceof PropertyFetch
+                    && $this->isName($referencedExpr->var, 'this')
+                    && $this->isName($referencedExpr, $propertyName)) {
+                    return true;
+                }
+            }
+
+            return false;
         });
     }
 
