@@ -48,6 +48,14 @@ final readonly class CallCollectionAnalyzer
                     return true;
                 }
 
+                // the caller can be another instance of this class, e.g. an item of an array without a value type
+                if ($callerType instanceof MixedType && $call->name instanceof Identifier && $this->nodeNameResolver->isName(
+                    $call->name,
+                    $classMethodName
+                )) {
+                    return true;
+                }
+
                 // handle fluent by $this->bar()->baz()->qux()
                 // that methods don't have return type
                 if ($callerType instanceof MixedType && ! $callerType->isExplicitMixed()) {
