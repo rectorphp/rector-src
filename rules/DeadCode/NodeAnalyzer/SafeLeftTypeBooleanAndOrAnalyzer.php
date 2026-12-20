@@ -24,6 +24,7 @@ use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\NodeTypeResolver;
+use Rector\NodeTypeResolver\PHPStan\ParametersAcceptorSelectorVariantsWrapper;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ReflectionResolver;
 
@@ -103,12 +104,16 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
     }
 
     /**
-     * The result of a call that is not pure is remembered until the object changes, which a call
-     * that returns a value does not count as, so its type can be narrower than what it returns later
+     * PHPStan keeps the narrowed result of an impure call until a void call, so it may be outdated
      */
     private function isRememberedResultOfImpureCall(CallLike $callLike): bool
     {
-        if (! $callLike instanceof MethodCall && ! $callLike instanceof NullsafeMethodCall && ! $callLike instanceof StaticCall && ! $callLike instanceof FuncCall) {
+        // reflection does not resolve it yet
+        if ($callLike instanceof NullsafeMethodCall) {
+            return true;
+        }
+
+        if (! $callLike instanceof MethodCall && ! $callLike instanceof StaticCall && ! $callLike instanceof FuncCall) {
             return false;
         }
 
@@ -121,13 +126,16 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
             return false;
         }
 
-        $callType = $this->nodeTypeResolver->getType($callLike);
-        foreach ($functionLikeReflection->getVariants() as $parametersAcceptor) {
-            if (! $callType->equals($parametersAcceptor->getReturnType())) {
-                return true;
-            }
+        $scope = $callLike->getAttribute(AttributeKey::SCOPE);
+        if (! $scope instanceof Scope) {
+            return true;
         }
 
-        return false;
+        $returnType = ParametersAcceptorSelectorVariantsWrapper::select($functionLikeReflection, $callLike, $scope)
+            ->getReturnType();
+        $callType = $this->nodeTypeResolver->getType($callLike);
+
+        return $returnType->isSuperTypeOf($callType)
+            ->yes() && ! $callType->equals($returnType);
     }
 }
