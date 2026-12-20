@@ -7,9 +7,11 @@ namespace Rector\Php71\Rector\FuncCall;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PostDec;
@@ -17,15 +19,21 @@ use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassMethod;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\Annotations\AnnotationMethodReflection;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\Php\PhpMethodReflection;
 use PHPStan\Reflection\Type\UnionTypeMethodReflection;
+use PHPStan\Type\ObjectType;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\Enum\ObjectReference;
 use Rector\NodeAnalyzer\VariadicAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\AstResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
@@ -43,7 +51,8 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
         private readonly VariadicAnalyzer $variadicAnalyzer,
         private readonly ReflectionResolver $reflectionResolver,
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly AstResolver $astResolver
     ) {
     }
 
@@ -117,6 +126,10 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
             return null;
         }
 
+        if (! $node instanceof FuncCall && $this->isMixinClosureCall($node, $functionLikeReflection)) {
+            return null;
+        }
+
         // the arg would not be evaluated anymore, e.g. array_shift($items)
         foreach (array_slice($node->getRawArgs(), $maximumAllowedParameterCount) as $extraArg) {
             if ($extraArg instanceof Arg && $this->hasSideEffect($extraArg->value)) {
@@ -161,6 +174,59 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
         }
 
         return false;
+    }
+
+    /**
+     * The closures of a mixin are bound to another object, e.g. with Builder::mixin() of Laravel,
+     * where $this->method() or static::method() calls the closure that method() returns, with the parameters of that closure
+     */
+    private function isMixinClosureCall(
+        MethodCall|StaticCall $call,
+        MethodReflection|FunctionReflection $functionLikeReflection
+    ): bool {
+        if (! $functionLikeReflection instanceof MethodReflection) {
+            return false;
+        }
+
+        if (! $this->isLocalCall($call)) {
+            return false;
+        }
+
+        $scope = $call->getAttribute(AttributeKey::SCOPE);
+        if (! $scope instanceof Scope || ! $scope->isInAnonymousFunction()) {
+            return false;
+        }
+
+        if ($this->isObjectType($call, new ObjectType('Closure'))) {
+            return true;
+        }
+
+        $classMethod = $this->astResolver->resolveClassMethodFromMethodReflection($functionLikeReflection);
+        if (! $classMethod instanceof ClassMethod) {
+            return false;
+        }
+
+        $returns = $this->betterNodeFinder->findReturnsScoped($classMethod);
+        if ($returns === []) {
+            return false;
+        }
+
+        foreach ($returns as $return) {
+            if (! $return->expr instanceof Closure && ! $return->expr instanceof ArrowFunction) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isLocalCall(MethodCall|StaticCall $call): bool
+    {
+        if ($call instanceof MethodCall) {
+            return $call->var instanceof Variable && $this->isName($call->var, 'this');
+        }
+
+        return $this->isNames($call->class, [ObjectReference::SELF, ObjectReference::STATIC]);
     }
 
     private function shouldSkip(FuncCall|MethodCall|StaticCall $call): bool
