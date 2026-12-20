@@ -12,6 +12,7 @@ use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -449,8 +450,26 @@ CODE_SAMPLE
             return true;
         }
 
+        // a write like $this->$name = ... can change any property
+        if ($this->hasDynamicPropertyWrite($class)) {
+            return true;
+        }
+
         // skip "clone $this" cases, as can create unexpected write to local constructor property
         return $this->hasCloneThis($class);
+    }
+
+    private function hasDynamicPropertyWrite(Class_ $class): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst($class, function (Node $node): bool {
+            if (! $node instanceof Assign && ! $node instanceof AssignRef) {
+                return false;
+            }
+
+            return $node->var instanceof PropertyFetch
+                && $this->isName($node->var->var, 'this')
+                && ! $node->var->name instanceof Identifier;
+        });
     }
 
     private function hasCloneThis(Class_ $class): bool
