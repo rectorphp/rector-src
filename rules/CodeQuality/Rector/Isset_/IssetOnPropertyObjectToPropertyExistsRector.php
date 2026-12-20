@@ -101,54 +101,24 @@ CODE_SAMPLE
         }
 
         $newNodes = [];
+        $hasRefactoredExpr = false;
 
         foreach ($isset->vars as $issetExpr) {
-            if (! $issetExpr instanceof PropertyFetch) {
+            $newNode = $this->refactorIssetExpr($issetExpr, $isNegated);
+            if ($newNode instanceof Expr) {
+                $newNodes[] = $newNode;
+                $hasRefactoredExpr = true;
+
                 continue;
             }
 
-            // possibly by docblock, dynamic array access
-            if ($issetExpr->var instanceof ArrayDimFetch) {
-                continue;
-            }
+            // keep the check of an expression that is not changed, e.g. isset($this->key, $this->map[$this->key])
+            $keptIsset = new Isset_([$issetExpr]);
+            $newNodes[] = $isNegated ? new BooleanNot($keptIsset) : $keptIsset;
+        }
 
-            // has property PHP 7.4 type?
-            if ($this->shouldSkipForPropertyTypeDeclaration($issetExpr)) {
-                continue;
-            }
-
-            // Ignore dynamically accessed properties ($o->$p)
-            $propertyFetchName = $this->getName($issetExpr->name);
-            if (! is_string($propertyFetchName)) {
-                continue;
-            }
-
-            $classReflection = $this->matchPropertyTypeClassReflection($issetExpr);
-            if (! $classReflection instanceof ClassReflection) {
-                continue;
-            }
-
-            if ($classReflection->hasNativeMethod(MethodName::ISSET)) {
-                continue;
-            }
-
-            // reading a property after unset() throws an error or a warning, isset() does not
-            if ($this->isPropertyUnsetInFile($propertyFetchName)) {
-                return null;
-            }
-
-            if (! $classReflection->hasInstanceProperty($propertyFetchName) || $classReflection->isBuiltin()) {
-                $newNodes[] = $this->replaceToPropertyExistsWithNullCheck(
-                    $issetExpr->var,
-                    $propertyFetchName,
-                    $issetExpr,
-                    $isNegated
-                );
-            } elseif ($isNegated) {
-                $newNodes[] = $this->createIdenticalToNull($issetExpr);
-            } else {
-                $newNodes[] = $this->createNotIdenticalToNull($issetExpr);
-            }
+        if (! $hasRefactoredExpr) {
+            return null;
         }
 
         if ($isNegated && count($newNodes) > 1) {
@@ -177,6 +147,58 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    private function refactorIssetExpr(Expr $issetExpr, bool $isNegated): ?Expr
+    {
+        if (! $issetExpr instanceof PropertyFetch) {
+            return null;
+        }
+
+        // possibly by docblock, dynamic array access
+        if ($issetExpr->var instanceof ArrayDimFetch) {
+            return null;
+        }
+
+        // has property PHP 7.4 type?
+        if ($this->shouldSkipForPropertyTypeDeclaration($issetExpr)) {
+            return null;
+        }
+
+        // Ignore dynamically accessed properties ($o->$p)
+        $propertyFetchName = $this->getName($issetExpr->name);
+        if (! is_string($propertyFetchName)) {
+            return null;
+        }
+
+        $classReflection = $this->matchPropertyTypeClassReflection($issetExpr);
+        if (! $classReflection instanceof ClassReflection) {
+            return null;
+        }
+
+        if ($classReflection->hasNativeMethod(MethodName::ISSET)) {
+            return null;
+        }
+
+        // reading a property after unset() throws an error or a warning, isset() does not
+        if ($this->isPropertyUnsetInFile($propertyFetchName)) {
+            return null;
+        }
+
+        if (! $classReflection->hasInstanceProperty($propertyFetchName) || $classReflection->isBuiltin()) {
+            return $this->replaceToPropertyExistsWithNullCheck(
+                $issetExpr->var,
+                $propertyFetchName,
+                $issetExpr,
+                $isNegated
+            );
+        }
+
+        if ($isNegated) {
+            return $this->createIdenticalToNull($issetExpr);
+        }
+
+        return $this->createNotIdenticalToNull($issetExpr);
     }
 
     private function replaceToPropertyExistsWithNullCheck(
