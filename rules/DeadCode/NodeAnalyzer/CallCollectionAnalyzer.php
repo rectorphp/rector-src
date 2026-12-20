@@ -42,6 +42,14 @@ final readonly class CallCollectionAnalyzer
 
             $callerTypeClassName = ClassNameFromObjectTypeResolver::resolve($callerType);
             if ($callerTypeClassName === null) {
+                // $this narrowed by instanceof of an interface, e.g. SomeClass&SomeInterface, is still the class
+                if (in_array($className, $callerType->getObjectClassNames(), true) && $this->shouldSkip(
+                    $call,
+                    $classMethodName
+                )) {
+                    return true;
+                }
+
                 // the caller scope is unreachable, e.g. behind mutual recursion, so the type
                 // resolves to never; the call still exists in code, keep the method to be safe
                 if ($callerType instanceof NeverType && $this->shouldSkip($call, $classMethodName)) {
