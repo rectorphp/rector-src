@@ -395,16 +395,9 @@ CODE_SAMPLE
             } else {
                 return false;
             }
-
-            foreach ($referencedExprs as $referencedExpr) {
-                if ($referencedExpr instanceof PropertyFetch
-                    && $this->isName($referencedExpr->var, 'this')
-                    && $this->isName($referencedExpr, $propertyName)) {
-                    return true;
-                }
-            }
-
-            return false;
+            return array_any($referencedExprs, fn(Expr $referencedExpr): bool => $referencedExpr instanceof PropertyFetch
+                && $this->isName($referencedExpr->var, 'this')
+                && $this->isName($referencedExpr, $propertyName));
         });
     }
 

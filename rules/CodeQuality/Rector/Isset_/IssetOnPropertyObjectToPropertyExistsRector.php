@@ -18,11 +18,13 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Unset_;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\Value\ValueResolver;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -100,12 +102,14 @@ CODE_SAMPLE
             $isset = $node;
         }
 
+        $scope = ScopeFetcher::fetch($isset);
+
         $newNodes = [];
         $hasRefactoredExpr = false;
         $keptIsset = null;
 
         foreach ($isset->vars as $issetExpr) {
-            $newNode = $this->refactorIssetExpr($issetExpr, $isNegated);
+            $newNode = $this->refactorIssetExpr($issetExpr, $isNegated, $scope);
             if ($newNode instanceof Expr) {
                 $newNodes[] = $newNode;
                 $hasRefactoredExpr = true;
@@ -157,7 +161,7 @@ CODE_SAMPLE
         return false;
     }
 
-    private function refactorIssetExpr(Expr $issetExpr, bool $isNegated): ?Expr
+    private function refactorIssetExpr(Expr $issetExpr, bool $isNegated, Scope $scope): ?Expr
     {
         if (! $issetExpr instanceof PropertyFetch) {
             return null;
@@ -165,6 +169,12 @@ CODE_SAMPLE
 
         // possibly by docblock, dynamic array access
         if ($issetExpr->var instanceof ArrayDimFetch) {
+            return null;
+        }
+
+        // the scope inside isset() removes null, so use the one of isset() itself
+        // reading a property of null is a warning and property_exists() on null a type error
+        if (! $scope->getNativeType($issetExpr->var)->isObject()->yes()) {
             return null;
         }
 
