@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Rector\Php70\Rector\Variable;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use Rector\Rector\AbstractRector;
@@ -26,7 +29,7 @@ final class WrapVariableVariableNameInCurlyBracesRector extends AbstractRector i
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Ensure variable variables are wrapped in curly braces',
+            'Ensure variable variables and dynamic property and method names are wrapped in curly braces',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
@@ -43,6 +46,15 @@ function run($foo)
 }
 CODE_SAMPLE
                 ),
+                new CodeSample(
+                    <<<'CODE_SAMPLE'
+$this->$method($value);
+CODE_SAMPLE
+                    ,
+                    <<<'CODE_SAMPLE'
+$this->{$method}($value);
+CODE_SAMPLE
+                ),
             ]
         );
     }
@@ -52,14 +64,30 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [Variable::class];
+        return [
+            Variable::class,
+            PropertyFetch::class,
+            NullsafePropertyFetch::class,
+            MethodCall::class,
+            NullsafeMethodCall::class,
+        ];
     }
 
     /**
-     * @param Variable $node
+     * @param Variable|PropertyFetch|NullsafePropertyFetch|MethodCall|NullsafeMethodCall $node
      */
     public function refactor(Node $node): ?Node
     {
+        if (! $node instanceof Variable) {
+            if (! $node->name instanceof Variable || $this->isWrappedInCurlyBraces($node->name)) {
+                return null;
+            }
+
+            // the printer adds braces around a replaced name
+            $node->name = new Variable($node->name->name);
+            return $node;
+        }
+
         $nodeName = $node->name;
 
         if (! $nodeName instanceof PropertyFetch && ! $nodeName instanceof Variable) {
@@ -75,5 +103,19 @@ CODE_SAMPLE
         }
 
         return new Variable(new Variable($nodeName->name));
+    }
+
+    private function isWrappedInCurlyBraces(Variable $variable): bool
+    {
+        $oldTokens = $this->getFile()
+            ->getOldTokens();
+
+        $position = $variable->getStartTokenPos() - 1;
+        while (isset($oldTokens[$position]) && $oldTokens[$position]->isIgnorable()) {
+            --$position;
+        }
+
+        // without original tokens, the node is new and printed with braces
+        return ! isset($oldTokens[$position]) || $oldTokens[$position]->text === '{';
     }
 }
