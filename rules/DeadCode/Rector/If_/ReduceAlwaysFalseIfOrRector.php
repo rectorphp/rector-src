@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\If_;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\If_;
+use PHPStan\Analyser\MutatingScope;
+use PHPStan\Reflection\Native\NativeFunctionReflection;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
+use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 
@@ -18,7 +27,9 @@ use Rector\RuleDoc\RuleDefinition;
 final class ReduceAlwaysFalseIfOrRector extends AbstractRector
 {
     public function __construct(
-        private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer
+        private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ReflectionResolver $reflectionResolver
     ) {
     }
 
@@ -86,8 +97,57 @@ CODE_SAMPLE
             return null;
         }
 
+        if (! $this->isFalseByNativeTypes($booleanOr->left)) {
+            return null;
+        }
+
         $node->cond = $booleanOr->right;
 
         return $node;
+    }
+
+    /**
+     * Docblock types like int<2, 36> are not checked at runtime, so resolve the condition with native types only
+     */
+    private function isFalseByNativeTypes(Expr $expr): bool
+    {
+        $scope = ScopeFetcher::fetch($expr);
+        if (! $scope instanceof MutatingScope) {
+            return false;
+        }
+
+        $nativeScope = $scope;
+
+        /** @var array<Variable|CallLike> $subExprs */
+        $subExprs = $this->betterNodeFinder->find(
+            $expr,
+            fn (Node $node): bool => $node instanceof Variable
+                || ($node instanceof CallLike && ! $this->isNativeFuncCall($node))
+        );
+
+        // inner first, as assign of a variable resets types of calls on it
+        foreach (array_reverse($subExprs) as $subExpr) {
+            $nativeType = $scope->getNativeType($subExpr);
+            if (! $nativeType->equals($scope->getType($subExpr))) {
+                $nativeScope = $nativeScope->assignExpression($subExpr, $nativeType, $nativeType);
+            }
+        }
+
+        return $nativeScope->getType($expr)
+            ->isFalse()
+            ->yes();
+    }
+
+    /**
+     * Return type of a native function is reliable and depends on its args, e.g. is_int($value)
+     */
+    private function isNativeFuncCall(CallLike $callLike): bool
+    {
+        if (! $callLike instanceof FuncCall) {
+            return false;
+        }
+
+        $functionReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($callLike);
+        return $functionReflection instanceof NativeFunctionReflection;
     }
 }

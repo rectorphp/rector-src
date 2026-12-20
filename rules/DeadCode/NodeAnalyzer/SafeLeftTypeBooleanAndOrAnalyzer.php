@@ -13,11 +13,9 @@ use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
-use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\MixedType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
-use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ReflectionResolver;
@@ -36,9 +34,7 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
     {
         $hasNonTypedFromParam = (bool) $this->betterNodeFinder->findFirst(
             $booleanAnd->left,
-            fn (Node $node): bool => $node instanceof Variable && (
-                $this->exprAnalyzer->isNonTypedFromParam($node) || $this->isNarrowedByDocblock($node)
-            )
+            fn (Node $node): bool => $node instanceof Variable && $this->exprAnalyzer->isNonTypedFromParam($node)
         );
 
         if ($hasNonTypedFromParam) {
@@ -72,18 +68,5 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
                 return $nativeType instanceof MixedType && ! $nativeType->isExplicitMixed();
             }
         );
-    }
-
-    /**
-     * A docblock type like int<2, 36> is not checked at runtime, so a condition that it makes always false can be true
-     */
-    private function isNarrowedByDocblock(Variable $variable): bool
-    {
-        $scope = $variable->getAttribute(AttributeKey::SCOPE);
-        if (! $scope instanceof Scope) {
-            return true;
-        }
-
-        return ! $scope->getNativeType($variable)->equals($scope->getType($variable));
     }
 }
