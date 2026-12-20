@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\DeadCode\Rector\Property;
 
+use PhpParser\Node\VariadicPlaceholder;
+use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -250,14 +252,7 @@ CODE_SAMPLE
             if ($subNode instanceof StaticCall && $this->isNames($subNode->class, ['parent', 'self', 'static'])) {
                 return true;
             }
-
-            foreach ($subNode->getRawArgs() as $arg) {
-                if ($arg instanceof Arg && $this->isName($arg->value, 'this')) {
-                    return true;
-                }
-            }
-
-            return false;
+            return array_any($subNode->getRawArgs(), fn(Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg && $this->isName($arg->value, 'this'));
         });
     }
 
