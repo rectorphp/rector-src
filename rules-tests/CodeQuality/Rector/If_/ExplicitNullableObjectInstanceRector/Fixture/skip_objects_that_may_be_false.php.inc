@@ -3,11 +3,11 @@
 namespace Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Fixture;
 
 /**
- * An empty SimpleXMLElement and a GMP of 0 are false
+ * An empty SimpleXMLElement and a GMP or BcMath\Number of 0 are false
  */
 final class SkipObjectsThatMayBeFalse
 {
-    public function run(\SimpleXMLElement $xml, ?\GMP $number): int
+    public function run(\SimpleXMLElement $xml, ?\GMP $number, ?\BcMath\Number $decimal): int
     {
         $attributes = $xml->attributes();
         if ($attributes) {
@@ -23,6 +23,10 @@ final class SkipObjectsThatMayBeFalse
             return 3;
         }
 
-        return $number ? 4 : 0;
+        if ($decimal) {
+            return 4;
+        }
+
+        return $number ? 5 : 0;
     }
 }

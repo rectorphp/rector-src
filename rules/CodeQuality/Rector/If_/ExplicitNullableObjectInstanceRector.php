@@ -341,11 +341,11 @@ CODE_SAMPLE
     }
 
     /**
-     * An empty SimpleXMLElement and a GMP of 0 are false, so their truthiness is not the same as not being null
+     * An empty SimpleXMLElement and a GMP or BcMath\Number of 0 are false, so their truthiness is not the same as not being null
      */
     private function mayBeFalse(ObjectType $objectType): bool
     {
-        foreach (['SimpleXMLElement', 'GMP'] as $className) {
+        foreach (['SimpleXMLElement', 'GMP', 'BcMath\Number'] as $className) {
             $classObjectType = new ObjectType($className);
 
             if ($classObjectType->isSuperTypeOf($objectType)->yes() || $objectType->isSuperTypeOf($classObjectType)->yes()) {
