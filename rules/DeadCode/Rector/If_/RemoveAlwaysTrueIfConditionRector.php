@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -132,6 +133,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // a closure can be bound to another object, so the type of $this is unreliable
+        if ($scope->isInAnonymousFunction() && $this->hasThisInstanceof($node->cond)) {
+            return null;
+        }
+
         // value can be changed from outside, e.g. after a closure is created
         if ($this->hasByRefVariable($node->cond)) {
             return null;
@@ -177,6 +183,16 @@ CODE_SAMPLE
         }
 
         return $node->stmts;
+    }
+
+    private function hasThisInstanceof(Expr $expr): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst(
+            $expr,
+            fn (Node $node): bool => $node instanceof Instanceof_
+                && $node->expr instanceof Variable
+                && $this->isName($node->expr, 'this')
+        );
     }
 
     private function hasByRefVariable(Expr $expr): bool
