@@ -58,7 +58,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($node->isFirstClassCallable() || $node->isPartialFunctionApplication()) {
+        if ($node->isPartialFunctionApplication()) {
             return null;
         }
 
@@ -103,7 +103,7 @@ CODE_SAMPLE
             return false;
         }
 
-        return ! $expr->isFirstClassCallable() && ! $expr->isPartialFunctionApplication();
+        return ! $expr->isPartialFunctionApplication();
     }
 
     private function createIdenticalToOne(Expr $expr): Identical
