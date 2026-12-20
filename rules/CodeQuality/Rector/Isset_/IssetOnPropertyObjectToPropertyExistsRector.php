@@ -192,11 +192,13 @@ CODE_SAMPLE
         }
 
         $propertyType = $phpPropertyReflection->getNativeType();
-        if ($propertyType instanceof MixedType) {
+
+        // a property without a type is null until it is set, a typed one is uninitialized
+        if ($propertyType instanceof MixedType && ! $propertyType->isExplicitMixed()) {
             return false;
         }
 
-        if (! TypeCombinator::containsNull($propertyType)) {
+        if (! $propertyType instanceof MixedType && ! TypeCombinator::containsNull($propertyType)) {
             return true;
         }
 
