@@ -29,7 +29,9 @@ use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar;
+use PhpParser\Node\Scalar\InterpolatedString;
 use PHPStan\Type\ObjectType;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 
@@ -47,6 +49,11 @@ final readonly class LivingCodeManipulator
     {
         if (! $expr instanceof Expr) {
             return [];
+        }
+
+        // converting an object to string runs __toString(), so it can have side effects
+        if ($expr instanceof InterpolatedString) {
+            return $this->processInterpolatedString($expr);
         }
 
         if ($expr instanceof Closure || $expr instanceof Scalar || $expr instanceof ConstFetch) {
@@ -149,5 +156,26 @@ final readonly class LivingCodeManipulator
         }
 
         return $livingExprs;
+    }
+
+    /**
+     * @return Expr[]
+     */
+    private function processInterpolatedString(InterpolatedString $interpolatedString): array
+    {
+        $livingCode = [];
+        foreach ($interpolatedString->parts as $part) {
+            if ($part instanceof InterpolatedStringPart) {
+                continue;
+            }
+
+            if (! $this->nodeTypeResolver->getType($part)->isObject()->no()) {
+                return [$interpolatedString];
+            }
+
+            $livingCode = [...$livingCode, ...$this->keepLivingCodeFromExpr($part)];
+        }
+
+        return $livingCode;
     }
 }
