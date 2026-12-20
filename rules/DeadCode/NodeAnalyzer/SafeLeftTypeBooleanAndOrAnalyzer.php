@@ -17,6 +17,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\MixedType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
+use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -29,6 +30,7 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
         private ExprAnalyzer $exprAnalyzer,
         private ReflectionResolver $reflectionResolver,
         private NodeTypeResolver $nodeTypeResolver,
+        private NodeNameResolver $nodeNameResolver,
     ) {
     }
 
@@ -79,15 +81,16 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
 
     private function isThisInstanceofInClosure(BooleanAnd|BooleanOr $booleanAnd): bool
     {
-        if (! $booleanAnd->left instanceof Instanceof_) {
-            return false;
-        }
-
-        if (! $booleanAnd->left->expr instanceof Variable || $booleanAnd->left->expr->name !== 'this') {
-            return false;
-        }
-
         $scope = $booleanAnd->getAttribute(AttributeKey::SCOPE);
-        return $scope instanceof Scope && $scope->isInAnonymousFunction();
+        if (! $scope instanceof Scope || ! $scope->isInAnonymousFunction()) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $booleanAnd->left,
+            fn (Node $node): bool => $node instanceof Instanceof_
+                && $node->expr instanceof Variable
+                && $this->nodeNameResolver->isName($node->expr, 'this')
+        );
     }
 }
