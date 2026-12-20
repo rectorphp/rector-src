@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\CodeQuality\Rector\FuncCall\ArrayFilterPregMatchToBoolRector\Fixture;
 
-final class ArrowFunction
+final class UntypedArrowFunction
 {
     public function run(array $names)
     {
@@ -16,7 +16,7 @@ final class ArrowFunction
 
 namespace Rector\Tests\CodeQuality\Rector\FuncCall\ArrayFilterPregMatchToBoolRector\Fixture;
 
-final class ArrowFunction
+final class UntypedArrowFunction
 {
     public function run(array $names)
     {
