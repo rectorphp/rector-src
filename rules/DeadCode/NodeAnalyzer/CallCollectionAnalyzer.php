@@ -11,6 +11,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Rector\Enum\ObjectReference;
 use Rector\NodeNameResolver\NodeNameResolver;
@@ -38,13 +39,7 @@ final readonly class CallCollectionAnalyzer
 
             $callerTypeClassName = ClassNameFromObjectTypeResolver::resolve($callerType);
             if ($callerTypeClassName === null) {
-                // the caller can still be the class, e.g. SomeClass&SomeInterface or SomeClass|AnotherClass,
-                // mixed, e.g. an item of an untyped array, or never, e.g. behind mutual recursion
-                $isPossibleCaller = $callerType instanceof NeverType
-                    || $callerType instanceof MixedType
-                    || in_array($className, $callerType->getObjectClassNames(), true);
-
-                if ($isPossibleCaller && $this->shouldSkip($call, $classMethodName)) {
+                if ($this->canCallerBeThisClass($callerType, $className) && $this->shouldSkip($call, $classMethodName)) {
                     return true;
                 }
 
@@ -65,6 +60,24 @@ final readonly class CallCollectionAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * E.g. SomeClass&SomeInterface, SomeClass|AnotherClass, an object or mixed item of an untyped array,
+     * or never behind mutual recursion
+     */
+    private function canCallerBeThisClass(Type $callerType, string $className): bool
+    {
+        if ($callerType instanceof NeverType || $callerType instanceof MixedType) {
+            return true;
+        }
+
+        $objectClassNames = $callerType->getObjectClassNames();
+        if (in_array($className, $objectClassNames, true)) {
+            return true;
+        }
+
+        return $objectClassNames === [] && $callerType->isObject()->yes();
     }
 
     private function isSelfStatic(MethodCall|StaticCall|NullsafeMethodCall $call): bool
