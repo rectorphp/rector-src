@@ -24,7 +24,6 @@ use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\NodeTypeResolver;
-use Rector\NodeTypeResolver\PHPStan\ParametersAcceptorSelectorVariantsWrapper;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ReflectionResolver;
 
@@ -108,21 +107,7 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
      */
     private function isRememberedResultOfImpureCall(CallLike $callLike): bool
     {
-        // reflection does not resolve it yet
-        if ($callLike instanceof NullsafeMethodCall) {
-            return true;
-        }
-
-        if (! $callLike instanceof MethodCall && ! $callLike instanceof StaticCall && ! $callLike instanceof FuncCall) {
-            return false;
-        }
-
-        $functionLikeReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($callLike);
-        if ($functionLikeReflection === null) {
-            return true;
-        }
-
-        if ($functionLikeReflection->hasSideEffects()->no()) {
+        if (! $callLike instanceof MethodCall && ! $callLike instanceof NullsafeMethodCall && ! $callLike instanceof StaticCall && ! $callLike instanceof FuncCall) {
             return false;
         }
 
@@ -131,11 +116,21 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
             return true;
         }
 
-        $returnType = ParametersAcceptorSelectorVariantsWrapper::select($functionLikeReflection, $callLike, $scope)
-            ->getReturnType();
-        $callType = $this->nodeTypeResolver->getType($callLike);
+        // a fresh call, typed by its return type or a return type extension
+        if (! $scope->hasExpressionType($callLike)->yes()) {
+            return false;
+        }
 
-        return $returnType->isSuperTypeOf($callType)
-            ->yes() && ! $callType->equals($returnType);
+        // reflection does not resolve it yet
+        if ($callLike instanceof NullsafeMethodCall) {
+            return true;
+        }
+
+        $functionLikeReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($callLike);
+        if ($functionLikeReflection === null) {
+            return true;
+        }
+
+        return ! $functionLikeReflection->hasSideEffects()->no();
     }
 }
