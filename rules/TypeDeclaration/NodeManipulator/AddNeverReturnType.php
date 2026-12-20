@@ -79,7 +79,8 @@ final readonly class AddNeverReturnType
             return true;
         }
 
-        if (! $node->returnType instanceof Node) {
+        // closure cannot be overridden, so void can be replaced
+        if (! $node->returnType instanceof Node || $node instanceof Closure) {
             return false;
         }
 
