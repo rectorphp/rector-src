@@ -86,6 +86,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // the constructor never runs there, so the default value is still needed
+        if ($this->isCreatedWithoutConstructor($node)) {
+            return null;
+        }
+
         $hasChanged = false;
         $hasEarlyReturn = null;
         $isFinal = $node->isFinal() || FeatureFlags::treatClassesAsFinal($node);
@@ -140,6 +145,15 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    private function isCreatedWithoutConstructor(Class_ $class): bool
+    {
+        return $this->betterNodeFinder->findFirst(
+            $class,
+            fn (Node $subNode): bool => $subNode instanceof MethodCall
+                && $this->isName($subNode->name, 'newInstanceWithoutConstructor')
+        ) instanceof MethodCall;
     }
 
     /**
