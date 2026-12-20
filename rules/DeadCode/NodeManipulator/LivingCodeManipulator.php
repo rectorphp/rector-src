@@ -11,12 +11,14 @@ use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\BitwiseNot;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\Cast;
+use PhpParser\Node\Expr\Cast\String_;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
@@ -51,9 +53,12 @@ final readonly class LivingCodeManipulator
             return [];
         }
 
-        // converting an object to string runs __toString(), so it can have side effects
         if ($expr instanceof InterpolatedString) {
             return $this->processInterpolatedString($expr);
+        }
+
+        if ($expr instanceof String_ && $this->isMaybeObject($expr->expr)) {
+            return [$expr];
         }
 
         if ($expr instanceof Closure || $expr instanceof Scalar || $expr instanceof ConstFetch) {
@@ -142,7 +147,17 @@ final readonly class LivingCodeManipulator
      */
     private function processBinary(BinaryOp $binaryOp): array
     {
-        return [...$this->keepLivingCodeFromExpr($binaryOp->left), ...$this->keepLivingCodeFromExpr($binaryOp->right)];
+        $leftLivingCode = $this->keepLivingCodeFromExpr($binaryOp->left);
+        $rightLivingCode = $this->keepLivingCodeFromExpr($binaryOp->right);
+
+        if ($binaryOp instanceof Concat && (
+            ($leftLivingCode === [] && $this->isMaybeObject($binaryOp->left)) ||
+            ($rightLivingCode === [] && $this->isMaybeObject($binaryOp->right))
+        )) {
+            return [$binaryOp];
+        }
+
+        return [...$leftLivingCode, ...$rightLivingCode];
     }
 
     /**
@@ -169,7 +184,7 @@ final readonly class LivingCodeManipulator
                 continue;
             }
 
-            if (! $this->nodeTypeResolver->getType($part)->isObject()->no()) {
+            if ($this->isMaybeObject($part)) {
                 return [$interpolatedString];
             }
 
@@ -177,5 +192,14 @@ final readonly class LivingCodeManipulator
         }
 
         return $livingCode;
+    }
+
+    /**
+     * Converting an object to string runs __toString(), so it can have side effects
+     */
+    private function isMaybeObject(Expr $expr): bool
+    {
+        return ! $this->nodeTypeResolver->getType($expr)->isObject()
+            ->no();
     }
 }
