@@ -139,7 +139,7 @@ CODE_SAMPLE
         }
 
         // we cannot be sure here, deep walk only when there is a candidate to remove
-        if ($this->shouldSkip($stmts)) {
+        if ($this->shouldSkip($node)) {
             return null;
         }
 
@@ -272,12 +272,10 @@ CODE_SAMPLE
         return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::SIDE_EFFECT_NODE_TYPES) !== [];
     }
 
-    /**
-     * @param Stmt[] $stmts
-     */
-    private function shouldSkip(array $stmts): bool
+    private function shouldSkip(ClassMethod|Function_ $functionLike): bool
     {
-        return (bool) $this->betterNodeFinder->findFirst($stmts, function (Node $node): bool {
+        // nested closures have own scope, so their variables are not affected
+        return (bool) $this->betterNodeFinder->findFirstInFunctionLikeScoped($functionLike, function (Node $node): bool {
             // included and evaluated code can read any variable
             if ($node instanceof Include_ || $node instanceof Eval_) {
                 return true;
