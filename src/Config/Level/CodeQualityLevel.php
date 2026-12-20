@@ -27,6 +27,7 @@ use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\Foreach_\ForeachToInArrayRector;
 use Rector\CodeQuality\Rector\Foreach_\SimplifyForeachToCoalescingRector;
+use Rector\CodeQuality\Rector\FuncCall\ArrayFilterPregMatchToBoolRector;
 use Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
@@ -159,6 +160,7 @@ final class CodeQualityLevel
         SortAttributeNamedArgsRector::class,
         SafeDeclareStrictTypesRector::class,
         DirnameDirConcatStringToDirectStringPathRector::class,
+        ArrayFilterPregMatchToBoolRector::class,
     ];
 
     /**
