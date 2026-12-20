@@ -6,13 +6,21 @@ namespace Rector\TypeDeclaration\Rector\Closure;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\ClassMethod;
+use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\NeverType;
 use Rector\NodeAnalyzer\VariableAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\AstResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
@@ -32,6 +40,8 @@ final class ClosureReturnTypeRector extends AbstractRector implements MinPhpVers
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly TooWideReturnTypeAnalyzer $tooWideReturnTypeAnalyzer,
         private readonly VariableAnalyzer $variableAnalyzer,
+        private readonly AstResolver $astResolver,
+        private readonly ReflectionResolver $reflectionResolver,
     ) {
     }
 
@@ -95,6 +105,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // a closure of a mixin is bound to another object, where $this->method() is a macro of that object
+        if ($this->isMixinClosureCallingMacro($node, $returnedExprs)) {
+            return null;
+        }
+
         if ($this->tooWideReturnTypeAnalyzer->isTooWide($closureReturnType, $returnedExprs)) {
             return null;
         }
@@ -111,5 +126,58 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_70;
+    }
+
+    /**
+     * @param Expr[] $returnedExprs
+     */
+    private function isMixinClosureCallingMacro(Closure $closure, array $returnedExprs): bool
+    {
+        $scope = $closure->getAttribute(AttributeKey::SCOPE);
+        if (! $scope instanceof Scope) {
+            return false;
+        }
+
+        $methodReflection = $scope->getFunction();
+        if (! $methodReflection instanceof MethodReflection || ! $this->returnsOnlyClosures($methodReflection)) {
+            return false;
+        }
+
+        foreach ($returnedExprs as $returnedExpr) {
+            if (! $returnedExpr instanceof MethodCall || ! $this->isName($returnedExpr->var, 'this')) {
+                continue;
+            }
+
+            // another method of the mixin, which is a macro at runtime
+            $calledMethodReflection = $this->reflectionResolver->resolveMethodReflectionFromMethodCall($returnedExpr);
+            if ($calledMethodReflection instanceof MethodReflection && $this->returnsOnlyClosures(
+                $calledMethodReflection
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function returnsOnlyClosures(MethodReflection $methodReflection): bool
+    {
+        $classMethod = $this->astResolver->resolveClassMethodFromMethodReflection($methodReflection);
+        if (! $classMethod instanceof ClassMethod) {
+            return false;
+        }
+
+        $returns = $this->betterNodeFinder->findReturnsScoped($classMethod);
+        if ($returns === []) {
+            return false;
+        }
+
+        foreach ($returns as $return) {
+            if (! $return->expr instanceof Closure && ! $return->expr instanceof ArrowFunction) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
