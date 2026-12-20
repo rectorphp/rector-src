@@ -168,12 +168,12 @@ final class TernaryToNullCoalescingRector extends AbstractRector implements MinP
             return null;
         }
 
-        if (! $this->nodeComparator->areNodesEqual($ternary->if, $isset->vars[0])) {
+        // isset($this) is false in a closure called without an object, where $this ?? ... throws an Error
+        if ($ternary->if instanceof Variable && $this->isName($ternary->if, 'this')) {
             return null;
         }
 
-        // isset($this) is false in a closure called without an object, where $this ?? ... throws an Error
-        if ($ternary->if instanceof Variable && $this->isName($ternary->if, 'this')) {
+        if (! $this->nodeComparator->areNodesEqual($ternary->if, $isset->vars[0])) {
             return null;
         }
 

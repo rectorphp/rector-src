@@ -11,4 +11,11 @@ final class SkipIssetThis
             return isset($this) ? $this : new self();
         };
     }
+
+    public static function parenthesized(): \Closure
+    {
+        return function () {
+            return isset($this) ? ($this) : new self();
+        };
+    }
 }
