@@ -13,9 +13,11 @@ use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\MixedType;
 use Rector\NodeAnalyzer\ExprAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ReflectionResolver;
@@ -57,6 +59,11 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
             return ! $booleanAnd->left instanceof Instanceof_;
         }
 
+        // skip this in a closure, which can be bound to another object
+        if ($this->isThisInstanceofInClosure($booleanAnd)) {
+            return false;
+        }
+
         return ! (bool) $this->betterNodeFinder->findFirst(
             $booleanAnd->left,
             function (Node $node): bool {
@@ -68,5 +75,19 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
                 return $nativeType instanceof MixedType && ! $nativeType->isExplicitMixed();
             }
         );
+    }
+
+    private function isThisInstanceofInClosure(BooleanAnd|BooleanOr $booleanAnd): bool
+    {
+        if (! $booleanAnd->left instanceof Instanceof_) {
+            return false;
+        }
+
+        if (! $booleanAnd->left->expr instanceof Variable || $booleanAnd->left->expr->name !== 'this') {
+            return false;
+        }
+
+        $scope = $booleanAnd->getAttribute(AttributeKey::SCOPE);
+        return $scope instanceof Scope && $scope->isInAnonymousFunction();
     }
 }
