@@ -6,17 +6,15 @@ namespace Rector\TypeDeclaration\Rector\Closure;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\NeverType;
+use Rector\NodeAnalyzer\MixinClosureAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
-use Rector\PhpParser\AstResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
@@ -40,7 +38,7 @@ final class ClosureReturnTypeRector extends AbstractRector implements MinPhpVers
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly TooWideReturnTypeAnalyzer $tooWideReturnTypeAnalyzer,
         private readonly VariableAnalyzer $variableAnalyzer,
-        private readonly AstResolver $astResolver,
+        private readonly MixinClosureAnalyzer $mixinClosureAnalyzer,
         private readonly ReflectionResolver $reflectionResolver,
     ) {
     }
@@ -133,51 +131,35 @@ CODE_SAMPLE
      */
     private function isMixinClosureCallingMacro(Closure $closure, array $returnedExprs): bool
     {
+        // cheap node check first, before any reflection or AST resolve
+        $thisMethodCalls = array_filter(
+            $returnedExprs,
+            fn (Expr $expr): bool => $expr instanceof MethodCall && $this->isName($expr->var, 'this')
+        );
+        if ($thisMethodCalls === []) {
+            return false;
+        }
+
         $scope = $closure->getAttribute(AttributeKey::SCOPE);
         if (! $scope instanceof Scope) {
             return false;
         }
 
         $methodReflection = $scope->getFunction();
-        if (! $methodReflection instanceof MethodReflection || ! $this->returnsOnlyClosures($methodReflection)) {
+        if (! $methodReflection instanceof MethodReflection) {
             return false;
         }
 
-        foreach ($returnedExprs as $returnedExpr) {
-            if (! $returnedExpr instanceof MethodCall || ! $this->isName($returnedExpr->var, 'this')) {
-                continue;
-            }
-
-            // another method of the mixin, which is a macro at runtime
-            $calledMethodReflection = $this->reflectionResolver->resolveMethodReflectionFromMethodCall($returnedExpr);
-            if ($calledMethodReflection instanceof MethodReflection && $this->returnsOnlyClosures(
-                $calledMethodReflection
-            )) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function returnsOnlyClosures(MethodReflection $methodReflection): bool
-    {
-        $classMethod = $this->astResolver->resolveClassMethodFromMethodReflection($methodReflection);
-        if (! $classMethod instanceof ClassMethod) {
+        if (! $this->mixinClosureAnalyzer->returnsOnlyClosures($methodReflection)) {
             return false;
         }
 
-        $returns = $this->betterNodeFinder->findReturnsScoped($classMethod);
-        if ($returns === []) {
-            return false;
-        }
+        // another method of the mixin, which is a macro at runtime
+        return array_any($thisMethodCalls, function (MethodCall $methodCall): bool {
+            $calledMethodReflection = $this->reflectionResolver->resolveMethodReflectionFromMethodCall($methodCall);
 
-        foreach ($returns as $return) {
-            if (! $return->expr instanceof Closure && ! $return->expr instanceof ArrowFunction) {
-                return false;
-            }
-        }
-
-        return true;
+            return $calledMethodReflection instanceof MethodReflection
+                && $this->mixinClosureAnalyzer->returnsOnlyClosures($calledMethodReflection);
+        });
     }
 }
