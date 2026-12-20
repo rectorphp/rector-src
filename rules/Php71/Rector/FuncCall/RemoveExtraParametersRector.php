@@ -210,14 +210,7 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
         if ($returns === []) {
             return false;
         }
-
-        foreach ($returns as $return) {
-            if (! $return->expr instanceof Closure && ! $return->expr instanceof ArrowFunction) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($returns, fn($return): bool => $return->expr instanceof Closure || $return->expr instanceof ArrowFunction);
     }
 
     private function isLocalCall(MethodCall|StaticCall $call): bool
