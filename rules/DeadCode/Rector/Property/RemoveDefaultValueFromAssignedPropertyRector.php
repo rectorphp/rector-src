@@ -9,6 +9,9 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
@@ -129,6 +132,11 @@ CODE_SAMPLE
                     continue;
                 }
 
+                // a method called before the assign, also by parent::__construct(), can read the default value
+                if ($this->hasCallBeforeAssign($constructClassMethod, $propertyName)) {
+                    continue;
+                }
+
                 // early return can skip the assign, so the default value is still needed
                 $hasEarlyReturn ??= $this->hasEarlyReturn($node, $constructClassMethod);
                 if ($hasEarlyReturn) {
@@ -190,6 +198,32 @@ CODE_SAMPLE
             }
 
             if ($this->betterNodeFinder->hasInstancesOfInFunctionLikeScoped($calledClassMethod, Return_::class)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function hasCallBeforeAssign(ClassMethod $constructClassMethod, string $propertyName): bool
+    {
+        foreach ((array) $constructClassMethod->stmts as $stmt) {
+            $isAssignStmt = (bool) $this->betterNodeFinder->findFirst(
+                $stmt,
+                fn (Node $subNode): bool => $subNode instanceof Assign
+                    && $subNode->var instanceof PropertyFetch
+                    && $this->isName($subNode->var->var, 'this')
+                    && $this->isName($subNode->var, $propertyName)
+            );
+
+            if ($isAssignStmt) {
+                return false;
+            }
+
+            if ($this->betterNodeFinder->hasInstancesOf(
+                $stmt,
+                [MethodCall::class, NullsafeMethodCall::class, StaticCall::class]
+            )) {
                 return true;
             }
         }
