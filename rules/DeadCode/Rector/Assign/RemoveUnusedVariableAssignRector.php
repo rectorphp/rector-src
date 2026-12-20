@@ -278,7 +278,8 @@ CODE_SAMPLE
     private function shouldSkip(array $stmts): bool
     {
         return (bool) $this->betterNodeFinder->findFirst($stmts, function (Node $node): bool {
-            if ($node instanceof Include_) {
+            // included and evaluated code can read any variable
+            if ($node instanceof Include_ || $node instanceof Eval_) {
                 return true;
             }
 
