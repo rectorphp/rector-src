@@ -28,6 +28,7 @@ use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\Php\PhpMethodReflection;
 use PHPStan\Reflection\Type\UnionTypeMethodReflection;
+use PHPStan\Type\ObjectType;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\Enum\ObjectReference;
 use Rector\NodeAnalyzer\VariadicAnalyzer;
@@ -103,10 +104,6 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
             return null;
         }
 
-        if ($node instanceof MethodCall && $this->isMixinClosureCall($node, $functionLikeReflection)) {
-            return null;
-        }
-
         if ($functionLikeReflection instanceof PhpMethodReflection) {
             if ($functionLikeReflection->isAbstract()) {
                 return null;
@@ -126,6 +123,10 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
 
         $numberOfArguments = count($node->getRawArgs());
         if ($numberOfArguments <= $maximumAllowedParameterCount) {
+            return null;
+        }
+
+        if (! $node instanceof FuncCall && $this->isMixinClosureCall($node, $functionLikeReflection)) {
             return null;
         }
 
@@ -177,23 +178,27 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
 
     /**
      * The closures of a mixin are bound to another object, e.g. with Builder::mixin() of Laravel,
-     * where $this->method() calls the closure that method() returns, with the parameters of that closure
+     * where $this->method() or static::method() calls the closure that method() returns, with the parameters of that closure
      */
     private function isMixinClosureCall(
-        MethodCall $methodCall,
+        MethodCall|StaticCall $call,
         MethodReflection|FunctionReflection $functionLikeReflection
     ): bool {
         if (! $functionLikeReflection instanceof MethodReflection) {
             return false;
         }
 
-        if (! $methodCall->var instanceof Variable || ! $this->isName($methodCall->var, 'this')) {
+        if (! $this->isLocalCall($call)) {
             return false;
         }
 
-        $scope = $methodCall->getAttribute(AttributeKey::SCOPE);
+        $scope = $call->getAttribute(AttributeKey::SCOPE);
         if (! $scope instanceof Scope || ! $scope->isInAnonymousFunction()) {
             return false;
+        }
+
+        if ($this->isObjectType($call, new ObjectType('Closure'))) {
+            return true;
         }
 
         $classMethod = $this->astResolver->resolveClassMethodFromMethodReflection($functionLikeReflection);
@@ -213,6 +218,15 @@ final class RemoveExtraParametersRector extends AbstractRector implements MinPhp
         }
 
         return true;
+    }
+
+    private function isLocalCall(MethodCall|StaticCall $call): bool
+    {
+        if ($call instanceof MethodCall) {
+            return $call->var instanceof Variable && $this->isName($call->var, 'this');
+        }
+
+        return $this->isNames($call->class, [ObjectReference::SELF, ObjectReference::STATIC]);
     }
 
     private function shouldSkip(FuncCall|MethodCall|StaticCall $call): bool
