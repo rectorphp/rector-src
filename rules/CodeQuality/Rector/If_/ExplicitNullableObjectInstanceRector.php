@@ -348,7 +348,7 @@ CODE_SAMPLE
         foreach (['SimpleXMLElement', 'GMP', 'BcMath\Number'] as $className) {
             $classObjectType = new ObjectType($className);
 
-            if ($classObjectType->isSuperTypeOf($objectType)->yes() || $objectType->isSuperTypeOf($classObjectType)->yes()) {
+            if ($classObjectType->isSuperTypeOf($objectType)->yes()) {
                 return true;
             }
         }
