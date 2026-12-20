@@ -33,26 +33,18 @@ final readonly class CallCollectionAnalyzer
     {
         foreach ($calls as $call) {
             $callerRoot = $call instanceof StaticCall ? $call->class : $call->var;
-            $callerType = $this->nodeTypeResolver->getType($callerRoot);
 
-            // a nullsafe call caller is nullable by design; drop null to resolve the object class
-            if ($call instanceof NullsafeMethodCall) {
-                $callerType = TypeCombinator::removeNull($callerType);
-            }
+            // the method can be called only on an object; drop null to resolve the object class
+            $callerType = TypeCombinator::removeNull($this->nodeTypeResolver->getType($callerRoot));
 
             $callerTypeClassName = ClassNameFromObjectTypeResolver::resolve($callerType);
             if ($callerTypeClassName === null) {
-                // $this narrowed by instanceof of an interface, e.g. SomeClass&SomeInterface, is still the class
-                if (in_array($className, $callerType->getObjectClassNames(), true) && $this->shouldSkip(
-                    $call,
-                    $classMethodName
-                )) {
-                    return true;
-                }
+                // the caller can still be the class, e.g. SomeClass&SomeInterface or SomeClass|AnotherClass,
+                // or its scope is unreachable, e.g. behind mutual recursion, so the type resolves to never
+                $isPossibleCaller = $callerType instanceof NeverType
+                    || in_array($className, $callerType->getObjectClassNames(), true);
 
-                // the caller scope is unreachable, e.g. behind mutual recursion, so the type
-                // resolves to never; the call still exists in code, keep the method to be safe
-                if ($callerType instanceof NeverType && $this->shouldSkip($call, $classMethodName)) {
+                if ($isPossibleCaller && $this->shouldSkip($call, $classMethodName)) {
                     return true;
                 }
 

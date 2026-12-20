@@ -6,6 +6,8 @@ namespace Rector\DeadCode\NodeAnalyzer;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
@@ -20,10 +22,12 @@ use PhpParser\NodeVisitor;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\ArrayMapArgVisitor;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\TypeCombinator;
 use Rector\NodeCollector\NodeAnalyzer\ArrayCallableMethodMatcher;
 use Rector\NodeCollector\ValueObject\ArrayCallable;
 use Rector\NodeCollector\ValueObject\ArrayCallableDynamicMethod;
 use Rector\NodeNameResolver\NodeNameResolver;
+use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\AstResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -34,6 +38,7 @@ final readonly class IsClassMethodUsedAnalyzer
 {
     public function __construct(
         private NodeNameResolver $nodeNameResolver,
+        private NodeTypeResolver $nodeTypeResolver,
         private AstResolver $astResolver,
         private BetterNodeFinder $betterNodeFinder,
         private ValueResolver $valueResolver,
@@ -134,6 +139,10 @@ final readonly class IsClassMethodUsedAnalyzer
                 return true;
             }
 
+            if (! $arrayCallable instanceof ArrayCallable && $this->isArrayCallableOnPossibleClass($class, $array, $classMethodName)) {
+                return true;
+            }
+
             if ($this->shouldSkipArrayCallable($class, $arrayCallable)) {
                 continue;
             }
@@ -146,6 +155,35 @@ final readonly class IsClassMethodUsedAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * The caller type has more class names, e.g. $this narrowed to SomeClass&SomeInterface
+     */
+    private function isArrayCallableOnPossibleClass(Class_ $class, Array_ $array, string $classMethodName): bool
+    {
+        if (count($array->items) !== 2) {
+            return false;
+        }
+
+        [$callerItem, $methodItem] = $array->items;
+        if (! $callerItem instanceof ArrayItem || ! $methodItem instanceof ArrayItem) {
+            return false;
+        }
+
+        if ($callerItem->key instanceof Expr || $methodItem->key instanceof Expr) {
+            return false;
+        }
+
+        $methodName = $this->valueResolver->getValue($methodItem->value);
+
+        // null means a dynamic method name, that can be any method
+        if ($methodName !== null && (! is_string($methodName) || strcasecmp($methodName, $classMethodName) !== 0)) {
+            return false;
+        }
+
+        $callerType = TypeCombinator::removeNull($this->nodeTypeResolver->getType($callerItem->value));
+        return in_array((string) $this->nodeNameResolver->getName($class), $callerType->getObjectClassNames(), true);
     }
 
     private function shouldSkipArrayCallable(Class_ $class, null|ArrayCallable $arrayCallable): bool
