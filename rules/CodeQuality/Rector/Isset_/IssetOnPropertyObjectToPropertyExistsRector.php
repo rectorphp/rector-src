@@ -102,13 +102,21 @@ CODE_SAMPLE
 
         $newNodes = [];
         $hasRefactoredExpr = false;
+        $keptIsset = null;
 
         foreach ($isset->vars as $issetExpr) {
             $newNode = $this->refactorIssetExpr($issetExpr, $isNegated);
             if ($newNode instanceof Expr) {
                 $newNodes[] = $newNode;
                 $hasRefactoredExpr = true;
+                $keptIsset = null;
 
+                continue;
+            }
+
+            // keep neighboring expressions together, e.g. isset($first, $second)
+            if ($keptIsset instanceof Isset_) {
+                $keptIsset->vars[] = $issetExpr;
                 continue;
             }
 
