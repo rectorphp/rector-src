@@ -29,6 +29,7 @@ use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\ParamAnalyzer;
 use Rector\NodeManipulator\PropertyFetchAssignManipulator;
 use Rector\NodeManipulator\PropertyManipulator;
+use Rector\NodeNestingScope\ContextAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Privatization\NodeManipulator\VisibilityManipulator;
@@ -53,7 +54,8 @@ final class ReadOnlyPropertyRector extends AbstractRector implements MinPhpVersi
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly DocBlockUpdater $docBlockUpdater,
-        private readonly ExprAnalyzer $exprAnalyzer
+        private readonly ExprAnalyzer $exprAnalyzer,
+        private readonly ContextAnalyzer $contextAnalyzer
     ) {
     }
 
@@ -462,14 +464,34 @@ CODE_SAMPLE
     private function hasDynamicPropertyWrite(Class_ $class): bool
     {
         return (bool) $this->betterNodeFinder->findFirst($class, function (Node $node): bool {
-            if (! $node instanceof Assign && ! $node instanceof AssignRef) {
+            if ($node instanceof Foreach_) {
+                return $this->isDynamicThisPropertyFetch($node->keyVar)
+                    || $this->isDynamicThisPropertyFetch($node->valueVar);
+            }
+
+            if (! $this->isDynamicThisPropertyFetch($node)) {
                 return false;
             }
 
-            return $node->var instanceof PropertyFetch
-                && $this->isName($node->var->var, 'this')
-                && ! $node->var->name instanceof Identifier;
+            return $this->contextAnalyzer->isLeftPartOfAssign($node)
+                || $this->contextAnalyzer->isChangeableContext($node);
         });
+    }
+
+    /**
+     * @phpstan-assert-if-true PropertyFetch $node
+     */
+    private function isDynamicThisPropertyFetch(?Node $node): bool
+    {
+        if (! $node instanceof PropertyFetch) {
+            return false;
+        }
+
+        if ($node->name instanceof Identifier) {
+            return false;
+        }
+
+        return $this->isName($node->var, 'this');
     }
 
     private function hasCloneThis(Class_ $class): bool
