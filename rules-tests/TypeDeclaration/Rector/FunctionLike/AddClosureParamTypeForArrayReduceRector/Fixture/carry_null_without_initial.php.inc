@@ -16,6 +16,16 @@ final class CarryNullWithoutInitial
             return $carry;
         }));
     }
+
+    /**
+     * @param list<string> $names
+     */
+    public function runUnion(array $names, bool $flag)
+    {
+        return array_reduce($names, function ($carry, $name) use ($flag) {
+            return $flag ? strlen($name) : $name;
+        });
+    }
 }
 
 ?>
@@ -37,6 +47,16 @@ final class CarryNullWithoutInitial
 
             return $carry;
         }));
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    public function runUnion(array $names, bool $flag)
+    {
+        return array_reduce($names, function (int|string|null $carry, string $name) use ($flag) {
+            return $flag ? strlen($name) : $name;
+        });
     }
 }
 
