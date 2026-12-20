@@ -39,19 +39,12 @@ final readonly class CallCollectionAnalyzer
             $callerTypeClassName = ClassNameFromObjectTypeResolver::resolve($callerType);
             if ($callerTypeClassName === null) {
                 // the caller can still be the class, e.g. SomeClass&SomeInterface or SomeClass|AnotherClass,
-                // or its scope is unreachable, e.g. behind mutual recursion, so the type resolves to never
+                // mixed, e.g. an item of an untyped array, or never, e.g. behind mutual recursion
                 $isPossibleCaller = $callerType instanceof NeverType
+                    || $callerType instanceof MixedType
                     || in_array($className, $callerType->getObjectClassNames(), true);
 
                 if ($isPossibleCaller && $this->shouldSkip($call, $classMethodName)) {
-                    return true;
-                }
-
-                // the caller can be another instance of this class, e.g. an item of an array without a value type
-                if ($callerType instanceof MixedType && $call->name instanceof Identifier && $this->nodeNameResolver->isName(
-                    $call->name,
-                    $classMethodName
-                )) {
                     return true;
                 }
 
