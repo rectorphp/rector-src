@@ -1,6 +1,7 @@
 {
     "type": "project",
     "require": {
+        "behat/behat": "^3.17",
         "doctrine/dbal": "^4.0",
         "phpunit/phpunit": "^12.0",
         "symfony/console": "^7.0"
