@@ -29,17 +29,17 @@ final class SetRectorsResolverTest extends TestCase
         $this->assertContainsOnlyRules($rectorRulesWithConfiguration);
     }
 
-    public function testResolveWithConfiguration(): void
+    public function testDeprecatedPhpSetsAreEmpty(): void
     {
-        $rectorRulesWithConfiguration = $this->setRectorsResolver->resolveFromFilePathIncludingConfiguration(
-            __DIR__ . '/../../config/set/php73.php'
-        );
-        $this->assertCount(9, $rectorRulesWithConfiguration);
+        $phpSetFilePaths = glob(dirname(__DIR__, 2) . '/config/set/php[0-9]*.php');
+        $this->assertNotEmpty($phpSetFilePaths);
 
-        $this->assertArrayHasKey(0, $rectorRulesWithConfiguration);
-        $this->assertArrayHasKey(8, $rectorRulesWithConfiguration);
-
-        $this->assertContainsOnlyRules($rectorRulesWithConfiguration);
+        foreach ($phpSetFilePaths as $phpSetFilePath) {
+            $this->assertSame(
+                [],
+                $this->setRectorsResolver->resolveFromFilePathIncludingConfiguration($phpSetFilePath)
+            );
+        }
     }
 
     /**

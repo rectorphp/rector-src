@@ -580,4 +580,21 @@ return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->ruleWithConfigurationPhpVersionBound(RenameConstantRector::class, [
         'FILTER_DEFAULT' => 'FILTER_UNSAFE_RAW',
     ], PhpVersion::PHP_85);
+
+    // PHP 8.6
+    // https://wiki.php.net/rfc/deprecations_php_8_6 - deprecated function aliases
+    $rectorConfig->ruleWithConfigurationPhpVersionBound(RenameFunctionRector::class, [
+        'is_integer' => 'is_int',
+        'is_long' => 'is_int',
+        'is_double' => 'is_float',
+        'doubleval' => 'floatval',
+        '_' => 'gettext',
+    ], PhpVersion::PHP_86);
+
+    // https://wiki.php.net/rfc/deprecations_php_8_6#deprecate_define_with_case_insensitive_being_specified
+    $rectorConfig->ruleWithConfigurationPhpVersionBound(
+        RemoveFuncCallArgRector::class,
+        [new RemoveFuncCallArg('define', 2)],
+        PhpVersion::PHP_86
+    );
 };
