@@ -15,6 +15,7 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use Rector\NodeAnalyzer\BinaryOpAnalyzer;
@@ -33,6 +34,14 @@ use Rector\VersionBonding\Contract\RelatedPolyfillInterface;
  */
 final class StrEndsWithRector extends AbstractRector implements MinPhpVersionInterface, RelatedPolyfillInterface
 {
+    /**
+     * @var array<int, string>
+     */
+    private const array OPTIONAL_PARAMETER_NAMES = [
+        3 => 'length',
+        4 => 'case_insensitive',
+    ];
+
     public function __construct(
         private readonly BinaryOpAnalyzer $binaryOpAnalyzer,
         private readonly ValueResolver $valueResolver,
@@ -195,10 +204,7 @@ CODE_SAMPLE
         $needle = $args[1]->value;
         $thirdArgValue = $args[2]->value;
 
-        $isCaseInsensitiveValue = isset($args[4]) ? $this->valueResolver->getValue($args[4]->value) : null;
-
-        // is case insensitive → not valid replacement
-        if ($isCaseInsensitiveValue === true) {
+        if (! $this->hasDefaultLengthAndCaseSensitivity($args)) {
             return null;
         }
 
@@ -212,6 +218,30 @@ CODE_SAMPLE
         $isPositive = $binaryOp instanceof Identical || $binaryOp instanceof Equal;
 
         return $this->buildReturnNode($haystack, $needle, $isPositive);
+    }
+
+    /**
+     * A length compares only the start of the needle, and a case insensitivity that may be true ignores the case
+     *
+     * @param Arg[] $args
+     */
+    private function hasDefaultLengthAndCaseSensitivity(array $args): bool
+    {
+        foreach ($args as $position => $arg) {
+            $name = $arg->name instanceof Identifier
+                ? $arg->name->toString()
+                : self::OPTIONAL_PARAMETER_NAMES[$position] ?? null;
+
+            if ($name === 'length' && ! $this->valueResolver->isNull($arg->value)) {
+                return false;
+            }
+
+            if ($name === 'case_insensitive' && ! $this->valueResolver->isFalse($arg->value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function isUnaryMinusStrlenFuncCallArgValue(Expr $substrOffset, Expr $needle): bool
