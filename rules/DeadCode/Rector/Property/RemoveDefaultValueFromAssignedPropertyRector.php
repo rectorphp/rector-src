@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Rector\DeadCode\Rector\Property;
 
-use PhpParser\Node\VariadicPlaceholder;
-use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
@@ -21,6 +20,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\VariadicPlaceholder;
 use Rector\Configuration\Parameter\FeatureFlags;
 use Rector\NodeAnalyzer\PropertyFetchAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -49,7 +49,7 @@ final class RemoveDefaultValueFromAssignedPropertyRector extends AbstractRector
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
-class SomeClass
+final class SomeClass
 {
     private ?SomeType $someType = null;
 
@@ -61,7 +61,7 @@ class SomeClass
 CODE_SAMPLE
                     ,
                     <<<'CODE_SAMPLE'
-class SomeClass
+final class SomeClass
 {
     private ?SomeType $someType;
 
@@ -89,6 +89,11 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
+        // a child can skip parent::__construct(), so the default value is still needed
+        if (! $node->isFinal() && ! FeatureFlags::treatClassesAsFinal($node)) {
+            return null;
+        }
+
         $constructClassMethod = $node->getMethod(MethodName::CONSTRUCT);
         if (! $constructClassMethod instanceof ClassMethod) {
             return null;
@@ -101,7 +106,6 @@ CODE_SAMPLE
 
         $hasChanged = false;
         $hasEarlyReturn = null;
-        $isFinal = $node->isFinal() || FeatureFlags::treatClassesAsFinal($node);
 
         foreach ($node->getProperties() as $property) {
             // untyped properties are handled by RemoveNullPropertyInitializationRector
@@ -115,10 +119,6 @@ CODE_SAMPLE
 
             // static property can be read before the constructor is called
             if ($property->isStatic()) {
-                continue;
-            }
-
-            if (! $property->isPrivate() && ! $isFinal) {
                 continue;
             }
 
@@ -252,7 +252,7 @@ CODE_SAMPLE
             if ($subNode instanceof StaticCall && $this->isNames($subNode->class, ['parent', 'self', 'static'])) {
                 return true;
             }
-            return array_any($subNode->getRawArgs(), fn(Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg && $this->isName($arg->value, 'this'));
+            return array_any($subNode->getRawArgs(), fn (Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg && $this->isName($arg->value, 'this'));
         });
     }
 
