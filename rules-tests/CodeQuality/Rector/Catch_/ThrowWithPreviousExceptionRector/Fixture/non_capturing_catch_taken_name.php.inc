@@ -27,7 +27,7 @@ class NonCapturingCatchTakenName
         try {
             $someCode = 1;
         } catch (\Exception $e2) {
-            throw new \RuntimeException("$e failed", $e2->getCode(), $e2);
+            throw new \RuntimeException("$e failed", previous: $e2);
         }
     }
 }

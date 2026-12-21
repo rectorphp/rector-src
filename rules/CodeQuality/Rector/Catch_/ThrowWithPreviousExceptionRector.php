@@ -26,6 +26,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\Php\PhpVersionProvider;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
@@ -33,6 +34,7 @@ use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
 use Rector\ValueObject\MethodName;
+use Rector\ValueObject\PhpVersion;
 
 /**
  * @see \Rector\Tests\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector\ThrowWithPreviousExceptionRectorTest
@@ -43,7 +45,8 @@ final class ThrowWithPreviousExceptionRector extends AbstractRector
 
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly PhpVersionProvider $phpVersionProvider
     ) {
     }
 
@@ -75,7 +78,7 @@ class SomeClass
         try {
             $someCode = 1;
         } catch (Throwable $throwable) {
-            throw new \RuntimeException('ups', $throwable->getCode(), $throwable);
+            throw new \RuntimeException('ups', previous: $throwable);
         }
     }
 }
@@ -273,6 +276,16 @@ CODE_SAMPLE
         }
 
         if (! isset($new->getArgs()[1])) {
+            // the caught code belongs to another exception class, keep the new one's own code
+            if ($this->shouldUseNamedPrevious($new)) {
+                $new->args[] = new Arg($caughtThrowableVariable, name: new Identifier('previous'));
+
+                // null the node, to fix broken format preserving printers, see https://github.com/rectorphp/rector/issues/5576
+                $new->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+
+                return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+            }
+
             if ($hasCodeParameter && ! $hasCodeArgument) {
                 // get previous code
                 $new->args[1] = new Arg(
@@ -307,6 +320,19 @@ CODE_SAMPLE
 
         // nothing more to add
         return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+    }
+
+    private function shouldUseNamedPrevious(New_ $new): bool
+    {
+        if (! $this->phpVersionProvider->isAtLeastPhpVersion(PhpVersion::PHP_80)) {
+            return false;
+        }
+
+        if (! $this->hasParameter($new, 'previous')) {
+            return false;
+        }
+
+        return ! $this->hasArgument($new, 'previous');
     }
 
     private function hasParameter(New_ $new, string $parameterName): bool

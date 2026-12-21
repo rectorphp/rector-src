@@ -39,7 +39,7 @@ class TestCommand extends Command
         try {
             $io->writeln('Hello');
         } catch (\Doctrine\DBAL\Exception $e) {
-            throw new \Exception((string)$e, $e->getCode(), $e);
+            throw new \Exception((string)$e, previous: $e);
         }
     }
 }

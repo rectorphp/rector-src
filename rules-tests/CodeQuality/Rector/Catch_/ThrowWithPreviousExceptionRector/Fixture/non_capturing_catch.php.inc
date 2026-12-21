@@ -27,7 +27,7 @@ class NonCapturingCatch
         try {
             $someCode = 1;
         } catch (\LengthException $e) {
-            throw new \LengthException('RSA modulus too short', $e->getCode(), $e);
+            throw new \LengthException('RSA modulus too short', previous: $e);
         }
     }
 }
