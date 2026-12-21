@@ -99,6 +99,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // the constructor of an abstract class runs only if a child calls parent::__construct(), which is optional
+        if ($node->isAbstract()) {
+            return null;
+        }
+
         $hasChanged = false;
         $hasEarlyReturn = null;
         $isFinal = $node->isFinal() || FeatureFlags::treatClassesAsFinal($node);
