@@ -108,5 +108,8 @@ final class ComposerBasedTriggerPackages
         'pest' => [
             'pestphp/pest',
         ],
+        'behat' => [
+            'behat/behat',
+        ],
     ];
 }

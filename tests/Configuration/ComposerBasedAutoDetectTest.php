@@ -9,6 +9,7 @@ use Rector\Configuration\ComposerBasedTriggerPackages;
 use Rector\Configuration\RectorConfigBuilder;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\PHPUnit\Set\PHPUnitSetList;
+use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
 use ReflectionClass;
@@ -39,7 +40,12 @@ final class ComposerBasedAutoDetectTest extends TestCase
             ->withComposerBased();
 
         $this->assertSame(
-            [PHPUnitSetList::COMPOSER_BASED, DoctrineSetList::COMPOSER_BASED, SymfonySetList::COMPOSER_BASED],
+            [
+                PHPUnitSetList::COMPOSER_BASED,
+                DoctrineSetList::COMPOSER_BASED,
+                SymfonySetList::COMPOSER_BASED,
+                SetList::BEHAT_COMPOSER_BASED,
+            ],
             $this->readSets($rectorConfigBuilder)
         );
     }

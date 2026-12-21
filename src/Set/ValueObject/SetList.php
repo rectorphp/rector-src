@@ -29,6 +29,8 @@ final class SetList
 
     public const string BEHAT_ANNOTATIONS_TO_ATTRIBUTES = __DIR__ . '/../../../config/set/behat-annotations-to-attributes.php';
 
+    public const string BEHAT_COMPOSER_BASED = __DIR__ . '/../../../config/set/behat-composer-based.php';
+
     /**
      * All PHP version rules in one set; each rule gates itself by PHP version at runtime
      */
