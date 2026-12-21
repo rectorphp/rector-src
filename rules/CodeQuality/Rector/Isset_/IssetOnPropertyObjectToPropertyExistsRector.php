@@ -20,13 +20,11 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
-use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
@@ -39,7 +37,6 @@ final class IssetOnPropertyObjectToPropertyExistsRector extends AbstractRector
 {
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
-        private readonly ReflectionResolver $reflectionResolver,
         private readonly ValueResolver $valueResolver,
         private readonly BetterNodeFinder $betterNodeFinder
     ) {
@@ -247,10 +244,15 @@ CODE_SAMPLE
             return true;
         }
 
-        $phpPropertyReflection = $this->reflectionResolver->resolvePropertyReflectionFromPropertyFetch($propertyFetch);
-        if (! $phpPropertyReflection instanceof PhpPropertyReflection) {
+        // the class is resolved from the native type as in the replacement, the docblock type can be an intersection
+        // with a generic parent, e.g. after "instanceof self"
+        $classReflection = $this->matchPropertyTypeClassReflection($propertyFetch);
+        $propertyName = $propertyFetch->name->toString();
+        if (! $classReflection instanceof ClassReflection || ! $classReflection->hasNativeProperty($propertyName)) {
             return false;
         }
+
+        $phpPropertyReflection = $classReflection->getNativeProperty($propertyName);
 
         // a property without a type is null until it is set, a typed one is uninitialized
         if (! $phpPropertyReflection->hasNativeType()) {
