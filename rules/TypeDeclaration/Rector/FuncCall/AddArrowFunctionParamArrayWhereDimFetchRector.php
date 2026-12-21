@@ -239,8 +239,14 @@ CODE_SAMPLE
         // array_map() never passes null or false to the callback, e.g. preg_split() returns list<string>|false
         $type = TypeCombinator::removeNull(TypeCombinator::remove($type, new ConstantBooleanType(false)));
 
-        if (! $type->isArray()->yes()) {
+        // unknown items are typed as before
+        if ($type instanceof MixedType) {
             return false;
+        }
+
+        // e.g. iterable or array|string can have any items
+        if (! $type->isArray()->yes()) {
+            return true;
         }
 
         $itemType = $type->getIterableValueType();
