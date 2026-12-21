@@ -14,6 +14,8 @@ use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\NodeVisitorAbstract;
@@ -91,7 +93,7 @@ final class AssignedToNodeVisitor extends NodeVisitorAbstract implements Decorat
     }
 
     /**
-     * Only array dim fetch chains, foreach value variables keep their own handling
+     * Only array dim fetch chains and properties, foreach value variables keep their own handling
      */
     private function markForeachTarget(Expr $expr): void
     {
@@ -102,6 +104,12 @@ final class AssignedToNodeVisitor extends NodeVisitorAbstract implements Decorat
                 }
             }
 
+            return;
+        }
+
+        // a property is written on each iteration, e.g. foreach ($definitions as $this->currentId => $definition)
+        if ($expr instanceof PropertyFetch || $expr instanceof StaticPropertyFetch) {
+            $expr->setAttribute(AttributeKey::IS_BEING_ASSIGNED, true);
             return;
         }
 
