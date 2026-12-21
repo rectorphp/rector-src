@@ -236,7 +236,7 @@ CODE_SAMPLE
      */
     private function hasNonArrayItems(Type $type): bool
     {
-        // the callback never gets null or false, e.g. of preg_split(), the call throws on them
+        // array_map() never passes null or false to the callback, e.g. preg_split() returns list<string>|false
         $type = TypeCombinator::removeNull(TypeCombinator::remove($type, new ConstantBooleanType(false)));
 
         if (! $type->isArray()->yes()) {
