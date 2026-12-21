@@ -13,9 +13,11 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -234,6 +236,9 @@ CODE_SAMPLE
      */
     private function hasNonArrayItems(Type $type): bool
     {
+        // the callback never gets null or false, e.g. of preg_split(), the call throws on them
+        $type = TypeCombinator::removeNull(TypeCombinator::remove($type, new ConstantBooleanType(false)));
+
         if (! $type->isArray()->yes()) {
             return false;
         }
