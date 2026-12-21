@@ -61,8 +61,8 @@ use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitorAbstract;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\NodeCallbackScope;
 use PHPStan\Analyser\NodeScopeResolver;
@@ -448,20 +448,12 @@ final readonly class PHPStanNodeScopeResolver
 
     private function decorateWithScope(Expr $expr, MutatingScope $mutatingScope): void
     {
-        $nodeTraverser = new NodeTraverser();
-        $nodeTraverser->addVisitor(new class($mutatingScope) extends NodeVisitorAbstract {
-            public function __construct(
-                private readonly MutatingScope $mutatingScope
-            ) {
+        // keep the scope PHPStan already attached, it is more precise than the foreach one
+        foreach ((new NodeFinder())->findInstanceOf($expr, Node::class) as $node) {
+            if (! $node->getAttribute(AttributeKey::SCOPE) instanceof MutatingScope) {
+                $node->setAttribute(AttributeKey::SCOPE, $mutatingScope);
             }
-
-            public function enterNode(Node $node): null
-            {
-                $node->setAttribute(AttributeKey::SCOPE, $this->mutatingScope);
-                return null;
-            }
-        });
-        $nodeTraverser->traverse([$expr]);
+        }
     }
 
     private function processAssign(Assign|AssignOp|AssignRef $assign, MutatingScope $mutatingScope): void

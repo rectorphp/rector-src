@@ -93,7 +93,7 @@ final class AssignedToNodeVisitor extends NodeVisitorAbstract implements Decorat
     }
 
     /**
-     * Only array dim fetch chains, foreach value variables keep their own handling
+     * Only array dim fetch chains and properties, foreach value variables keep their own handling
      */
     private function markForeachTarget(Expr $expr): void
     {
