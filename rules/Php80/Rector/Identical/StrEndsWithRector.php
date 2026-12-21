@@ -15,7 +15,6 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\UnaryMinus;
-use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use Rector\NodeAnalyzer\BinaryOpAnalyzer;
@@ -34,14 +33,6 @@ use Rector\VersionBonding\Contract\RelatedPolyfillInterface;
  */
 final class StrEndsWithRector extends AbstractRector implements MinPhpVersionInterface, RelatedPolyfillInterface
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array OPTIONAL_PARAMETER_NAMES = [
-        3 => 'length',
-        4 => 'case_insensitive',
-    ];
-
     public function __construct(
         private readonly BinaryOpAnalyzer $binaryOpAnalyzer,
         private readonly ValueResolver $valueResolver,
@@ -189,9 +180,20 @@ CODE_SAMPLE
         }
 
         $substrCompareFuncCall = $funcCallAndExpr->getFuncCall();
+        if ($substrCompareFuncCall->isFirstClassCallable()) {
+            return null;
+        }
 
-        $args = $substrCompareFuncCall->getArgs();
-        if (count($args) < 2) {
+        foreach ($substrCompareFuncCall->getArgs() as $arg) {
+            if ($arg->unpack) {
+                return null;
+            }
+        }
+
+        $haystackArg = $substrCompareFuncCall->getArg('haystack', 0);
+        $needleArg = $substrCompareFuncCall->getArg('needle', 1);
+        $offsetArg = $substrCompareFuncCall->getArg('offset', 2);
+        if (! $haystackArg instanceof Arg || ! $needleArg instanceof Arg || ! $offsetArg instanceof Arg) {
             return null;
         }
 
@@ -200,48 +202,41 @@ CODE_SAMPLE
             return null;
         }
 
-        $haystack = $args[0]->value;
-        $needle = $args[1]->value;
-        $thirdArgValue = $args[2]->value;
+        $needle = $needleArg->value;
 
-        if (! $this->hasDefaultLengthAndCaseSensitivity($args)) {
+        $caseInsensitiveArg = $substrCompareFuncCall->getArg('case_insensitive', 4);
+        if ($caseInsensitiveArg instanceof Arg && ! $this->valueResolver->isFalse($caseInsensitiveArg->value)) {
+            return null;
+        }
+
+        $lengthArg = $substrCompareFuncCall->getArg('length', 3);
+        if ($lengthArg instanceof Arg && ! $this->isFullNeedleLength($lengthArg->value, $needle)) {
             return null;
         }
 
         if (
-            ! $this->isUnaryMinusStrlenFuncCallArgValue($thirdArgValue, $needle) &&
-            ! $this->isHardCodedLNumberAndString($thirdArgValue, $needle)
+            ! $this->isUnaryMinusStrlenFuncCallArgValue($offsetArg->value, $needle) &&
+            ! $this->isHardCodedLNumberAndString($offsetArg->value, $needle)
         ) {
             return null;
         }
 
         $isPositive = $binaryOp instanceof Identical || $binaryOp instanceof Equal;
 
-        return $this->buildReturnNode($haystack, $needle, $isPositive);
+        return $this->buildReturnNode($haystackArg->value, $needle, $isPositive);
     }
 
-    /**
-     * A length compares only the start of the needle, and a case insensitivity that may be true ignores the case
-     *
-     * @param Arg[] $args
-     */
-    private function hasDefaultLengthAndCaseSensitivity(array $args): bool
+    private function isFullNeedleLength(Expr $length, Expr $needle): bool
     {
-        foreach ($args as $position => $arg) {
-            $name = $arg->name instanceof Identifier
-                ? $arg->name->toString()
-                : self::OPTIONAL_PARAMETER_NAMES[$position] ?? null;
-
-            if ($name === 'length' && ! $this->valueResolver->isNull($arg->value)) {
-                return false;
-            }
-
-            if ($name === 'case_insensitive' && ! $this->valueResolver->isFalse($arg->value)) {
-                return false;
-            }
+        if ($this->valueResolver->isNull($length)) {
+            return true;
         }
 
-        return true;
+        if ($length instanceof Int_ && $needle instanceof String_) {
+            return $length->value === strlen($needle->value);
+        }
+
+        return $this->isStrlenOf($length, $needle);
     }
 
     private function isUnaryMinusStrlenFuncCallArgValue(Expr $substrOffset, Expr $needle): bool
@@ -250,11 +245,14 @@ CODE_SAMPLE
             return false;
         }
 
-        if (! $substrOffset->expr instanceof FuncCall) {
+        return $this->isStrlenOf($substrOffset->expr, $needle);
+    }
+
+    private function isStrlenOf(Expr $funcCall, Expr $needle): bool
+    {
+        if (! $funcCall instanceof FuncCall) {
             return false;
         }
-
-        $funcCall = $substrOffset->expr;
 
         if (! $this->isName($funcCall, 'strlen')) {
             return false;
