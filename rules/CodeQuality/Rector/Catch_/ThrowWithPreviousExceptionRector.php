@@ -6,6 +6,10 @@ namespace Rector\CodeQuality\Rector\Catch_;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Throw_;
@@ -13,6 +17,8 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
 use PHPStan\Reflection\ExtendedParameterReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
@@ -20,6 +26,8 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -34,7 +42,8 @@ final class ThrowWithPreviousExceptionRector extends AbstractRector
     private const int DEFAULT_EXCEPTION_ARGUMENT_POSITION = 2;
 
     public function __construct(
-        private readonly ReflectionProvider $reflectionProvider
+        private readonly ReflectionProvider $reflectionProvider,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -81,21 +90,76 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [Catch_::class];
+        return [Catch_::class, ClassMethod::class, Function_::class, Closure::class, FileNode::class];
     }
 
     /**
-     * @param Catch_ $node
+     * @param Catch_|ClassMethod|Function_|Closure|FileNode $node
      */
     public function refactor(Node $node): ?Node
     {
-        $caughtThrowableVariable = $node->var;
-        if (! $caughtThrowableVariable instanceof Variable) {
+        if (! $node instanceof Catch_) {
+            if (! $this->refactorNonCapturingCatches($node)) {
+                return null;
+            }
+
+            return $node;
+        }
+
+        if (! $node->var instanceof Variable) {
             return null;
         }
 
+        if (! $this->refactorCatch($node, $node->var)) {
+            return null;
+        }
+
+        return $node;
+    }
+
+    /**
+     * Catch without a variable gets $e, numbered when the name is taken
+     */
+    private function refactorNonCapturingCatches(ClassMethod|Function_|Closure|FileNode $node): bool
+    {
+        if ($node->stmts === null) {
+            return false;
+        }
+
+        $scopeNodes = $node instanceof FileNode ? $node->stmts : [$node];
+
+        /** @var Catch_[] $catches */
+        $catches = $this->betterNodeFinder->findInstancesOfScoped($scopeNodes, Catch_::class);
+
+        $nonCapturingCatches = array_filter($catches, fn (Catch_ $catch): bool => ! $catch->var instanceof Variable);
+        if ($nonCapturingCatches === []) {
+            return false;
+        }
+
+        if ($this->hasHiddenVariableAccess($scopeNodes)) {
+            return false;
+        }
+
+        $variableName = $this->resolveFreeVariableName($scopeNodes);
+
+        $hasChanged = false;
+        foreach ($nonCapturingCatches as $nonCapturingCatch) {
+            $caughtThrowableVariable = new Variable($variableName);
+            if (! $this->refactorCatch($nonCapturingCatch, $caughtThrowableVariable)) {
+                continue;
+            }
+
+            $nonCapturingCatch->var = $caughtThrowableVariable;
+            $hasChanged = true;
+        }
+
+        return $hasChanged;
+    }
+
+    private function refactorCatch(Catch_ $catch, Variable $caughtThrowableVariable): bool
+    {
         $isChanged = false;
-        $this->traverseNodesWithCallable($node->stmts, function (Node $node) use (
+        $this->traverseNodesWithCallable($catch->stmts, function (Node $node) use (
             $caughtThrowableVariable,
             &$isChanged
         ): ?int {
@@ -112,11 +176,50 @@ CODE_SAMPLE
             return $result;
         });
 
-        if (! $isChanged) {
-            return null;
+        return $isChanged;
+    }
+
+    /**
+     * @param Node[] $nodes
+     */
+    private function hasHiddenVariableAccess(array $nodes): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst($nodes, function (Node $node): bool {
+            if ($node instanceof Variable) {
+                return ! is_string($node->name);
+            }
+
+            if ($node instanceof Eval_ || $node instanceof Include_) {
+                return true;
+            }
+
+            return $node instanceof FuncCall && $this->isNames(
+                $node,
+                ['compact', 'extract', 'get_defined_vars', 'parse_str']
+            );
+        });
+    }
+
+    /**
+     * @param Node[] $nodes
+     */
+    private function resolveFreeVariableName(array $nodes): string
+    {
+        $usedVariableNames = [];
+        foreach ($this->betterNodeFinder->findInstanceOf($nodes, Variable::class) as $variable) {
+            if (is_string($variable->name)) {
+                $usedVariableNames[] = $variable->name;
+            }
         }
 
-        return $node;
+        $variableName = 'e';
+        $count = 2;
+        while (in_array($variableName, $usedVariableNames, true)) {
+            $variableName = 'e' . $count;
+            ++$count;
+        }
+
+        return $variableName;
     }
 
     private function refactorThrow(Throw_ $throw, Variable $caughtThrowableVariable): ?int
