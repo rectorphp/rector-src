@@ -107,6 +107,11 @@ CODE_SAMPLE
 
     private function isComparedByContent(Type $type): bool
     {
+        // enum cases are compared by identity with == too
+        if ($type->isEnum()->yes()) {
+            return false;
+        }
+
         return ! $type->isObject()->no() || ! $type->isArray()->no();
     }
 }
