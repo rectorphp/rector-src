@@ -27,7 +27,7 @@ class EmptyBrackets
         try {
             $someCode = 1;
         } catch (\Throwable $throwable) {
-            throw new \RuntimeException($throwable->getMessage(), $throwable->getCode(), $throwable);
+            throw new \RuntimeException($throwable->getMessage(), previous: $throwable);
         }
     }
 }

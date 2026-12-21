@@ -27,7 +27,7 @@ class Fixture
         try {
             $someCode = 1;
         } catch (\Throwable $throwable) {
-            throw new \RuntimeException('ups', $throwable->getCode(), $throwable);
+            throw new \RuntimeException('ups', previous: $throwable);
         }
     }
 }
