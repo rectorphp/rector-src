@@ -152,7 +152,8 @@ CODE_SAMPLE
                 continue;
             }
 
-            $nonCapturingCatch->var = $caughtThrowableVariable;
+            // own node, a rule looking for uses of the caught variable must not skip them as the catch variable
+            $nonCapturingCatch->var = new Variable($variableName);
             $hasChanged = true;
         }
 
