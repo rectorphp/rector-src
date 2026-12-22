@@ -15,6 +15,7 @@ use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -33,6 +34,7 @@ use Rector\PhpParser\NodeFinder\PropertyFetchFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
+use Rector\ValueObject\MethodName;
 
 /**
  * @see \Rector\Tests\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector\RemoveUnusedPrivatePropertyRectorTest
@@ -160,7 +162,49 @@ CODE_SAMPLE
             return true;
         }
 
-        return $this->propertyWriteonlyAnalyzer->arePropertyFetchesExclusivelyBeingAssignedTo($propertyFetches);
+        if (! $this->propertyWriteonlyAnalyzer->arePropertyFetchesExclusivelyBeingAssignedTo($propertyFetches)) {
+            return false;
+        }
+
+        // removing the assign would leave the constructor parameter unused
+        return ! $this->isOnlyUseOfConstructorParam($class, $propertyName);
+    }
+
+    private function isOnlyUseOfConstructorParam(Class_ $class, string $propertyName): bool
+    {
+        $constructClassMethod = $class->getMethod(MethodName::CONSTRUCT);
+        if (! $constructClassMethod instanceof ClassMethod) {
+            return false;
+        }
+
+        foreach ($constructClassMethod->params as $param) {
+            $paramName = $this->getName($param->var);
+            if ($paramName === null) {
+                continue;
+            }
+
+            $variables = $this->betterNodeFinder->find(
+                (array) $constructClassMethod->stmts,
+                fn (Node $node): bool => $node instanceof Variable && $this->isName($node, $paramName)
+            );
+            if (count($variables) !== 1) {
+                continue;
+            }
+
+            $assign = $this->betterNodeFinder->findFirst(
+                (array) $constructClassMethod->stmts,
+                static fn (Node $node): bool => $node instanceof Assign && $node->expr === $variables[0]
+            );
+            if ($assign instanceof Assign && $this->propertyFetchFinder->isLocalPropertyFetchByName(
+                $assign->var,
+                $class,
+                $propertyName
+            )) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function shouldSkipClass(Class_ $class): bool

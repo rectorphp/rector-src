@@ -23,9 +23,12 @@ namespace Rector\Tests\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRecto
 
 final class KeepSideEffectOfAssignedCall
 {
+    private $name;
+
     public function __construct(Factory $factory, string $name)
     {
         $factory->connect();
+        $this->name = $name;
     }
 }
 
