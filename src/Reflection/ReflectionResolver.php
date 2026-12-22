@@ -20,6 +20,7 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\Php\PhpPropertyReflection;
@@ -131,7 +132,7 @@ final readonly class ReflectionResolver
     /**
      * @param class-string $className
      */
-    public function resolveMethodReflection(string $className, string $methodName, ?Scope $scope): ?MethodReflection
+    public function resolveMethodReflection(string $className, string $methodName, ?Scope $scope): ?ExtendedMethodReflection
     {
         return $this->methodReflectionResolver->resolveMethodReflection($className, $methodName, $scope);
     }
@@ -238,7 +239,7 @@ final readonly class ReflectionResolver
         return $this->resolveMethodReflection($className, MethodName::CONSTRUCT, $scope);
     }
 
-    public function resolveConstructorReflectionFromAttribute(Attribute $attribute): ?MethodReflection
+    public function resolveConstructorReflectionFromAttribute(Attribute $attribute): ?ExtendedMethodReflection
     {
         $attributeClassType = $this->nodeTypeResolver->getType($attribute->name);
         $className = ClassNameFromObjectTypeResolver::resolve($attributeClassType);

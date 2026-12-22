@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Param;
 use PhpParser\Node\VariadicPlaceholder;
+use PHPStan\Reflection\ExtendedParameterReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Type\CallableType;
@@ -166,7 +167,7 @@ CODE_SAMPLE
 
     private function updateClosureWithTypes(
         string $className,
-        ParameterReflection $parameter,
+        ExtendedParameterReflection $parameter,
         Closure $closure,
         Type $keyType,
         Type $valueType

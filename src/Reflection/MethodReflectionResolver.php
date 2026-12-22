@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Rector\Reflection;
 
 use PHPStan\Analyser\Scope;
-use PHPStan\Reflection\MethodReflection;
+use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 
 final readonly class MethodReflectionResolver
@@ -18,7 +18,7 @@ final readonly class MethodReflectionResolver
     /**
      * @param class-string $className
      */
-    public function resolveMethodReflection(string $className, string $methodName, ?Scope $scope): ?MethodReflection
+    public function resolveMethodReflection(string $className, string $methodName, ?Scope $scope): ?ExtendedMethodReflection
     {
         if (! $this->reflectionProvider->hasClass($className)) {
             return null;
