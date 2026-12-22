@@ -21,7 +21,6 @@ use PhpParser\Node\Scalar\String_;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
-use Rector\Util\PhpVersionFactory;
 
 /**
  * @see \Rector\Tests\CodingStyle\Rector\FuncCall\VersionCompareFuncCallToConstantRector\VersionCompareFuncCallToConstantRectorTest
@@ -47,6 +46,8 @@ final class VersionCompareFuncCallToConstantRector extends AbstractRector
         '<=' => SmallerOrEqual::class,
         'le' => SmallerOrEqual::class,
     ];
+
+    private const string FULL_VERSION_REGEX = '#^\d+\.\d+\.\d+$#';
 
     public function getRuleDefinition(): RuleDefinition
     {
@@ -123,7 +124,34 @@ CODE_SAMPLE
         $operator = $args[2]->value;
         $comparisonClass = self::OPERATOR_TO_COMPARISON[$operator->value];
 
+        if (! $this->isComparisonSafe($args[0]->value, $args[1]->value, $comparisonClass)) {
+            return null;
+        }
+
         return new $comparisonClass($left, $right);
+    }
+
+    /**
+     * Short or suffixed version, e.g. "7.4" or "8.0-dev", is lower than "7.4.0" in version_compare()
+     *
+     * @param class-string<BinaryOp> $comparisonClass
+     */
+    private function isComparisonSafe(Expr $left, Expr $right, string $comparisonClass): bool
+    {
+        if ($right instanceof String_ && ! $this->isFullVersion($right->value)) {
+            return in_array($comparisonClass, [Smaller::class, GreaterOrEqual::class], true);
+        }
+
+        if ($left instanceof String_ && ! $this->isFullVersion($left->value)) {
+            return in_array($comparisonClass, [Greater::class, SmallerOrEqual::class], true);
+        }
+
+        return true;
+    }
+
+    private function isFullVersion(string $version): bool
+    {
+        return preg_match(self::FULL_VERSION_REGEX, $version) === 1;
     }
 
     private function isPhpVersionConstant(Expr $expr): bool
@@ -150,7 +178,20 @@ CODE_SAMPLE
             return null;
         }
 
-        $value = PhpVersionFactory::createIntVersion($expr->value);
-        return new Int_($value);
+        $versionParts = explode('.', $expr->value);
+
+        if (count($versionParts) > 3) {
+            return null;
+        }
+
+        return new Int_($this->createVersionId($versionParts));
+    }
+
+    /**
+     * @param string[] $versionParts
+     */
+    private function createVersionId(array $versionParts): int
+    {
+        return (int) $versionParts[0] * 10000 + (int) ($versionParts[1] ?? 0) * 100 + (int) ($versionParts[2] ?? 0);
     }
 }
