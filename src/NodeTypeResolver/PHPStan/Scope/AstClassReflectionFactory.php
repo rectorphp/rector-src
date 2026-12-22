@@ -30,11 +30,13 @@ use PHPStan\Reflection\ClassReflectionFactory;
 final class AstClassReflectionFactory
 {
     /**
-     * Last rebuilt reflection per class, keyed by file and class node, with the hash of the class content it was built from
+     * Last rebuilt reflection per class of the current file, keyed by class name, with the hash of the class content it was built from
      *
      * @var array<string, array{string, ClassReflection}>
      */
     private array $classReflectionsByClass = [];
+
+    private ?string $currentFilePath = null;
 
     public function __construct(
         private readonly Reflector $reflector,
@@ -48,9 +50,16 @@ final class AstClassReflectionFactory
         $filePath = $mutatingScope->getFile();
         $namespace = $mutatingScope->getNamespace();
 
+        // files are processed one after another, so the reflections of a finished file are never asked again;
+        // drop them, otherwise every changed class of the whole run stays in memory
+        if ($this->currentFilePath !== $filePath) {
+            $this->currentFilePath = $filePath;
+            $this->classReflectionsByClass = [];
+        }
+
         // the class node is refreshed on every change in it, while its members often stay the same between passes;
         // reuse the reflection built from the same content, so its cache key and member caches are not created again
-        $classKey = $filePath . ':' . $namespace . '\\' . $classLike->name;
+        $classKey = $namespace . '\\' . $classLike->name;
         // Hashing needs deterministic content, without Rector's output formatting and AST adjustments.
         $contentHash = hash('xxh128', $this->standardPrinter->prettyPrint([$classLike]));
 
