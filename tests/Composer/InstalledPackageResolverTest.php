@@ -76,6 +76,9 @@ final class InstalledPackageResolverTest extends TestCase
 
         // any other non-"project" distributed type behaves the same way
         yield 'symfony-bundle' => [__DIR__ . '/Fixture/InstalledPackageResolver/symfony_bundle_composer_json'];
+
+        // a missing "type" is a library too, as Composer defaults to it
+        yield 'no type' => [__DIR__ . '/Fixture/InstalledPackageResolver/no_type_composer_json'];
     }
 
     public function testProjectTypeKeepsInstalledVersionOverDeclaredRange(): void
