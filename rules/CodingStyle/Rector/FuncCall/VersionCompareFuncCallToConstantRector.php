@@ -21,7 +21,6 @@ use PhpParser\Node\Scalar\String_;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
-use Rector\Util\PhpVersionFactory;
 
 /**
  * @see \Rector\Tests\CodingStyle\Rector\FuncCall\VersionCompareFuncCallToConstantRector\VersionCompareFuncCallToConstantRectorTest
@@ -150,7 +149,10 @@ CODE_SAMPLE
             return null;
         }
 
-        $value = PhpVersionFactory::createIntVersion($expr->value);
+        // PHP_VERSION_ID includes the patch version, e.g. 5.3.7 is 50307
+        $versionParts = explode('.', $expr->value);
+        $value = (int) $versionParts[0] * 10000 + (int) ($versionParts[1] ?? 0) * 100 + (int) ($versionParts[2] ?? 0);
+
         return new Int_($value);
     }
 }
