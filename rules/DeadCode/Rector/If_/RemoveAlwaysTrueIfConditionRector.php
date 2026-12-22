@@ -9,6 +9,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
@@ -245,6 +246,11 @@ CODE_SAMPLE
 
             // global constant value can differ per environment, e.g. APP_DEBUG
             if ($node instanceof ConstFetch && ! $this->isNames($node, ['true', 'false', 'null'])) {
+                return true;
+            }
+
+            // class constant value comes from the installed package version, e.g. Kernel::VERSION_ID
+            if ($node instanceof ClassConstFetch && ! $this->isName($node->name, 'class')) {
                 return true;
             }
 
