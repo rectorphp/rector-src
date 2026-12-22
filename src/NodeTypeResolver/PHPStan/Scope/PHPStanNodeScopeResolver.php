@@ -134,15 +134,7 @@ final readonly class PHPStanNodeScopeResolver
      */
     private function fillScope(array $stmts, MutatingScope $scope): void
     {
-        $stmtListsWithLabels = [];
-        $nodeCallback = function (Node $node, MutatingScope $mutatingScope) use (&$nodeCallback, &$stmtListsWithLabels): void {
-            if (NodeGroup::isStmtAwareNode($node)) {
-                $nodeStmts = $node->stmts ?? [];
-                if (array_any($nodeStmts, static fn (Stmt $stmt): bool => $stmt instanceof Label)) {
-                    $stmtListsWithLabels[] = $nodeStmts;
-                }
-            }
-
+        $nodeCallback = function (Node $node, MutatingScope $mutatingScope) use (&$nodeCallback): void {
             if ($mutatingScope instanceof NodeCallbackScope) {
                 $mutatingScope = $mutatingScope->toWalkScope();
             }
@@ -329,40 +321,6 @@ final readonly class PHPStanNodeScopeResolver
         };
 
         $this->nodeScopeResolverProcessNodes($stmts, $scope, $nodeCallback);
-
-        while ($stmtListsWithLabels !== []) {
-            $this->processStatementsAfterLabels(array_pop($stmtListsWithLabels), $nodeCallback);
-        }
-    }
-
-    /**
-     * @param Stmt[] $stmts
-     * @param callable(Node $node, MutatingScope $scope): void $nodeCallback
-     */
-    private function processStatementsAfterLabels(array $stmts, callable $nodeCallback): void
-    {
-        $labelScope = null;
-        $unscopedStmts = [];
-        foreach ($stmts as $stmt) {
-            if ($stmt instanceof Label) {
-                if ($unscopedStmts !== [] && $labelScope instanceof MutatingScope) {
-                    $this->nodeScopeResolverProcessNodes($unscopedStmts, $labelScope, $nodeCallback);
-                }
-
-                $labelScope = $stmt->getAttribute(AttributeKey::SCOPE);
-                $unscopedStmts = [];
-                continue;
-            }
-
-            if ($labelScope instanceof MutatingScope && ! $stmt->getAttribute(AttributeKey::SCOPE) instanceof MutatingScope) {
-                $unscopedStmts[] = $stmt;
-            }
-        }
-
-        // PHPStan skips unreachable statements after a label without reporting an UnreachableStatementNode.
-        if ($unscopedStmts !== [] && $labelScope instanceof MutatingScope) {
-            $this->nodeScopeResolverProcessNodes($unscopedStmts, $labelScope, $nodeCallback);
-        }
     }
 
     private function processYield(Yield_ $yield, MutatingScope $mutatingScope): void
