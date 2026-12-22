@@ -175,7 +175,7 @@ CODE_SAMPLE
         }
 
         if ($node instanceof MethodCall || $node instanceof StaticCall) {
-            return $this->refactorExpectedMessage($node);
+            return $this->refactorExpectedMessage($node) ? $node : null;
         }
 
         if ($node instanceof Attribute) {
@@ -338,10 +338,10 @@ CODE_SAMPLE
         return new Concat($this->createClassConstFetch($string, $className), new String_($suffix));
     }
 
-    private function refactorExpectedMessage(MethodCall|StaticCall $call): MethodCall|StaticCall|null
+    private function refactorExpectedMessage(MethodCall|StaticCall $call): bool
     {
         if ($call->isFirstClassCallable() || ! $this->isNames($call->name, self::EXPECT_MESSAGE_METHODS)) {
-            return null;
+            return false;
         }
 
         $hasChanged = false;
@@ -359,7 +359,7 @@ CODE_SAMPLE
             $hasChanged = true;
         }
 
-        return $hasChanged ? $call : null;
+        return $hasChanged;
     }
 
     /**
@@ -371,26 +371,32 @@ CODE_SAMPLE
     {
         $hasChanged = false;
         $this->traverseNodesWithCallable($nodes, function (Node $node) use (&$hasChanged): null {
-            if ($node instanceof Arg || $node instanceof ArrayItem) {
-                $properties = ['value'];
-            } elseif ($node instanceof Concat) {
-                $properties = ['left', 'right'];
-            } else {
+            if (($node instanceof Arg || $node instanceof ArrayItem) && $node->value instanceof String_) {
+                $expr = $this->createEmbeddedClassConcat($node->value);
+                if ($expr instanceof Expr) {
+                    $node->value = $expr;
+                    $hasChanged = true;
+                }
+            }
+
+            if (! $node instanceof Concat) {
                 return null;
             }
 
-            foreach ($properties as $property) {
-                if (! $node->{$property} instanceof String_) {
-                    continue;
+            if ($node->left instanceof String_) {
+                $expr = $this->createEmbeddedClassConcat($node->left);
+                if ($expr instanceof Expr) {
+                    $node->left = $expr;
+                    $hasChanged = true;
                 }
+            }
 
-                $expr = $this->createEmbeddedClassConcat($node->{$property});
-                if (! $expr instanceof Expr) {
-                    continue;
+            if ($node->right instanceof String_) {
+                $expr = $this->createEmbeddedClassConcat($node->right);
+                if ($expr instanceof Expr) {
+                    $node->right = $expr;
+                    $hasChanged = true;
                 }
-
-                $node->{$property} = $expr;
-                $hasChanged = true;
             }
 
             return null;
@@ -436,12 +442,12 @@ CODE_SAMPLE
             $exprs[] = new String_($text);
         }
 
-        $expr = array_shift($exprs);
-        foreach ($exprs as $nextExpr) {
-            $expr = new Concat($expr, $nextExpr);
+        $concat = null;
+        foreach ($exprs as $expr) {
+            $concat = $concat instanceof Expr ? new Concat($concat, $expr) : $expr;
         }
 
-        return $expr;
+        return $concat;
     }
 
     private function createClassConstFetch(String_ $string, string $className): ClassConstFetch
