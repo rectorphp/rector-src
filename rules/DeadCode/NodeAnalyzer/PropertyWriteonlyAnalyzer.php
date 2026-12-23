@@ -38,13 +38,18 @@ final readonly class PropertyWriteonlyAnalyzer
 
     public function __construct(
         private BetterNodeFinder $betterNodeFinder,
-        private NodeNameResolver $nodeNameResolver
+        private NodeNameResolver $nodeNameResolver,
+        private IncludedFileAnalyzer $includedFileAnalyzer
     ) {
     }
 
     public function hasClassDynamicPropertyNames(Class_ $class): bool
     {
         return (bool) $this->betterNodeFinder->findFirst($class, function (Node $node): bool {
+            if ($this->includedFileAnalyzer->isIncludedFile($node)) {
+                return true;
+            }
+
             if ($node instanceof FuncCall && $this->isObjectReadingFuncCallOnThis($node)) {
                 return true;
             }

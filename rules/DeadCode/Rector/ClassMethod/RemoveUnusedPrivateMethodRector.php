@@ -13,6 +13,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
+use Rector\DeadCode\NodeAnalyzer\IncludedFileAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\IsClassMethodUsedAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
@@ -32,7 +33,8 @@ final class RemoveUnusedPrivateMethodRector extends AbstractRector
         private readonly IsClassMethodUsedAnalyzer $isClassMethodUsedAnalyzer,
         private readonly ReflectionResolver $reflectionResolver,
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly DataProviderMethodsFinder $dataProviderMethodsFinder
+        private readonly DataProviderMethodsFinder $dataProviderMethodsFinder,
+        private readonly IncludedFileAnalyzer $includedFileAnalyzer
     ) {
     }
 
@@ -133,6 +135,10 @@ CODE_SAMPLE
             $scope ??= ScopeFetcher::fetch($node);
             if ($this->isClassMethodUsedAnalyzer->isClassMethodUsed($node, $classStmt, $scope)) {
                 continue;
+            }
+
+            if (! $hasChanged && $this->includedFileAnalyzer->hasIncludedFile($node)) {
+                return null;
             }
 
             unset($node->stmts[$classStmtKey]);

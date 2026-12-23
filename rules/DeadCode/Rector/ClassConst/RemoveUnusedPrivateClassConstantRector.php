@@ -9,6 +9,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassConst;
 use PhpParser\Node\Stmt\Enum_;
 use PHPStan\Reflection\ClassReflection;
+use Rector\DeadCode\NodeAnalyzer\IncludedFileAnalyzer;
 use Rector\NodeManipulator\ClassConstManipulator;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
@@ -22,7 +23,8 @@ final class RemoveUnusedPrivateClassConstantRector extends AbstractRector
 {
     public function __construct(
         private readonly ClassConstManipulator $classConstManipulator,
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly IncludedFileAnalyzer $includedFileAnalyzer
     ) {
     }
 
@@ -89,6 +91,10 @@ CODE_SAMPLE
         }
 
         if ($unusedClassConstKeys === []) {
+            return null;
+        }
+
+        if ($this->includedFileAnalyzer->hasIncludedFile($node)) {
             return null;
         }
 
