@@ -212,6 +212,12 @@ CODE_SAMPLE
             );
         }
 
+        // another file can unset a property that is not private, reading it then throws or warns
+        if ($classReflection->hasNativeProperty($propertyFetchName)
+            && ! $classReflection->getNativeProperty($propertyFetchName)->isPrivate()) {
+            return null;
+        }
+
         if ($isNegated) {
             return $this->createIdenticalToNull($issetExpr);
         }
