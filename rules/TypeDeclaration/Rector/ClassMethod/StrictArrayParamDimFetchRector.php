@@ -40,6 +40,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitor;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
@@ -516,12 +517,26 @@ CODE_SAMPLE
     }
 
     /**
-     * Closure held in an array is called by unknown code, assigned closure can be called with a non-array value
+     * Closure passed to a call, returned or held in an array is called by unknown code,
+     * assigned closure can be called with a non-array value
      */
     private function isClosureWithUnknownArg(Closure $closure, int $position): bool
     {
         $newStmts = $this->getFile()
             ->getNewStmts();
+
+        // e.g. $this->app->bind(Foo::class, function ($app) { ... }); the container passes itself
+        /** @var Arg[] $args */
+        $args = $this->betterNodeFinder->findInstanceOf($newStmts, Arg::class);
+        if (array_any($args, fn (Arg $arg): bool => $arg->value === $closure)) {
+            return true;
+        }
+
+        /** @var Return_[] $returns */
+        $returns = $this->betterNodeFinder->findInstanceOf($newStmts, Return_::class);
+        if (array_any($returns, fn (Return_ $return): bool => $return->expr === $closure)) {
+            return true;
+        }
 
         /** @var ArrayItem[] $arrayItems */
         $arrayItems = $this->betterNodeFinder->findInstanceOf($newStmts, ArrayItem::class);
