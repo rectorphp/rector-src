@@ -88,7 +88,13 @@ CODE_SAMPLE
      */
     private function getParts(String_ $string, array $classNames): array
     {
-        $quotedClassNames = array_map(preg_quote(...), $classNames);
+        // "::class" has no leading backslash, so it must stay in the string
+        $quotedClassNames = array_map(
+            static fn (string $className): string => str_starts_with($className, '\\')
+                ? '(?<=\\\\)' . preg_quote(ltrim($className, '\\'))
+                : preg_quote($className),
+            $classNames
+        );
 
         // @see https://regex101.com/r/8nGS0F/1
         $parts = Strings::split($string->value, '#(' . implode('|', $quotedClassNames) . ')#');
