@@ -41,9 +41,7 @@ final class UnsetPropertyNamesResolver
         $paths = SimpleParameterProvider::provideArrayParameter(Option::SOURCE);
         $pathsHash = sha1(implode('|', $paths));
 
-        if (! isset($this->unsetPropertyNamesByPathsHash[$pathsHash])) {
-            $this->unsetPropertyNamesByPathsHash[$pathsHash] = $this->collectUnsetPropertyNames($paths);
-        }
+        $this->unsetPropertyNamesByPathsHash[$pathsHash] ??= $this->collectUnsetPropertyNames($paths);
 
         return isset($this->unsetPropertyNamesByPathsHash[$pathsHash][$propertyName]);
     }
