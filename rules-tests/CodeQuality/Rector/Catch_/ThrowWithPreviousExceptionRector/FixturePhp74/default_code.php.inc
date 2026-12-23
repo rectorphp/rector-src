@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector\FixturePhp74;
 
-class KeepCode
+class DefaultCode
 {
     public function run()
     {
@@ -20,14 +20,14 @@ class KeepCode
 
 namespace Rector\Tests\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector\FixturePhp74;
 
-class KeepCode
+class DefaultCode
 {
     public function run()
     {
         try {
             $someCode = 1;
         } catch (\Throwable $throwable) {
-            throw new \RuntimeException('ups', $throwable->getCode(), $throwable);
+            throw new \RuntimeException('ups', 0, $throwable);
         }
     }
 }
