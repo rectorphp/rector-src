@@ -7,12 +7,26 @@ namespace Rector\Php74\Rector\Assign;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignCoalesce;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\Isset_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
+use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -25,8 +39,29 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class NullCoalescingOperatorRector extends AbstractRector implements MinPhpVersionInterface
 {
+    /**
+     * @var array<class-string<Node>>
+     */
+    private const array SIDE_EFFECT_NODE_TYPES = [
+        CallLike::class,
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+        Yield_::class,
+        YieldFrom::class,
+        Include_::class,
+        Eval_::class,
+        Print_::class,
+        ShellExec::class,
+    ];
+
     public function __construct(
-        private readonly ValueResolver $valueResolver
+        private readonly ValueResolver $valueResolver,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -64,6 +99,11 @@ CODE_SAMPLE
     {
         $fallbackExpr = $this->matchFallbackExpr($node);
         if (! $fallbackExpr instanceof Expr) {
+            return null;
+        }
+
+        // the assign evaluates the target twice, ??= only once, e.g. $items[$i++]
+        if ($this->betterNodeFinder->hasInstancesOf($node->var, self::SIDE_EFFECT_NODE_TYPES)) {
             return null;
         }
 
