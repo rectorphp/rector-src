@@ -4,8 +4,8 @@ namespace Rector\Tests\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToProperty
 
 final class PropertyAfterInstantiationIfAlwaysExists
 {
-    public $x;
-    public $y;
+    private $x;
+    private $y;
 
     public function run()
     {
@@ -23,8 +23,8 @@ namespace Rector\Tests\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToProperty
 
 final class PropertyAfterInstantiationIfAlwaysExists
 {
-    public $x;
-    public $y;
+    private $x;
+    private $y;
 
     public function run()
     {
