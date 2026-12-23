@@ -2,16 +2,20 @@
 
 namespace Rector\Tests\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector\Fixture;
 
-final class SkipNonPrivateProperty
+final class SkipNonPrivatePropertyUnsetInSameFile
 {
     public ?array $decoded = null;
 
-    protected $items;
-
     public function run()
     {
-        // another file can unset() them, e.g. unset($node->decoded)
         isset($this->decoded);
-        isset($this->items);
+    }
+}
+
+final class UnsetDecodedOfItems
+{
+    public function run(array $list, int $i)
+    {
+        unset($list[$i]->decoded);
     }
 }

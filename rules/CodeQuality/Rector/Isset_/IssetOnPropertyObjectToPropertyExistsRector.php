@@ -22,6 +22,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use Rector\CodeQuality\NodeAnalyzer\UnsetPropertyNamesResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\PHPStan\ScopeFetcher;
@@ -41,7 +42,8 @@ final class IssetOnPropertyObjectToPropertyExistsRector extends AbstractRector
         private readonly ReflectionProvider $reflectionProvider,
         private readonly ReflectionResolver $reflectionResolver,
         private readonly ValueResolver $valueResolver,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly UnsetPropertyNamesResolver $unsetPropertyNamesResolver
     ) {
     }
 
@@ -212,9 +214,10 @@ CODE_SAMPLE
             );
         }
 
-        // another file can unset a property that is not private, reading it then throws or warns
+        // another processed file can unset a property that is not private, reading it then throws or warns
         if ($classReflection->hasNativeProperty($propertyFetchName)
-            && ! $classReflection->getNativeProperty($propertyFetchName)->isPrivate()) {
+            && ! $classReflection->getNativeProperty($propertyFetchName)->isPrivate()
+            && $this->unsetPropertyNamesResolver->isUnsetInProcessedPaths($propertyFetchName)) {
             return null;
         }
 
