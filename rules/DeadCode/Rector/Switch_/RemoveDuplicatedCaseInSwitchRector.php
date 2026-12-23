@@ -6,7 +6,11 @@ namespace Rector\DeadCode\Rector\Switch_;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Case_;
@@ -133,8 +137,14 @@ CODE_SAMPLE
             /** @var Case_[] $equalCases */
             $equalCases = [];
 
+            // cases left in place between the outer case and the inner one
+            $hasCasesBetween = false;
+            $areCasesBetweenStatic = true;
+
             // merged cases are placed where the default is, so it stays last
             $anchorKey = $outerCaseKey;
+
+            $isOuterCaseStatic = $this->areCasesStatic([$outerCase]);
 
             foreach ($switch->cases as $innerCaseKey => $innerCase) {
                 if (in_array($innerCaseKey, $processedCasesKeys)) {
@@ -146,13 +156,20 @@ CODE_SAMPLE
                     continue;
                 }
 
+                $areInnerCasesStatic = $this->areCasesStatic([...$casesWithoutStmts, $innerCase]);
+
                 // moving a case reached by fall-through would change what the previous case runs into
                 if (in_array($innerCaseKey, $fallThroughCasesKeys, true)) {
+                    $hasCasesBetween = true;
+                    $areCasesBetweenStatic = $areCasesBetweenStatic && $areInnerCasesStatic;
                     $casesWithoutStmts = [];
                     continue;
                 }
 
-                if ($this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
+                // cases are evaluated in order, so a case with e.g. a call cannot be moved over another one
+                $canBeMoved = ! $hasCasesBetween || ($areCasesBetweenStatic && $isOuterCaseStatic && $areInnerCasesStatic);
+
+                if ($canBeMoved && $this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
                     foreach ($casesWithoutStmts + [
                         $innerCaseKey => $innerCase,
                     ] as $equalCaseKey => $equalCase) {
@@ -165,6 +182,9 @@ CODE_SAMPLE
                     }
 
                     $innerCase->stmts = [];
+                } else {
+                    $hasCasesBetween = true;
+                    $areCasesBetweenStatic = $areCasesBetweenStatic && $areInnerCasesStatic;
                 }
 
                 $casesWithoutStmts = [];
@@ -185,6 +205,18 @@ CODE_SAMPLE
 
         ksort($resultByKey);
         $switch->cases = array_merge(...$resultByKey);
+    }
+
+    /**
+     * @param Case_[] $cases
+     */
+    private function areCasesStatic(array $cases): bool
+    {
+        return array_all($cases, static function (Case_ $case): bool {
+            $cond = $case->cond instanceof UnaryMinus ? $case->cond->expr : $case->cond;
+
+            return ! $cond instanceof Expr || $cond instanceof Scalar || $cond instanceof ConstFetch || $cond instanceof ClassConstFetch;
+        });
     }
 
     /**
