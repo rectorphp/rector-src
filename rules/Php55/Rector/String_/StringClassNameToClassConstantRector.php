@@ -264,6 +264,10 @@ CODE_SAMPLE
             return true;
         }
 
+        if ($this->isIncorrectCase($classLikeName)) {
+            return true;
+        }
+
         foreach ($this->classesToSkip as $classToSkip) {
             if (str_contains($classToSkip, '*')) {
                 if (fnmatch($classToSkip, $classLikeName, FNM_NOESCAPE)) {
@@ -279,6 +283,18 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * Class lookup ignores case, 'App\someClass' written on purpose would become a wrongly cased \App\someClass::class
+     */
+    private function isIncorrectCase(string $classLikeName): bool
+    {
+        $realClassName = $this->reflectionProvider->getClass($classLikeName)
+            ->getName();
+
+        // other name is an alias, keep it
+        return $realClassName !== $classLikeName && strcasecmp($realClassName, $classLikeName) === 0;
     }
 
     /**
