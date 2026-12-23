@@ -7,7 +7,6 @@ namespace Rector\TypeDeclaration\Rector\ArrowFunction;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PHPStan\Type\MixedType;
-use PHPStan\Type\NullType;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
@@ -68,8 +67,8 @@ CODE_SAMPLE
             return null;
         }
 
-        $docblockType = $this->getType($node->expr);
-        if ($type instanceof MixedType && $docblockType instanceof NullType) {
+        // "mixed" tells nothing new
+        if ($type instanceof MixedType) {
             return null;
         }
 
