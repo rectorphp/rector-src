@@ -12,12 +12,18 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignOpCoalesce;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast\Array_;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -26,6 +32,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Param;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
@@ -51,6 +58,24 @@ use Rector\VendorLocker\ParentClassMethodTypeOverrideGuard;
  */
 final class StrictArrayParamDimFetchRector extends AbstractRector
 {
+    /**
+     * @var string[]
+     */
+    private const array TYPE_CHECK_FUNCTIONS = [
+        'is_array',
+        'is_string',
+        'is_int',
+        'is_bool',
+        'is_float',
+        'is_null',
+        'is_object',
+        'is_callable',
+        'is_iterable',
+        'is_countable',
+        'is_scalar',
+        'is_numeric',
+    ];
+
     public function __construct(
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
         private readonly TypeComparator $typeComparator,
@@ -301,7 +326,7 @@ CODE_SAMPLE
         $nodeToCheck = null;
 
         if ($node instanceof FuncCall && ! $node->isFirstClassCallable()
-            && $this->isNames($node, ['is_array', 'is_string', 'is_int', 'is_bool', 'is_float'])) {
+            && $this->isNames($node, self::TYPE_CHECK_FUNCTIONS)) {
             $firstArg = $node->getArg('value', 0);
             $nodeToCheck = $firstArg instanceof Arg ? $firstArg->value : null;
         }
@@ -335,6 +360,17 @@ CODE_SAMPLE
         }
 
         if ($this->isInstanceofParam($node, $paramName)) {
+            return true;
+        }
+
+        if ($this->isComparedWithNonArray($node, $paramName)) {
+            return true;
+        }
+
+        if ($node instanceof Isset_ && array_any(
+            $node->vars,
+            fn (Expr $expr): bool => $expr instanceof Variable && $this->isName($expr, $paramName)
+        )) {
             return true;
         }
 
@@ -410,6 +446,28 @@ CODE_SAMPLE
             $node->expr,
             $paramName
         );
+    }
+
+    /**
+     * The check tells that the param is not always an array, e.g. $param === null
+     */
+    private function isComparedWithNonArray(Node $node, string $paramName): bool
+    {
+        if (! $node instanceof Identical && ! $node instanceof NotIdentical && ! $node instanceof Equal && ! $node instanceof NotEqual) {
+            return false;
+        }
+
+        foreach ([[$node->left, $node->right], [$node->right, $node->left]] as [$expr, $comparedExpr]) {
+            if (! $expr instanceof Variable || ! $this->isName($expr, $paramName)) {
+                continue;
+            }
+
+            if ($comparedExpr instanceof ConstFetch || $comparedExpr instanceof Scalar) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isMethodCall(string $paramName, ?Node $node): bool
