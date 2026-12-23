@@ -1,0 +1,6 @@
+{
+    "type": "project",
+    "require": {
+        "symfony/console": "^7.0"
+    }
+}

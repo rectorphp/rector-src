@@ -1,0 +1,12 @@
+{
+    "packages": [
+        {
+            "name": "phpunit/phpunit",
+            "version_normalized": "12.1.0.0"
+        },
+        {
+            "name": "symfony/console",
+            "version_normalized": "6.4.0.0"
+        }
+    ]
+}

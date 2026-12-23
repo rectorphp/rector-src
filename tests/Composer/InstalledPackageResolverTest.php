@@ -94,6 +94,19 @@ final class InstalledPackageResolverTest extends TestCase
         $this->assertSame('7.2.0.0', $installedPackageResolver->resolvePackageVersion('symfony/console'));
     }
 
+    public function testBinPluginInstalledPackages(): void
+    {
+        $installedPackageResolver = new InstalledPackageResolver(
+            __DIR__ . '/Fixture/InstalledPackageResolver/bin_plugin_composer_json'
+        );
+
+        // installed only in "vendor-bin/phpunit/vendor"
+        $this->assertSame('12.1.0.0', $installedPackageResolver->resolvePackageVersion('phpunit/phpunit'));
+
+        // installed in both, the root vendor has priority
+        $this->assertSame('7.2.0.0', $installedPackageResolver->resolvePackageVersion('symfony/console'));
+    }
+
     public function testStandaloneComposerJsonResolvesVersionsWithoutVendor(): void
     {
         $installedPackageResolver = new InstalledPackageResolver(

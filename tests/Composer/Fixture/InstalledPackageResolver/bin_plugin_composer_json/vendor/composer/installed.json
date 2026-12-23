@@ -1,0 +1,8 @@
+{
+    "packages": [
+        {
+            "name": "symfony/console",
+            "version_normalized": "7.2.0.0"
+        }
+    ]
+}
