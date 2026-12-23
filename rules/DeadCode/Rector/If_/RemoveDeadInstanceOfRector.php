@@ -116,6 +116,12 @@ CODE_SAMPLE
         if ($instanceof->expr instanceof Assign) {
             $instanceof->expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, false);
             $assignExpression = new Expression($instanceof->expr);
+
+            // the stmts of a negated instanceof never run
+            if ($if->cond !== $instanceof) {
+                return [$assignExpression];
+            }
+
             return array_merge([$assignExpression], $if->stmts);
         }
 
@@ -177,7 +183,10 @@ CODE_SAMPLE
             ->yes();
     }
 
-    private function refactorIfWithBooleanAnd(If_ $if): null|If_
+    /**
+     * @return null|If_|Stmt[]
+     */
+    private function refactorIfWithBooleanAnd(If_ $if): null|If_|array
     {
         if (! $if->cond instanceof BooleanAnd) {
             return null;
@@ -194,6 +203,13 @@ CODE_SAMPLE
         }
 
         $if->cond = $booleanAnd->right;
+
+        // keep the assign, the right side can use the assigned variable
+        if ($instanceof->expr instanceof Assign) {
+            $instanceof->expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, false);
+            return [new Expression($instanceof->expr), $if];
+        }
+
         return $if;
     }
 }
