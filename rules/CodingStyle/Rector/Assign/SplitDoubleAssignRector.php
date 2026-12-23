@@ -22,6 +22,7 @@ use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\ShellExec;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Stmt\Expression;
@@ -144,11 +145,19 @@ CODE_SAMPLE
                 return [];
             }
 
+            // the next variable is resolved with the old value, e.g. $last = $last->next = $item
+            foreach ($expressions as $expression) {
+                if ($expression->expr instanceof Assign && $this->isExprUsed($expression->expr->var, $assign->var)) {
+                    return [];
+                }
+            }
+
             $expressions[] = new Expression(new Assign($assign->var, $expr));
 
             // side effect check need to be after first fill Expression
             // so use existing variable defined to avoid repetitive call, also inside the expression
-            if ($this->betterNodeFinder->hasInstancesOf($expr, self::SIDE_EFFECT_NODE_TYPES)) {
+            // the same when the expression reads the variable that was just changed, e.g. $i = $j = $i + 1
+            if ($this->betterNodeFinder->hasInstancesOf($expr, self::SIDE_EFFECT_NODE_TYPES) || $this->isExprUsed($assign->var, $expr)) {
                 $expr = $assign->var;
             }
 
@@ -156,6 +165,24 @@ CODE_SAMPLE
         }
 
         return $expressions;
+    }
+
+    private function isExprUsed(Expr $expr, Expr $inExpr): bool
+    {
+        // compare variable names directly, printing every node is slow
+        if ($expr instanceof Variable && is_string($expr->name)) {
+            $variableName = $expr->name;
+
+            return $this->betterNodeFinder->findFirst(
+                $inExpr,
+                static fn (Node $node): bool => $node instanceof Variable && $node->name === $variableName
+            ) instanceof Node;
+        }
+
+        return $this->betterNodeFinder->findFirst(
+            $inExpr,
+            fn (Node $node): bool => $this->nodeComparator->areNodesEqual($node, $expr)
+        ) instanceof Node;
     }
 
     private function resolveLastAssignExpr(Assign $assign): Expr
