@@ -65,7 +65,7 @@ for ($i = 0; $i < METHODS; ++$i) {
 $source .= "    private function log(mixed \$value, int \$count): void\n    {\n    }\n";
 $source .= "}\n";
 
-$sourceFilePath = tempnam(sys_get_temp_dir(), 'bench_') . '.php';
+$sourceFilePath = sys_get_temp_dir() . '/' . uniqid('bench_') . '.php';
 file_put_contents($sourceFilePath, $source);
 
 $stmts = $testingParser->parseFileToDecoratedNodes($sourceFilePath);
@@ -117,7 +117,7 @@ $cpu = $cpuSeconds() - $cpuStart;
 $wall = microtime(true) - $wallStart;
 $memory = memory_get_usage() - $memoryStart;
 
-@unlink($sourceFilePath);
+unlink($sourceFilePath);
 
 $totalCalls = REPEAT * count($cases);
 
