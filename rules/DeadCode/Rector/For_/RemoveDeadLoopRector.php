@@ -18,6 +18,7 @@ use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\While_;
+use Rector\DeadCode\NodeAnalyzer\LoopHeaderEffectAnalyzer;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -47,7 +48,8 @@ final class RemoveDeadLoopRector extends AbstractRector
     public function __construct(
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly StmtsManipulator $stmtsManipulator
+        private readonly StmtsManipulator $stmtsManipulator,
+        private readonly LoopHeaderEffectAnalyzer $loopHeaderEffectAnalyzer
     ) {
     }
 
@@ -105,6 +107,10 @@ CODE_SAMPLE
             }
 
             if (! $this->isDeadLoop($stmt)) {
+                continue;
+            }
+
+            if (($stmt instanceof For_ || $stmt instanceof Foreach_) && $this->loopHeaderEffectAnalyzer->hasEffect($stmt)) {
                 continue;
             }
 

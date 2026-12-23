@@ -13,6 +13,7 @@ use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
+use Rector\DeadCode\NodeAnalyzer\LoopHeaderEffectAnalyzer;
 use Rector\EarlyReturn\NodeTransformer\ConditionInverter;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -31,7 +32,8 @@ final class RemoveDeadIfForeachForRector extends AbstractRector
     public function __construct(
         private readonly ConditionInverter $conditionInverter,
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly StmtsManipulator $stmtsManipulator
+        private readonly StmtsManipulator $stmtsManipulator,
+        private readonly LoopHeaderEffectAnalyzer $loopHeaderEffectAnalyzer
     ) {
     }
 
@@ -145,6 +147,10 @@ CODE_SAMPLE
      */
     private function processForForeach(For_|Foreach_ $for, int $key, Node $stmtsAware): void
     {
+        if ($this->loopHeaderEffectAnalyzer->hasEffect($for)) {
+            return;
+        }
+
         if ($for instanceof For_) {
             $variables = $this->betterNodeFinder->findInstanceOf(
                 [...$for->init, ...$for->cond, ...$for->loop],
