@@ -26,6 +26,7 @@ use Rector\Exception\Configuration\InvalidConfigurationException;
 use Rector\Pest\Set\PestSetList;
 use Rector\Php\PhpVersionResolver\ComposerJsonPhpVersionResolver;
 use Rector\PHPUnit\Set\PHPUnitSetList;
+use Rector\Set\ValueObject\CodeceptionSetList;
 use Rector\Set\ValueObject\DowngradeLevelSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonyInternalSetList;
@@ -692,6 +693,7 @@ final class RectorConfigBuilder
         bool $drupal = false,
         bool $pest = false,
         bool $behat = false,
+        bool $codeception = false,
     ): self {
         if (func_num_args() === 0) {
             return $this->withComposerBased(...$this->resolveInstalledComposerBasedPackages());
@@ -732,6 +734,11 @@ final class RectorConfigBuilder
         if ($behat) {
             // single set, as every rule inside is bound to the installed Behat version on its own
             $this->sets[] = SetList::BEHAT_COMPOSER_BASED;
+        }
+
+        if ($codeception) {
+            // single set, as every rule inside is bound to the installed Codeception version on its own
+            $this->sets[] = CodeceptionSetList::COMPOSER_BASED;
         }
 
         // deprecated, no longer applied - it only added named args to 2 methods of a single package

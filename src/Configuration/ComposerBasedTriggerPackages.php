@@ -111,5 +111,8 @@ final class ComposerBasedTriggerPackages
         'behat' => [
             'behat/behat',
         ],
+        'codeception' => [
+            'codeception/codeception',
+        ],
     ];
 }

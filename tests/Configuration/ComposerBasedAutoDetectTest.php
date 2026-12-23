@@ -9,6 +9,7 @@ use Rector\Configuration\ComposerBasedTriggerPackages;
 use Rector\Configuration\RectorConfigBuilder;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\PHPUnit\Set\PHPUnitSetList;
+use Rector\Set\ValueObject\CodeceptionSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
@@ -45,6 +46,7 @@ final class ComposerBasedAutoDetectTest extends TestCase
                 DoctrineSetList::COMPOSER_BASED,
                 SymfonySetList::COMPOSER_BASED,
                 SetList::BEHAT_COMPOSER_BASED,
+                CodeceptionSetList::COMPOSER_BASED,
             ],
             $this->readSets($rectorConfigBuilder)
         );
