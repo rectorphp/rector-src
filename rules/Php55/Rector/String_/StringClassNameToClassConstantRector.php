@@ -286,14 +286,14 @@ CODE_SAMPLE
     }
 
     /**
-     * Class lookup ignores case, 'App\someClass' written on purpose would become a wrongly cased \App\someClass::class
+     * PHP class names ignore case, keep strings written with a different case than the declared class
      */
     private function isIncorrectCase(string $classLikeName): bool
     {
         $realClassName = $this->reflectionProvider->getClass($classLikeName)
             ->getName();
 
-        // other name is an alias, keep it
+        // a class alias has another name, not only another case
         return $realClassName !== $classLikeName && strcasecmp($realClassName, $classLikeName) === 0;
     }
 
