@@ -22,6 +22,7 @@ use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\ShellExec;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Stmt\Expression;
@@ -168,6 +169,16 @@ CODE_SAMPLE
 
     private function isExprUsed(Expr $expr, Expr $inExpr): bool
     {
+        // compare variable names directly, printing every node is slow
+        if ($expr instanceof Variable && is_string($expr->name)) {
+            $variableName = $expr->name;
+
+            return $this->betterNodeFinder->findFirst(
+                $inExpr,
+                static fn (Node $node): bool => $node instanceof Variable && $node->name === $variableName
+            ) instanceof Node;
+        }
+
         return $this->betterNodeFinder->findFirst(
             $inExpr,
             fn (Node $node): bool => $this->nodeComparator->areNodesEqual($node, $expr)
