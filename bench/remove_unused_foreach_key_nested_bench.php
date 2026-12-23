@@ -32,8 +32,8 @@ use Rector\ValueObject\Application\File;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const METHOD_COUNTS = [10, 100, 300]; // methods in the parsed class
-const REPEAT = 20;                    // outer repeats over the whole set
+const METHOD_COUNTS = [10, 50]; // methods in the parsed class
+const REPEAT = 50;              // outer repeats over the whole set
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();
@@ -70,6 +70,15 @@ $createSource = static function (int $methods): string {
                     \$result[] = \$value * 2;
                 }
             }
+        }
+
+        foreach (\$items as \$row) {
+            foreach (\$row as \$position => \$cell) {
+                \$result[] = \$cell;
+            }
+
+            \$result[] = count(\$row);
+            \$result[] = array_sum(\$row);
         }
 
         return \$result;
