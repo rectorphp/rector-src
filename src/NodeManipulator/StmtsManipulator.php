@@ -19,7 +19,6 @@ use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
-use PhpParser\NodeVisitor;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
@@ -126,10 +125,7 @@ final readonly class StmtsManipulator
         }
 
         // one traversal for the next stmts and the ones after the parent blocks
-        $nodes = [
-            ...$stmts,
-            ...$this->resolveNodesAfterParentBlocks($stmtsAware, $parentNodes),
-        ];
+        $nodes = $this->resolveNodesAfterParentBlocks($stmtsAware, $parentNodes, $stmts);
 
         return $this->isVariableUsed($nodes, new Variable($variableName), $stmtsAware->stmts[$jumpToKey - 1] ?? null);
     }
@@ -176,15 +172,16 @@ final readonly class StmtsManipulator
      * return $key;
      *
      * @param Node[] $parentNodes
+     * @param Node[] $nodes the next stmts
      * @return Node[]
      */
-    private function resolveNodesAfterParentBlocks(Node $block, array $parentNodes): array
+    private function resolveNodesAfterParentBlocks(Node $block, array $parentNodes, array $nodes): array
     {
-        $nodes = [];
         $child = $block;
         foreach ($parentNodes as $parentNode) {
             if ($parentNode instanceof For_ || $parentNode instanceof Foreach_ || $parentNode instanceof While_ || $parentNode instanceof Do_) {
-                $nodes[] = $parentNode;
+                // the loop contains all nodes collected so far, so check it only once
+                $nodes = [$parentNode];
             } elseif (! $parentNode instanceof If_) {
                 $nodes = [...$nodes, ...$this->resolveNodesAfterChild($parentNode, $child)];
             }
@@ -196,28 +193,32 @@ final readonly class StmtsManipulator
     }
 
     /**
-     * @param Node[] $nodes
+     * @param array<Node|mixed> $nodes
      */
     private function isVariableUsed(array $nodes, Variable $variable, ?Stmt $skippedStmt = null): bool
     {
-        $isUsed = false;
-        $this->simpleCallableNodeTraverser->traverseNodesWithCallable(
-            $nodes,
-            function (Node $node) use ($variable, $skippedStmt, &$isUsed): ?int {
-                if ($node === $skippedStmt) {
-                    return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
-                }
-
-                if ($this->exprUsedInNodeAnalyzer->isUsed($node, $variable)) {
-                    $isUsed = true;
-                    return NodeVisitor::STOP_TRAVERSAL;
-                }
-
-                return null;
+        foreach ($nodes as $node) {
+            if (! $node instanceof Node || $node === $skippedStmt) {
+                continue;
             }
-        );
 
-        return $isUsed;
+            if ($this->exprUsedInNodeAnalyzer->isUsed($node, $variable)) {
+                return true;
+            }
+
+            foreach ($node->getSubNodeNames() as $subNodeName) {
+                $subNode = $node->{$subNodeName};
+                if ($subNode === null) {
+                    continue;
+                }
+
+                if ($this->isVariableUsed(is_array($subNode) ? $subNode : [$subNode], $variable, $skippedStmt)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
