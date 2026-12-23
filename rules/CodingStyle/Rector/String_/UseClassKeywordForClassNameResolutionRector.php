@@ -110,8 +110,8 @@ CODE_SAMPLE
         $classNames = [];
 
         foreach ($matches['class_name'] as $matchedClassName) {
-            // short, non-namespaced names are not resolved to a ::class constant
-            if (! str_contains($matchedClassName, '\\')) {
+            // global names like \Closure are not resolved to a ::class constant
+            if (! str_contains(ltrim($matchedClassName, '\\'), '\\')) {
                 continue;
             }
 
