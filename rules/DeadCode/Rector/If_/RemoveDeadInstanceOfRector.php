@@ -116,7 +116,9 @@ CODE_SAMPLE
         if ($instanceof->expr instanceof Assign) {
             $instanceof->expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, false);
             $assignExpression = new Expression($instanceof->expr);
-            return array_merge([$assignExpression], $if->stmts);
+
+            // the stmts of a negated instanceof never run
+            return $if->cond === $instanceof ? array_merge([$assignExpression], $if->stmts) : [$assignExpression];
         }
 
         if ($if->cond !== $instanceof) {
