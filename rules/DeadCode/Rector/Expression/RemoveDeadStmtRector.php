@@ -7,6 +7,7 @@ namespace Rector\DeadCode\Rector\Expression;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Cast\Void_;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Nop;
 use PhpParser\NodeVisitor;
@@ -103,7 +104,17 @@ CODE_SAMPLE
          *  property not found assume has class has __get method
          *  that can call non-defined property, that can have some special handling, eg: throw on special case
          */
-        return ! $phpPropertyReflection instanceof PhpPropertyReflection;
+        if (! $phpPropertyReflection instanceof PhpPropertyReflection) {
+            return true;
+        }
+
+        if (! $propertyFetch instanceof PropertyFetch) {
+            return false;
+        }
+
+        // the declared property can be unset, then reading it calls __get(), e.g. to initialize it
+        return $phpPropertyReflection->hasHook('get')
+            || $this->getType($propertyFetch->var)->hasMethod('__get')->yes();
     }
 
     private function isVoidCastNoDiscardCall(Expression $expression): bool
