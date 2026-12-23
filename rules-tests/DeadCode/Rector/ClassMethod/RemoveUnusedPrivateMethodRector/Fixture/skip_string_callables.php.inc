@@ -2,6 +2,7 @@
 
 namespace Rector\Tests\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector\Fixture;
 
+#[SomeCallbackAttribute('self::viaClassAttribute')]
 final class SkipStringCallables
 {
     public function run(array $values): array
@@ -16,6 +17,9 @@ final class SkipStringCallables
                 $values
             ),
             array_map("{$static}::viaVariable", $values),
+            array_map(self::class . '::' . 'viaSplitString', $values),
+            array_map(__NAMESPACE__ . '\\SkipStringCallables::viaPartialClassName', $values),
+            array_map('static::viaStaticKeyword', $values),
         ];
     }
 
@@ -35,6 +39,26 @@ final class SkipStringCallables
     }
 
     private static function viaVariable($value)
+    {
+        return $value;
+    }
+
+    private static function viaSplitString($value)
+    {
+        return $value;
+    }
+
+    private static function viaPartialClassName($value)
+    {
+        return $value;
+    }
+
+    private static function viaStaticKeyword($value)
+    {
+        return $value;
+    }
+
+    private static function viaClassAttribute($value)
     {
         return $value;
     }
