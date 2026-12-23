@@ -9,20 +9,24 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\While_;
 use Rector\DeadCode\NodeAnalyzer\LoopHeaderEffectAnalyzer;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -88,16 +92,27 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return NodeGroup::STMTS_AWARE_SCOPES;
+    }
+
+    /**
+     * @param ClassMethod|Function_|Closure|FileNode $node
+     */
+    public function refactor(Node $node): ?Node
+    {
+        $hasChanged = $this->stmtsManipulator->traverseStmtsAwareInScope($node, $this->refactorStmtsAware(...));
+
+        return $hasChanged ? $node : null;
     }
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
-    public function refactor(Node $node): ?Node
+    private function refactorStmtsAware(Node $node, array $parentNodes): bool
     {
         if ($node->stmts === null) {
-            return null;
+            return false;
         }
 
         $hasChanged = false;
@@ -114,7 +129,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->isLoopVariableUsedInNextStmt($stmt, $node, $key)) {
+            if ($this->isLoopVariableUsedInNextStmt($stmt, $node, $key, $parentNodes)) {
                 continue;
             }
 
@@ -122,11 +137,7 @@ CODE_SAMPLE
             $hasChanged = true;
         }
 
-        if ($hasChanged) {
-            return $node;
-        }
-
-        return null;
+        return $hasChanged;
     }
 
     private function isDeadLoop(Do_|For_|Foreach_|While_ $loop): bool
@@ -174,11 +185,13 @@ CODE_SAMPLE
      * for ($i = 0; $text[$i] === ' '; ++$i) {}
      *
      * @param StmtsAware $stmtsAware
+     * @param Node[] $parentNodes
      */
     private function isLoopVariableUsedInNextStmt(
         Do_|For_|Foreach_|While_ $loop,
         Node $stmtsAware,
-        int $key
+        int $key,
+        array $parentNodes
     ): bool {
         foreach ($this->resolveChangedVariables($loop) as $variable) {
             $variableName = $this->getName($variable);
@@ -188,7 +201,7 @@ CODE_SAMPLE
                 return true;
             }
 
-            if ($this->stmtsManipulator->isVariableUsedInNextStmt($stmtsAware, $key + 1, $variableName)) {
+            if ($this->stmtsManipulator->isVariableUsedInNextStmt($stmtsAware, $key + 1, $variableName, $parentNodes)) {
                 return true;
             }
         }

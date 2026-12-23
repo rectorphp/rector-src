@@ -54,6 +54,17 @@ final class NodeGroup
         Declare_::class,
     ];
 
+    /**
+     * Stmts aware nodes with a variable scope of their own; rules subscribe to them
+     * to see the parents of each nested stmts aware node
+     *
+     * @var array<class-string<Node>>
+     */
+    public const array STMTS_AWARE_SCOPES = [ClassMethod::class, Function_::class, Closure::class, FileNode::class];
+
+    /**
+     * @phpstan-assert-if-true StmtsAware $node
+     */
     public static function isStmtAwareNode(Node $node): bool
     {
         // native instanceof instead of array_any() over STMTS_AWARE - avoids the per-element

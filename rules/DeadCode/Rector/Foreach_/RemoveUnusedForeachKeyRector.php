@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Foreach_;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
@@ -15,6 +18,7 @@ use Rector\Comments\NodeDocBlock\DocBlockUpdater;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
+use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -59,16 +63,27 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return NodeGroup::STMTS_AWARE_SCOPES;
+    }
+
+    /**
+     * @param ClassMethod|Function_|Closure|FileNode $node
+     */
+    public function refactor(Node $node): ?Node
+    {
+        $hasChanged = $this->stmtsManipulator->traverseStmtsAwareInScope($node, $this->refactorStmtsAware(...));
+
+        return $hasChanged ? $node : null;
     }
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
-    public function refactor(Node $node): ?Node
+    private function refactorStmtsAware(Node $node, array $parentNodes): bool
     {
         if ($node->stmts === null) {
-            return null;
+            return false;
         }
 
         $hasChanged = false;
@@ -93,7 +108,7 @@ CODE_SAMPLE
             }
 
             $keyVarName = (string) $this->getName($keyVar);
-            if ($this->stmtsManipulator->isVariableUsedInNextStmt($node, $key + 1, $keyVarName)) {
+            if ($this->stmtsManipulator->isVariableUsedInNextStmt($node, $key + 1, $keyVarName, $parentNodes)) {
                 continue;
             }
 
@@ -121,10 +136,6 @@ CODE_SAMPLE
             }
         }
 
-        if ($hasChanged) {
-            return $node;
-        }
-
-        return null;
+        return $hasChanged;
     }
 }

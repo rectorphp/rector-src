@@ -8,16 +8,20 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\If_;
 use Rector\DeadCode\NodeAnalyzer\LoopHeaderEffectAnalyzer;
 use Rector\EarlyReturn\NodeTransformer\ConditionInverter;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -78,16 +82,27 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return NodeGroup::STMTS_AWARE_SCOPES;
+    }
+
+    /**
+     * @param ClassMethod|Function_|Closure|FileNode $node
+     */
+    public function refactor(Node $node): ?Node
+    {
+        $hasChanged = $this->stmtsManipulator->traverseStmtsAwareInScope($node, $this->refactorStmtsAware(...));
+
+        return $hasChanged ? $node : null;
     }
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
-    public function refactor(Node $node): Node|null
+    private function refactorStmtsAware(Node $node, array $parentNodes): bool
     {
         if ($node->stmts === null) {
-            return null;
+            return false;
         }
 
         $this->hasChanged = false;
@@ -105,14 +120,10 @@ CODE_SAMPLE
                 continue;
             }
 
-            $this->processForForeach($stmt, $key, $node);
+            $this->processForForeach($stmt, $key, $node, $parentNodes);
         }
 
-        if ($this->hasChanged) {
-            return $node;
-        }
-
-        return null;
+        return $this->hasChanged;
     }
 
     /**
@@ -144,8 +155,9 @@ CODE_SAMPLE
 
     /**
      * @param StmtsAware $stmtsAware
+     * @param Node[] $parentNodes
      */
-    private function processForForeach(For_|Foreach_ $for, int $key, Node $stmtsAware): void
+    private function processForForeach(For_|Foreach_ $for, int $key, Node $stmtsAware, array $parentNodes): void
     {
         if ($this->loopHeaderEffectAnalyzer->hasEffect($for)) {
             return;
@@ -160,7 +172,8 @@ CODE_SAMPLE
                 if ($this->stmtsManipulator->isVariableUsedInNextStmt(
                     $stmtsAware,
                     $key + 1,
-                    (string) $this->getName($variable)
+                    (string) $this->getName($variable),
+                    $parentNodes
                 )) {
                     return;
                 }
@@ -188,7 +201,8 @@ CODE_SAMPLE
             if ($this->stmtsManipulator->isVariableUsedInNextStmt(
                 $stmtsAware,
                 $key + 1,
-                (string) $this->getName($variable)
+                (string) $this->getName($variable),
+                $parentNodes
             )) {
                 return;
             }

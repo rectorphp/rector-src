@@ -45,27 +45,38 @@ final readonly class ForeachToArrayAnyAllFactory
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
     public function refactorToArrayAnyAll(
         Node $node,
         string $functionName,
         bool $negateCondition,
         bool $initialBool,
-        bool $rejectElseBranches
+        bool $rejectElseBranches,
+        array $parentNodes
     ): ?Node {
-        return $this->refactorBooleanAssignmentPattern($node, $functionName, $negateCondition, $initialBool, $rejectElseBranches)
+        return $this->refactorBooleanAssignmentPattern(
+            $node,
+            $functionName,
+            $negateCondition,
+            $initialBool,
+            $rejectElseBranches,
+            $parentNodes
+        )
             ?? $this->refactorEarlyReturnPattern($node, $functionName, $negateCondition, $initialBool, $rejectElseBranches);
     }
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
     private function refactorBooleanAssignmentPattern(
         Node $node,
         string $functionName,
         bool $negateCondition,
         bool $initialBool,
-        bool $rejectElseBranches
+        bool $rejectElseBranches,
+        array $parentNodes
     ): ?Node {
         if ($node->stmts === null) {
             return null;
@@ -105,7 +116,8 @@ final readonly class ForeachToArrayAnyAllFactory
             if ($this->stmtsManipulator->isVariableUsedInNextStmt(
                 $node,
                 $key + 1,
-                (string) $this->nodeNameResolver->getName($foreach->valueVar)
+                (string) $this->nodeNameResolver->getName($foreach->valueVar),
+                $parentNodes
             )) {
                 continue;
             }

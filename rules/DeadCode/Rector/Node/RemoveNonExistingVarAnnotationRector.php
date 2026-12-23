@@ -8,13 +8,16 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\InlineHTML;
 use PhpParser\Node\Stmt\Nop;
@@ -30,6 +33,7 @@ use Rector\Comments\NodeDocBlock\DocBlockUpdater;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Node\FileNode;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -100,16 +104,27 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return NodeGroup::STMTS_AWARE_SCOPES;
+    }
+
+    /**
+     * @param ClassMethod|Function_|Closure|FileNode $node
+     */
+    public function refactor(Node $node): ?Node
+    {
+        $hasChanged = $this->stmtsManipulator->traverseStmtsAwareInScope($node, $this->refactorStmtsAware(...));
+
+        return $hasChanged ? $node : null;
     }
 
     /**
      * @param StmtsAware $node
+     * @param Node[] $parentNodes
      */
-    public function refactor(Node $node): ?Node
+    private function refactorStmtsAware(Node $node, array $parentNodes): bool
     {
         if ($node->stmts === null) {
-            return null;
+            return false;
         }
 
         $hasChanged = false;
@@ -148,7 +163,7 @@ CODE_SAMPLE
                 }
             }
 
-            if ($this->shouldSkip($node, $key, $stmt, $extractValues)) {
+            if ($this->shouldSkip($node, $key, $stmt, $extractValues, $parentNodes)) {
                 continue;
             }
 
@@ -174,7 +189,7 @@ CODE_SAMPLE
                     continue;
                 }
 
-                if ($this->stmtsManipulator->isVariableUsedInNextStmt($node, $key + 1, $variableName)) {
+                if ($this->stmtsManipulator->isVariableUsedInNextStmt($node, $key + 1, $variableName, $parentNodes)) {
                     continue;
                 }
 
@@ -193,19 +208,21 @@ CODE_SAMPLE
             }
         }
 
-        if ($hasChanged) {
-            return $node;
-        }
-
-        return null;
+        return $hasChanged;
     }
 
     /**
      * @param StmtsAware $stmtsAware
      * @param string[] $extractValues
+     * @param Node[] $parentNodes
      */
-    private function shouldSkip(Node $stmtsAware, int $key, Stmt $stmt, array $extractValues): bool
-    {
+    private function shouldSkip(
+        Node $stmtsAware,
+        int $key,
+        Stmt $stmt,
+        array $extractValues,
+        array $parentNodes
+    ): bool {
         if (! in_array($stmt::class, self::NODE_TYPES, true)) {
             return true;
         }
@@ -215,7 +232,7 @@ CODE_SAMPLE
         }
 
         foreach ($extractValues as $extractValue) {
-            if ($this->stmtsManipulator->isVariableUsedInNextStmt($stmtsAware, $key + 1, $extractValue)) {
+            if ($this->stmtsManipulator->isVariableUsedInNextStmt($stmtsAware, $key + 1, $extractValue, $parentNodes)) {
                 return true;
             }
         }

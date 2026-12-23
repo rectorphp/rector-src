@@ -9,6 +9,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\Expression;
@@ -19,21 +20,18 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
-use Rector\Application\Provider\CurrentFileProvider;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Comparing\NodeComparator;
-use Rector\PhpParser\Node\FileNode;
-use Rector\ValueObject\Application\File;
+use Rector\PhpParser\Enum\NodeGroup;
 
 final readonly class StmtsManipulator
 {
     public function __construct(
         private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
         private NodeComparator $nodeComparator,
-        private ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer,
-        private CurrentFileProvider $currentFileProvider
+        private ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer
     ) {
     }
 
@@ -82,10 +80,27 @@ final readonly class StmtsManipulator
     }
 
     /**
-     * @param StmtsAware $stmtsAware
+     * Calls the callable on each stmts aware node of the scope node, outer one first,
+     * with its parents from the closest one up to the scope node. Nested functions and classes are skipped,
+     * they are scopes of their own.
+     *
+     * @param callable(StmtsAware $stmtsAware, Node[] $parentNodes): bool $callable returns true on change
      */
-    public function isVariableUsedInNextStmt(Node $stmtsAware, int $jumpToKey, string $variableName): bool
+    public function traverseStmtsAwareInScope(Node $scopeNode, callable $callable): bool
     {
+        return $this->traverseStmtsAware($scopeNode, [], $callable);
+    }
+
+    /**
+     * @param StmtsAware $stmtsAware
+     * @param Node[] $parentNodes parents of the stmts aware node, from the closest one, to check the stmts after them
+     */
+    public function isVariableUsedInNextStmt(
+        Node $stmtsAware,
+        int $jumpToKey,
+        string $variableName,
+        array $parentNodes = []
+    ): bool {
         if ($stmtsAware->stmts === null) {
             return false;
         }
@@ -110,12 +125,44 @@ final readonly class StmtsManipulator
             }
         }
 
-        $variable = new Variable($variableName);
-        if ($this->isVariableUsed($stmts, $variable)) {
-            return true;
+        // one traversal for the next stmts and the ones after the parent blocks
+        $nodes = [
+            ...$stmts,
+            ...$this->resolveNodesAfterParentBlocks($stmtsAware, $parentNodes),
+        ];
+
+        return $this->isVariableUsed($nodes, new Variable($variableName), $stmtsAware->stmts[$jumpToKey - 1] ?? null);
+    }
+
+    /**
+     * @param callable(StmtsAware $stmtsAware, Node[] $parentNodes): bool $callable
+     * @param Node[] $parentNodes
+     */
+    private function traverseStmtsAware(Node $node, array $parentNodes, callable $callable): bool
+    {
+        $hasChanged = NodeGroup::isStmtAwareNode($node) && $callable($node, $parentNodes);
+
+        // the callable can change the stmts, so read them after it
+        $childParentNodes = [$node, ...$parentNodes];
+        foreach ($node->getSubNodeNames() as $subNodeName) {
+            $subNode = $node->{$subNodeName};
+            foreach (is_array($subNode) ? $subNode : [$subNode] as $childNode) {
+                // stmts aware nodes are stmts, apart from closures
+                if (! $childNode instanceof Stmt) {
+                    continue;
+                }
+
+                if ($childNode instanceof FunctionLike || $childNode instanceof ClassLike) {
+                    continue;
+                }
+
+                if ($this->traverseStmtsAware($childNode, $childParentNodes, $callable)) {
+                    $hasChanged = true;
+                }
+            }
         }
 
-        return $this->isVariableUsedAfterBlock($stmtsAware, $stmtsAware->stmts[$jumpToKey - 1] ?? null, $variable);
+        return $hasChanged;
     }
 
     /**
@@ -127,49 +174,25 @@ final readonly class StmtsManipulator
      * }
      *
      * return $key;
+     *
+     * @param Node[] $parentNodes
+     * @return Node[]
      */
-    private function isVariableUsedAfterBlock(Node $block, ?Stmt $currentStmt, Variable $variable): bool
+    private function resolveNodesAfterParentBlocks(Node $block, array $parentNodes): array
     {
-        if ($this->isVariableScope($block)) {
-            return false;
-        }
-
-        $file = $this->currentFileProvider->getFile();
-        if (! $file instanceof File) {
-            return false;
-        }
-
-        // the block can be moved with its original positions, then look up the whole file
-        $parentNodes = $this->resolveParentNodes($file->getNewStmts(), $block, true)
-            ?? $this->resolveParentNodes($file->getNewStmts(), $block, false)
-            ?? [];
-
+        $nodes = [];
         $child = $block;
         foreach ($parentNodes as $parentNode) {
             if ($parentNode instanceof For_ || $parentNode instanceof Foreach_ || $parentNode instanceof While_ || $parentNode instanceof Do_) {
-                if ($this->isVariableUsed([$parentNode], $variable, $currentStmt)) {
-                    return true;
-                }
-            } elseif (! $parentNode instanceof If_ && $this->isVariableUsed(
-                $this->resolveNodesAfterChild($parentNode, $child),
-                $variable
-            )) {
-                return true;
-            }
-
-            if ($this->isVariableScope($parentNode)) {
-                return false;
+                $nodes[] = $parentNode;
+            } elseif (! $parentNode instanceof If_) {
+                $nodes = [...$nodes, ...$this->resolveNodesAfterChild($parentNode, $child)];
             }
 
             $child = $parentNode;
         }
 
-        return false;
-    }
-
-    private function isVariableScope(Node $node): bool
-    {
-        return $node instanceof FunctionLike || $node instanceof FileNode;
+        return $nodes;
     }
 
     /**
@@ -195,97 +218,6 @@ final readonly class StmtsManipulator
         );
 
         return $isUsed;
-    }
-
-    /**
-     * From the closest parent to the root one, null when not found
-     *
-     * @param mixed[] $nodes
-     * @return Node[]|null
-     */
-    private function resolveParentNodes(array $nodes, Node $searchedNode, bool $isPositionPruned): ?array
-    {
-        if ($isPositionPruned) {
-            $nodes = $this->narrowToPositionCandidate($nodes, $searchedNode);
-        }
-
-        foreach ($nodes as $node) {
-            if ($node === $searchedNode) {
-                return [];
-            }
-
-            if (! $node instanceof Node) {
-                continue;
-            }
-
-            if ($isPositionPruned && ! $this->isInPositionRange($node, $searchedNode)) {
-                continue;
-            }
-
-            foreach ($node->getSubNodeNames() as $subNodeName) {
-                $subNode = $node->{$subNodeName};
-                $parentNodes = $this->resolveParentNodes(
-                    is_array($subNode) ? $subNode : [$subNode],
-                    $searchedNode,
-                    $isPositionPruned
-                );
-
-                if ($parentNodes !== null) {
-                    return [...$parentNodes, $node];
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Siblings are in source order, so binary search the last one starting before the searched node
-     *
-     * @param mixed[] $nodes
-     * @return mixed[]
-     */
-    private function narrowToPositionCandidate(array $nodes, Node $searchedNode): array
-    {
-        $searchedStartPos = $searchedNode->getStartFilePos();
-        if ($searchedStartPos < 0 || count($nodes) < 8) {
-            return $nodes;
-        }
-
-        $nodes = array_values($nodes);
-        $low = 0;
-        $high = count($nodes) - 1;
-        $candidateNode = null;
-
-        while ($low <= $high) {
-            $middle = intdiv($low + $high, 2);
-            $node = $nodes[$middle];
-            if (! $node instanceof Node || $node->getStartFilePos() < 0) {
-                return $nodes;
-            }
-
-            if ($node->getStartFilePos() <= $searchedStartPos) {
-                $candidateNode = $node;
-                $low = $middle + 1;
-            } else {
-                $high = $middle - 1;
-            }
-        }
-
-        return $candidateNode instanceof Node ? [$candidateNode] : [];
-    }
-
-    /**
-     * Nodes without positions, e.g. created by a rule, can contain anything
-     */
-    private function isInPositionRange(Node $node, Node $searchedNode): bool
-    {
-        if ($node->getStartFilePos() < 0 || $searchedNode->getStartFilePos() < 0) {
-            return true;
-        }
-
-        return $node->getStartFilePos() <= $searchedNode->getStartFilePos()
-            && $searchedNode->getEndFilePos() <= $node->getEndFilePos();
     }
 
     /**
