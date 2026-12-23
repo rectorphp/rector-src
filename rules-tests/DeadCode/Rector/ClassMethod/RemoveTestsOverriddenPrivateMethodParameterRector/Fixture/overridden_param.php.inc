@@ -37,6 +37,7 @@ final class OverriddenParam extends TestCase
     private function create()
     {
         $value = 500;
+
         return $value;
     }
 }

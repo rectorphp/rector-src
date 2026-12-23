@@ -23,6 +23,7 @@ final class RemovePhpDoc
 {
     private function run()
     {
+
     }
 }
 

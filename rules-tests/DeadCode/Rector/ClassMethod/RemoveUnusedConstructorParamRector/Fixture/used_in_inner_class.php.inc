@@ -36,6 +36,7 @@ final class UsedInInnerClass
         new class {
             public function __construct()
             {
+
             }
         };
     }
