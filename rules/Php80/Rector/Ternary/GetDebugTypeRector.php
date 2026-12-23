@@ -119,15 +119,11 @@ CODE_SAMPLE
             return true;
         }
 
-        if (! $ternary->if instanceof FuncCall) {
-            if (! $ternary->if instanceof ClassConstFetch) {
+        if ($ternary->if instanceof FuncCall) {
+            if (! $this->isName($ternary->if, 'get_class')) {
                 return true;
             }
-
-            return $this->shouldSkipClassConstFetch($ternary->if);
-        }
-
-        if (! $this->isName($ternary->if, 'get_class')) {
+        } elseif (! $ternary->if instanceof ClassConstFetch || $this->shouldSkipClassConstFetch($ternary->if)) {
             return true;
         }
 
