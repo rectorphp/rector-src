@@ -71,10 +71,10 @@ final readonly class ChangedNodeScopeRefresher
      */
     public function refreshNodes(array $nodes, string $filePath, ?MutatingScope $mutatingScope): void
     {
-        if (! $mutatingScope instanceof MutatingScope || ! array_all(
-            $nodes,
-            fn (Node $node): bool => $this->isStandaloneStmt($node)
-        )) {
+        // nothing to refresh in these, e.g. a Break_ after the stmts, so they do not split the rest
+        $nodes = array_values(array_filter($nodes, $this->scopeAnalyzer->isRefreshable(...)));
+
+        if (! $mutatingScope instanceof MutatingScope || ! array_all($nodes, $this->isStandaloneStmt(...))) {
             foreach ($nodes as $node) {
                 $this->refresh($node, $filePath, $mutatingScope);
             }
@@ -84,7 +84,7 @@ final readonly class ChangedNodeScopeRefresher
 
         /** @var Stmt[] $nodes */
         $this->reIndexNodes($nodes);
-        $this->phpStanNodeScopeResolver->processNodes(array_values($nodes), $filePath, $mutatingScope);
+        $this->phpStanNodeScopeResolver->processNodes($nodes, $filePath, $mutatingScope);
     }
 
     public function refresh(Node $node, string $filePath, ?MutatingScope $mutatingScope): void
@@ -130,8 +130,7 @@ final readonly class ChangedNodeScopeRefresher
             && ! $node instanceof Else_
             && ! $node instanceof ElseIf_
             && ! $node instanceof Catch_
-            && ! $node instanceof Case_
-            && $this->scopeAnalyzer->isRefreshable($node);
+            && ! $node instanceof Case_;
     }
 
     /**
