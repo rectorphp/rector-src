@@ -6,7 +6,11 @@ namespace Rector\DeadCode\Rector\Switch_;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Case_;
@@ -133,6 +137,9 @@ CODE_SAMPLE
             /** @var Case_[] $equalCases */
             $equalCases = [];
 
+            /** @var Case_[] $differentCases */
+            $differentCases = [];
+
             // merged cases are placed where the default is, so it stays last
             $anchorKey = $outerCaseKey;
 
@@ -148,11 +155,13 @@ CODE_SAMPLE
 
                 // moving a case reached by fall-through would change what the previous case runs into
                 if (in_array($innerCaseKey, $fallThroughCasesKeys, true)) {
+                    $differentCases = [...$differentCases, ...$casesWithoutStmts, $innerCase];
                     $casesWithoutStmts = [];
                     continue;
                 }
 
-                if ($this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
+                if ($this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)
+                    && $this->canBeMerged([$outerCase, ...$casesWithoutStmts, $innerCase], $differentCases)) {
                     foreach ($casesWithoutStmts + [
                         $innerCaseKey => $innerCase,
                     ] as $equalCaseKey => $equalCase) {
@@ -165,6 +174,8 @@ CODE_SAMPLE
                     }
 
                     $innerCase->stmts = [];
+                } else {
+                    $differentCases = [...$differentCases, ...$casesWithoutStmts, $innerCase];
                 }
 
                 $casesWithoutStmts = [];
@@ -185,6 +196,25 @@ CODE_SAMPLE
 
         ksort($resultByKey);
         $switch->cases = array_merge(...$resultByKey);
+    }
+
+    /**
+     * Cases are evaluated in order, so a case with e.g. a call cannot be moved over another one
+     *
+     * @param Case_[] $mergedCases
+     * @param Case_[] $casesBetween
+     */
+    private function canBeMerged(array $mergedCases, array $casesBetween): bool
+    {
+        if ($casesBetween === []) {
+            return true;
+        }
+
+        return array_all([...$mergedCases, ...$casesBetween], static function (Case_ $case): bool {
+            $cond = $case->cond instanceof UnaryMinus ? $case->cond->expr : $case->cond;
+
+            return ! $cond instanceof Expr || $cond instanceof Scalar || $cond instanceof ConstFetch || $cond instanceof ClassConstFetch;
+        });
     }
 
     /**
