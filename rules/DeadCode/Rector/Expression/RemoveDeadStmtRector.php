@@ -63,7 +63,7 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): array|Node|null|int
     {
-        if ($this->hasGetMagic($node)) {
+        if ($this->hasPropertyReadSideEffect($node)) {
             return null;
         }
 
@@ -91,7 +91,7 @@ CODE_SAMPLE
         return $newNodes;
     }
 
-    private function hasGetMagic(Expression $expression): bool
+    private function hasPropertyReadSideEffect(Expression $expression): bool
     {
         if (! $this->propertyFetchAnalyzer->isPropertyFetch($expression->expr)) {
             return false;
@@ -108,6 +108,11 @@ CODE_SAMPLE
             return true;
         }
 
+        // a typed property without a default value can be uninitialized, then reading it throws an Error
+        if ($this->isMaybeUninitialized($phpPropertyReflection)) {
+            return true;
+        }
+
         if (! $propertyFetch instanceof PropertyFetch) {
             return false;
         }
@@ -121,6 +126,17 @@ CODE_SAMPLE
         return ! $this->getType($propertyFetch->var)
             ->hasMethod('__get')
             ->no();
+    }
+
+    private function isMaybeUninitialized(PhpPropertyReflection $phpPropertyReflection): bool
+    {
+        if ($phpPropertyReflection->isPromoted()) {
+            return false;
+        }
+
+        // an untyped property defaults to null
+        return ! $phpPropertyReflection->getNativeReflection()
+            ->hasDefaultValue();
     }
 
     private function isVoidCastNoDiscardCall(Expression $expression): bool
