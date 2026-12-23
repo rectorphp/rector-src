@@ -264,7 +264,8 @@ final class BetterStandardPrinter extends Standard
         }
 
         $content = parent::pArray($nodes, $origNodes, $pos, $indentAdjustment, $parentNodeClass, $subNodeName, $fixup);
-        if ($content === null && $subNodeName === 'params' && $this->origTokens instanceof TokenStream) {
+        // arrow functions have no statements to lose blank lines between
+        if ($content === null && $subNodeName === 'params' && $parentNodeClass !== ArrowFunction::class && $this->origTokens instanceof TokenStream) {
             $parenthesesPos = $this->resolveEmptiedParamsParenthesesPos($nodes, $origNodes);
             if ($parenthesesPos !== null) {
                 [$openParenthesisPos, $closeParenthesisPos] = $parenthesesPos;
