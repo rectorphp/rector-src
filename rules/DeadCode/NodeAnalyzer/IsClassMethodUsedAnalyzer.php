@@ -13,7 +13,9 @@ use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
@@ -73,8 +75,24 @@ final readonly class IsClassMethodUsedAnalyzer
             return true;
         }
 
-        // 4. private method exists in trait and is overwritten by the class
+        // 5. string callables, e.g. self::class . '::someMethod'
+        if ($this->isInStringCallable($class, $classMethodName)) {
+            return true;
+        }
+
+        // 6. private method exists in trait and is overwritten by the class
         return $this->doesMethodExistInTrait($classMethod, $classMethodName);
+    }
+
+    private function isInStringCallable(Class_ $class, string $classMethodName): bool
+    {
+        $callableSuffix = '::' . strtolower($classMethodName);
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $class->stmts,
+            static fn (Node $node): bool => ($node instanceof String_ || $node instanceof InterpolatedStringPart)
+                && str_ends_with(strtolower($node->value), $callableSuffix)
+        );
     }
 
     private function isClassMethodUsedInLocalStaticCall(Class_ $class, string $classMethodName): bool
