@@ -119,6 +119,9 @@ CODE_SAMPLE
 
         $fallThroughCasesKeys = $this->resolveFallThroughCasesKeys($switch);
 
+        /** @var int[] $emptyCasesKeys cases without stmts right above the outer case, they run its stmts */
+        $emptyCasesKeys = [];
+
         foreach ($switch->cases as $outerCaseKey => $outerCase) {
             if (in_array($outerCaseKey, $processedCasesKeys)) {
                 continue;
@@ -128,8 +131,12 @@ CODE_SAMPLE
 
             if ($outerCase->stmts === []) {
                 $resultByKey[$outerCaseKey] = [$outerCase];
+                $emptyCasesKeys[] = $outerCaseKey;
                 continue;
             }
+
+            $outerEmptyCasesKeys = $emptyCasesKeys;
+            $emptyCasesKeys = [];
 
             /** @var array<int, Case_> */
             $casesWithoutStmts = [];
@@ -145,6 +152,7 @@ CODE_SAMPLE
             $anchorKey = $outerCaseKey;
 
             $isOuterCaseStatic = $this->areCasesStatic([$outerCase]);
+            $isOuterCaseFallenInto = in_array($outerCaseKey, $fallThroughCasesKeys, true);
 
             foreach ($switch->cases as $innerCaseKey => $innerCase) {
                 if (in_array($innerCaseKey, $processedCasesKeys)) {
@@ -168,6 +176,11 @@ CODE_SAMPLE
 
                 // cases are evaluated in order, so a case with e.g. a call cannot be moved over another one
                 $canBeMoved = ! $hasCasesBetween || ($areCasesBetweenStatic && $isOuterCaseStatic && $areInnerCasesStatic);
+
+                // the outer case would move to the default, away from the case that runs into it
+                if ($hasCasesBetween && $isOuterCaseFallenInto && $this->hasDefaultCase([...$casesWithoutStmts, $innerCase])) {
+                    $canBeMoved = false;
+                }
 
                 if ($canBeMoved && $this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
                     foreach ($casesWithoutStmts + [
@@ -200,7 +213,16 @@ CODE_SAMPLE
             $equalCases[array_key_last($equalCases)]->stmts = $outerCase->stmts;
             $outerCase->stmts = [];
 
-            $resultByKey[$anchorKey] = [$outerCase, ...$equalCases];
+            // the cases above move together with the stmts they run
+            $emptyCases = [];
+            if ($anchorKey !== $outerCaseKey) {
+                foreach ($outerEmptyCasesKeys as $outerEmptyCaseKey) {
+                    $emptyCases = [...$emptyCases, ...$resultByKey[$outerEmptyCaseKey]];
+                    unset($resultByKey[$outerEmptyCaseKey]);
+                }
+            }
+
+            $resultByKey[$anchorKey] = [...$emptyCases, $outerCase, ...$equalCases];
         }
 
         ksort($resultByKey);
@@ -217,6 +239,14 @@ CODE_SAMPLE
 
             return ! $cond instanceof Expr || $cond instanceof Scalar || $cond instanceof ConstFetch || $cond instanceof ClassConstFetch;
         });
+    }
+
+    /**
+     * @param Case_[] $cases
+     */
+    private function hasDefaultCase(array $cases): bool
+    {
+        return array_any($cases, static fn (Case_ $case): bool => ! $case->cond instanceof Expr);
     }
 
     /**
