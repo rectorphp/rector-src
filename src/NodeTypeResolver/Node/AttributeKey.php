@@ -202,4 +202,9 @@ final class AttributeKey
      * Arrow function passed as preg_replace_callback() callback, that must return string
      */
     public const string IS_STRING_CALLBACK = 'is_string_callback';
+
+    /**
+     * Subject of the switch a case belongs to, to refresh the case scope with its narrowing
+     */
+    public const string SWITCH_SUBJECT = 'switch_subject';
 }

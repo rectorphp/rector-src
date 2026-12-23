@@ -175,10 +175,15 @@ final readonly class ChangedNodeScopeRefresher
             return [new TryCatch([], [$node])];
         }
 
-        // Case_ is not processed standalone by PHPStan, only as part of a Switch_; switching on the
-        // case's own condition keeps the case reachable, a default case switches on true
+        // Case_ is not processed standalone by PHPStan, only as part of a Switch_; the real subject keeps
+        // the case narrowing, e.g. switch (true) with instanceof; its own condition keeps it reachable
         if ($node instanceof Case_) {
-            return [new Switch_($node->cond ?? new ConstFetch(new Name('true')), [$node])];
+            $subject = $node->getAttribute(AttributeKey::SWITCH_SUBJECT);
+            if (! $subject instanceof Expr) {
+                $subject = $node->cond ?? new ConstFetch(new Name('true'));
+            }
+
+            return [new Switch_($subject, [$node])];
         }
 
         if ($node instanceof Stmt) {
