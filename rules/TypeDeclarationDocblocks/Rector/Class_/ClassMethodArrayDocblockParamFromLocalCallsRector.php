@@ -9,6 +9,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Class_;
 use PHPStan\Type\ArrayType;
+use PHPStan\Type\GeneralizePrecision;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
@@ -26,6 +27,11 @@ use Rector\TypeDeclarationDocblocks\TagNodeAnalyzer\UsefulArrayTagNodeAnalyzer;
  */
 final class ClassMethodArrayDocblockParamFromLocalCallsRector extends AbstractRector
 {
+    /**
+     * More item types are only a list of whatever the current calls pass, e.g. a template context
+     */
+    private const int MAX_ITEM_TYPES = 3;
+
     public function __construct(
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly CallTypesResolver $callTypesResolver,
@@ -130,6 +136,10 @@ CODE_SAMPLE
                     continue;
                 }
 
+                if ($this->countItemTypes($resolvedParameterType) > self::MAX_ITEM_TYPES) {
+                    continue;
+                }
+
                 // the param default value must always be accepted; a locally inferred, flow-narrowed type such as
                 // "non-empty-array" would otherwise contradict an "= []" default - unite with the default type so
                 // the resulting @param never conflicts with the method signature
@@ -175,6 +185,25 @@ CODE_SAMPLE
         }
 
         return $itemType instanceof ArrayType;
+    }
+
+    private function countItemTypes(Type $type): int
+    {
+        $itemTypes = [];
+
+        $arrayTypes = $type instanceof UnionType ? $type->getTypes() : [$type];
+        foreach ($arrayTypes as $arrayType) {
+            if (! $arrayType->isArray()->yes()) {
+                return 0;
+            }
+
+            $itemTypes[] = $arrayType->getIterableValueType()
+                ->generalize(GeneralizePrecision::lessSpecific());
+        }
+
+        $itemType = TypeCombinator::union(...$itemTypes);
+
+        return $itemType instanceof UnionType ? count($itemType->getTypes()) : 1;
     }
 
     private function hasParamArrayType(Param $param): bool
