@@ -27,6 +27,7 @@ use PhpParser\NodeVisitor;
 use Rector\BetterPhpDocParser\PhpDoc\DoctrineAnnotationTagValueNode;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
+use Rector\DeadCode\NodeAnalyzer\IncludedFileAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\PropertyWriteonlyAnalyzer;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -47,6 +48,7 @@ final class RemoveUnusedPrivatePropertyRector extends AbstractRector
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
         private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly IncludedFileAnalyzer $includedFileAnalyzer,
     ) {
     }
 
@@ -116,6 +118,10 @@ CODE_SAMPLE
             $soleParamAssignedVars ??= $this->resolveSoleParamAssignedVars($node);
             if ($this->isAssignedFromSoleParam($node, $propertyName, $soleParamAssignedVars)) {
                 continue;
+            }
+
+            if (! $hasChanged && $this->includedFileAnalyzer->hasIncludedFile($node)) {
+                return null;
             }
 
             // remove property
