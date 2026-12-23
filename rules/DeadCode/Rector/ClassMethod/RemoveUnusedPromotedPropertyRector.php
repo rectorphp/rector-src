@@ -15,6 +15,7 @@ use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\BetterPhpDocParser\PhpDocManipulator\PhpDocTagRemover;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\DeadCode\NodeAnalyzer\IncludedFileAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\PropertyWriteonlyAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\NodeFinder\PropertyFetchFinder;
@@ -41,7 +42,8 @@ final class RemoveUnusedPromotedPropertyRector extends AbstractRector implements
         private readonly ReflectionResolver $reflectionResolver,
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly PhpDocTagRemover $phpDocTagRemover,
-        private readonly DocBlockUpdater $docBlockUpdater
+        private readonly DocBlockUpdater $docBlockUpdater,
+        private readonly IncludedFileAnalyzer $includedFileAnalyzer
     ) {
     }
 
@@ -129,6 +131,10 @@ CODE_SAMPLE
             if ($propertyFetches !== []) {
                 $isTrailingParam = false;
                 continue;
+            }
+
+            if (! $hasChanged && $this->includedFileAnalyzer->hasIncludedFile($node)) {
+                return null;
             }
 
             // always changed on below code

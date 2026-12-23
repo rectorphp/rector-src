@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Rector\DeadCode\NodeAnalyzer;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Return_;
 use Rector\PhpParser\Node\BetterNodeFinder;
 
 /**
@@ -27,10 +30,20 @@ final readonly class IncludedFileAnalyzer
     }
 
     /**
-     * A file with a used value, e.g. $config = include 'config.php', is not a template
+     * An included file that is output or returned, e.g. a template.
+     * An assigned one, e.g. $config = include 'config.php', is kept removable on purpose,
+     * as it mostly returns data, even though it runs in the same scope.
      */
-    public function isIncludedFile(Node $node): bool
+    private function isIncludedFile(Node $node): bool
     {
-        return $node instanceof Expression && $node->expr instanceof Include_;
+        if ($node instanceof Expression || $node instanceof Return_) {
+            return $node->expr instanceof Include_;
+        }
+
+        if (! $node instanceof Echo_) {
+            return false;
+        }
+
+        return array_any($node->exprs, fn (Expr $expr): bool => $expr instanceof Include_);
     }
 }
