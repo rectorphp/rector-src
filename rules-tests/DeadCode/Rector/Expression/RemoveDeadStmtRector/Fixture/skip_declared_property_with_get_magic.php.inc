@@ -2,9 +2,6 @@
 
 namespace Rector\Tests\DeadCode\Rector\Expression\RemoveDeadStmtRector\Fixture;
 
-/**
- * @property string[] $groups
- */
 final class SkipDeclaredPropertyWithGetMagic
 {
     public ?array $groups = null;

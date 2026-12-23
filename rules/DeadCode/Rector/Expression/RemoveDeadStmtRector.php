@@ -113,8 +113,14 @@ CODE_SAMPLE
         }
 
         // the declared property can be unset, then reading it calls __get(), e.g. to initialize it
-        return $phpPropertyReflection->hasHook('get')
-            || $this->getType($propertyFetch->var)->hasMethod('__get')->yes();
+        if ($phpPropertyReflection->hasHook('get')) {
+            return true;
+        }
+
+        // keep on maybe, e.g. a union where one of the classes has __get()
+        return ! $this->getType($propertyFetch->var)
+            ->hasMethod('__get')
+            ->no();
     }
 
     private function isVoidCastNoDiscardCall(Expression $expression): bool
