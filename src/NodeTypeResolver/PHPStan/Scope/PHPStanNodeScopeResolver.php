@@ -425,6 +425,7 @@ final readonly class PHPStanNodeScopeResolver
         // decorate value as well
         foreach ($switch->cases as $case) {
             $case->setAttribute(AttributeKey::SCOPE, $mutatingScope);
+            $case->setAttribute(AttributeKey::SWITCH_SUBJECT, $switch->cond);
         }
     }
 
