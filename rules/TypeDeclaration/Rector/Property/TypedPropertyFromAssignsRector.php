@@ -31,7 +31,7 @@ use Rector\RuleDoc\CodeSample\ConfiguredCodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
 use Rector\TypeDeclaration\NodeTypeAnalyzer\PropertyTypeDecorator;
-use Rector\TypeDeclaration\TypeInferer\PropertyTypeInferer\AllAssignNodePropertyTypeInferer;
+use Rector\TypeDeclaration\TypeInferer\AssignToPropertyTypeInferer;
 use Rector\ValueObject\PhpVersion;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 
@@ -53,7 +53,7 @@ final class TypedPropertyFromAssignsRector extends AbstractRector implements Min
     private bool $inlinePublic = false;
 
     public function __construct(
-        private readonly AllAssignNodePropertyTypeInferer $allAssignNodePropertyTypeInferer,
+        private readonly AssignToPropertyTypeInferer $assignToPropertyTypeInferer,
         private readonly PropertyTypeDecorator $propertyTypeDecorator,
         private readonly VarTagRemover $varTagRemover,
         private readonly MakePropertyTypedGuard $makePropertyTypedGuard,
@@ -154,10 +154,10 @@ CODE_SAMPLE
                 continue;
             }
 
-            $inferredType = $this->allAssignNodePropertyTypeInferer->inferProperty(
+            $inferredType = $this->assignToPropertyTypeInferer->inferPropertyInClassLike(
                 $property,
-                $classReflection,
-                $this->getFile()
+                $this->getName($property),
+                $node
             );
             if (! $inferredType instanceof Type) {
                 continue;
