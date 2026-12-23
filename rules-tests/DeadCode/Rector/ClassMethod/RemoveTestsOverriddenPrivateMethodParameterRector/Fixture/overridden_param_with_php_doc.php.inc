@@ -40,6 +40,7 @@ final class OverriddenParamWithPhpDoc extends TestCase
     private function prepare(): void
     {
         $user = new \stdClass();
+
         echo $user->name;
     }
 }
