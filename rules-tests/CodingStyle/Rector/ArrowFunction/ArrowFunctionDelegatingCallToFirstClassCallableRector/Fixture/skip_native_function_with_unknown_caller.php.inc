@@ -44,4 +44,14 @@ final class SkipNativeFunctionWithUnknownCaller
     {
         return static fn ($value) => trim($value);
     }
+
+    public function inArrowFunctionBody()
+    {
+        return static fn () => static fn ($value) => trim($value);
+    }
+
+    public function inYield()
+    {
+        yield static fn ($value) => trim($value);
+    }
 }

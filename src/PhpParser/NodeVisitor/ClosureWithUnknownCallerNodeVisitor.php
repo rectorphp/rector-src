@@ -12,6 +12,7 @@ use PhpParser\Node\Expr\AssignOp\Coalesce as AssignOpCoalesce;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\MatchArm;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitorAbstract;
@@ -52,8 +53,12 @@ final class ClosureWithUnknownCallerNodeVisitor extends NodeVisitorAbstract impl
             return [$node->left, $node->right];
         }
 
-        if ($node instanceof AssignOpCoalesce || $node instanceof Return_) {
+        if ($node instanceof AssignOpCoalesce || $node instanceof Return_ || $node instanceof ArrowFunction) {
             return [$node->expr];
+        }
+
+        if ($node instanceof Yield_) {
+            return [$node->value];
         }
 
         if ($node instanceof MatchArm) {
