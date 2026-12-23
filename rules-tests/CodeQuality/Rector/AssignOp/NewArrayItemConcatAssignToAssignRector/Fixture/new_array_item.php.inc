@@ -20,7 +20,7 @@ class NewArrayItem
 {
     public function run($return_data, $type, $name)
     {
-        $return_data[$type][] = $name;
+        $return_data[$type][] = (string) $name;
     }
 }
 
