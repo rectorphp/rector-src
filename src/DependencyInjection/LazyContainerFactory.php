@@ -47,6 +47,7 @@ use Rector\PhpParser\Node\NodeFactory;
 use Rector\PhpParser\NodeVisitor\AssignedToNodeVisitor;
 use Rector\PhpParser\NodeVisitor\ByRefNodeVisitor;
 use Rector\PhpParser\NodeVisitor\CallLikeReflectionNodeVisitor;
+use Rector\PhpParser\NodeVisitor\ClosureWithUnknownCallerNodeVisitor;
 use Rector\PhpParser\NodeVisitor\ContextNodeVisitor;
 use Rector\PhpParser\NodeVisitor\DefaultValueNodeVisitor;
 use Rector\PhpParser\NodeVisitor\LocalVariableScopeNodeVisitor;
@@ -76,6 +77,7 @@ final class LazyContainerFactory
         LocalVariableScopeNodeVisitor::class,
         NameAndArgNodeVisitor::class,
         DefaultValueNodeVisitor::class,
+        ClosureWithUnknownCallerNodeVisitor::class,
         ReboundClosureNodeVisitor::class,
         StringCallbackNodeVisitor::class,
         // rector-laravel registers these via extension-installer, that can be shadowed by the project one

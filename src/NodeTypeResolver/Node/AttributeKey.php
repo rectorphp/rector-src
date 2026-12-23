@@ -199,6 +199,11 @@ final class AttributeKey
     public const string IS_REBOUND_CLOSURE = 'is_rebound_closure';
 
     /**
+     * Closure or arrow function kept as a value, e.g. in an array or a ternary, its caller can pass more args than it declares
+     */
+    public const string IS_CLOSURE_WITH_UNKNOWN_CALLER = 'is_closure_with_unknown_caller';
+
+    /**
      * Arrow function passed as preg_replace_callback() callback, that must return string
      */
     public const string IS_STRING_CALLBACK = 'is_string_callback';
