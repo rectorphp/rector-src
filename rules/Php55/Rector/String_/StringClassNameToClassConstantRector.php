@@ -183,8 +183,7 @@ CODE_SAMPLE
         }
 
         if ($node instanceof Attribute) {
-            // names are resolved to fully qualified on parsing, compare directly
-            if (strcasecmp($node->name->toString(), self::TEST_WITH_ATTRIBUTE) !== 0) {
+            if (strcasecmp($this->resolveAttributeName($node), self::TEST_WITH_ATTRIBUTE) !== 0) {
                 return null;
             }
 
@@ -501,7 +500,7 @@ CODE_SAMPLE
         foreach ($class->getMethods() as $classMethod) {
             foreach ($classMethod->attrGroups as $attrGroup) {
                 foreach ($attrGroup->attrs as $attribute) {
-                    $attributeName = $attribute->name->toString();
+                    $attributeName = $this->resolveAttributeName($attribute);
                     if (strcasecmp($attributeName, TestClassName::PHPUNIT_DATA_PROVIDER) === 0) {
                         return true;
                     }
@@ -519,6 +518,19 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * Cheaper than isName(), names are fully qualified on parsing; imported short names keep it in NAMESPACED_NAME
+     */
+    private function resolveAttributeName(Attribute $attribute): string
+    {
+        $namespacedName = $attribute->name->getAttribute(AttributeKey::NAMESPACED_NAME);
+        if (is_string($namespacedName)) {
+            return $namespacedName;
+        }
+
+        return $attribute->name->toString();
     }
 
     private function shouldSkipIsA(String_ $string): bool
