@@ -151,7 +151,10 @@ CODE_SAMPLE
             // merged cases are placed where the default is, so it stays last
             $anchorKey = $outerCaseKey;
 
-            $isOuterCaseStatic = $this->areCasesStatic([$outerCase]);
+            // the cases above can move together with the outer case
+            $outerCases = array_values(array_intersect_key($switch->cases, array_flip($outerEmptyCasesKeys)));
+
+            $isOuterCaseStatic = $this->areCasesStatic([...$outerCases, $outerCase]);
             $isOuterCaseFallenInto = in_array($outerCaseKey, $fallThroughCasesKeys, true);
 
             foreach ($switch->cases as $innerCaseKey => $innerCase) {
@@ -195,6 +198,9 @@ CODE_SAMPLE
                     }
 
                     $innerCase->stmts = [];
+
+                    // the merged cases move with the outer case, e.g. to the default
+                    $isOuterCaseStatic = $isOuterCaseStatic && $areInnerCasesStatic;
                 } else {
                     $hasCasesBetween = true;
                     $areCasesBetweenStatic = $areCasesBetweenStatic && $areInnerCasesStatic;
@@ -213,16 +219,14 @@ CODE_SAMPLE
             $equalCases[array_key_last($equalCases)]->stmts = $outerCase->stmts;
             $outerCase->stmts = [];
 
-            // the cases above move together with the stmts they run
-            $emptyCases = [];
-            if ($anchorKey !== $outerCaseKey) {
-                foreach ($outerEmptyCasesKeys as $outerEmptyCaseKey) {
-                    $emptyCases = [...$emptyCases, ...$resultByKey[$outerEmptyCaseKey]];
-                    unset($resultByKey[$outerEmptyCaseKey]);
-                }
+            if ($anchorKey === $outerCaseKey) {
+                $resultByKey[$anchorKey] = [$outerCase, ...$equalCases];
+                continue;
             }
 
-            $resultByKey[$anchorKey] = [...$emptyCases, $outerCase, ...$equalCases];
+            // the cases above move together with the stmts they run
+            $resultByKey = array_diff_key($resultByKey, array_flip($outerEmptyCasesKeys));
+            $resultByKey[$anchorKey] = [...$outerCases, $outerCase, ...$equalCases];
         }
 
         ksort($resultByKey);
