@@ -27,6 +27,7 @@ use PHPStan\Type\IntersectionType;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
+use Rector\NodeNestingScope\ContextAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
@@ -62,7 +63,8 @@ final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
         private readonly ExprAnalyzer $exprAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
-        private readonly VariableAnalyzer $variableAnalyzer
+        private readonly VariableAnalyzer $variableAnalyzer,
+        private readonly ContextAnalyzer $contextAnalyzer
     ) {
     }
 
@@ -170,6 +172,10 @@ CODE_SAMPLE
             return null;
         }
 
+        if ($this->isVariableInLoop($node, $node->cond)) {
+            return null;
+        }
+
         if ($node->stmts === []) {
             return NodeVisitor::REMOVE_NODE;
         }
@@ -183,6 +189,21 @@ CODE_SAMPLE
         }
 
         return $node->stmts;
+    }
+
+    /**
+     * The variable can be changed later in the loop, and the scope can miss it: a wrong docblock makes the code unreachable, e.g.
+     *
+     * if ($this->findError($item)) { // @return Exception, but it can return null
+     *     continue;
+     * }
+     *
+     * $isFound = true;
+     */
+    private function isVariableInLoop(If_ $if, Expr $expr): bool
+    {
+        return $this->contextAnalyzer->isInLoop($if)
+            && $this->betterNodeFinder->hasInstancesOf($expr, [Variable::class]);
     }
 
     private function hasThisInstanceof(Expr $expr): bool
@@ -269,6 +290,10 @@ CODE_SAMPLE
         }
 
         if (! $this->safeLeftTypeBooleanAndOrAnalyzer->isSafe($booleanAnd)) {
+            return null;
+        }
+
+        if ($this->isVariableInLoop($if, $booleanAnd->left)) {
             return null;
         }
 
