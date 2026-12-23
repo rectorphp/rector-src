@@ -63,6 +63,30 @@ final readonly class ChangedNodeScopeRefresher
     ) {
     }
 
+    /**
+     * Stmts that replace one node run one after another, so each of them needs the scope left by the previous one,
+     * e.g. $value = null; foreach ($items as $item) { if ($value !== null) { ... } $value = $item; }
+     *
+     * @param Node[] $nodes
+     */
+    public function refreshNodes(array $nodes, string $filePath, ?MutatingScope $mutatingScope): void
+    {
+        if (! $mutatingScope instanceof MutatingScope || ! array_all(
+            $nodes,
+            fn (Node $node): bool => $this->isStandaloneStmt($node)
+        )) {
+            foreach ($nodes as $node) {
+                $this->refresh($node, $filePath, $mutatingScope);
+            }
+
+            return;
+        }
+
+        /** @var Stmt[] $nodes */
+        $this->reIndexNodes($nodes);
+        $this->phpStanNodeScopeResolver->processNodes(array_values($nodes), $filePath, $mutatingScope);
+    }
+
     public function refresh(Node $node, string $filePath, ?MutatingScope $mutatingScope): void
     {
         // nothing to refresh
@@ -76,18 +100,7 @@ final readonly class ChangedNodeScopeRefresher
             throw new ShouldNotHappenException($errorMessage);
         }
 
-        /**
-         * The reindex is needed to:
-         *      - be used by PHPStan processNodes() that relies on indexed arrays start from 0
-         *      - use traverser to avoid issues when multiples rules apply, and higher node remove deep node,
-         *        which the next rule use deep node, for example:
-         *              - first rule: - Class_ → ClassMethod → remove stmt with index 0
-         *              - second rule: - ClassMethod → here fetch the index 0 that no longer exists
-         */
-        SimpleCallableNodeTraverser::traverse(
-            $node,
-            fn (Node $subNode): ?Node => NodeAttributeReIndexer::reIndexNodeAttributes($subNode)
-        );
+        $this->reIndexNodes($node);
 
         // a class-like scope is already inside the class, so PHPStan cannot enter it again and would fail
         // on the class node, leaving its methods with the class scope; process the class stmts directly instead
@@ -108,6 +121,35 @@ final readonly class ChangedNodeScopeRefresher
 
         $stmts = $this->resolveStmts($node);
         $this->phpStanNodeScopeResolver->processNodes($stmts, $filePath, $mutatingScope);
+    }
+
+    private function isStandaloneStmt(Node $node): bool
+    {
+        return $node instanceof Stmt
+            && ! $node instanceof ClassLike
+            && ! $node instanceof Else_
+            && ! $node instanceof ElseIf_
+            && ! $node instanceof Catch_
+            && ! $node instanceof Case_
+            && $this->scopeAnalyzer->isRefreshable($node);
+    }
+
+    /**
+     * The reindex is needed to:
+     *      - be used by PHPStan processNodes() that relies on indexed arrays start from 0
+     *      - use traverser to avoid issues when multiples rules apply, and higher node remove deep node,
+     *        which the next rule use deep node, for example:
+     *              - first rule: - Class_ → ClassMethod → remove stmt with index 0
+     *              - second rule: - ClassMethod → here fetch the index 0 that no longer exists
+     *
+     * @param Node|Node[] $node
+     */
+    private function reIndexNodes(Node|array $node): void
+    {
+        SimpleCallableNodeTraverser::traverse(
+            $node,
+            fn (Node $subNode): ?Node => NodeAttributeReIndexer::reIndexNodeAttributes($subNode)
+        );
     }
 
     /**

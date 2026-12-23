@@ -116,10 +116,11 @@ CODE_SAMPLE;
      */
     private function refreshScopeNodes(array|Node $node, string $filePath, ?MutatingScope $mutatingScope): void
     {
-        $nodes = $node instanceof Node ? [$node] : $node;
-
-        foreach ($nodes as $node) {
+        if ($node instanceof Node) {
             $this->changedNodeScopeRefresher->refresh($node, $filePath, $mutatingScope);
+            return;
         }
+
+        $this->changedNodeScopeRefresher->refreshNodes($node, $filePath, $mutatingScope);
     }
 }
