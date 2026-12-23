@@ -38,7 +38,7 @@ final class RemoveDuplicatedCaseInSwitchRector extends AbstractRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            '2 following switch keys with identical  will be reduced to one result',
+            'Merge switch cases with identical stmts into one',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
@@ -99,6 +99,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // a case with the same value as an earlier one is never reached, moving it would make it reachable
+        if ($this->hasDuplicatedCaseValues($node)) {
+            return null;
+        }
+
         $this->hasChanged = false;
 
         $this->removeDuplicatedCases($node);
@@ -114,22 +119,32 @@ CODE_SAMPLE
         /** @var array<int, Case_[]> $resultByKey */
         $resultByKey = [];
 
-        /** @var int[] $processedCasesKeys */
+        /** @var array<int, true> $processedCasesKeys */
         $processedCasesKeys = [];
 
         $fallThroughCasesKeys = $this->resolveFallThroughCasesKeys($switch);
 
+        // cases after the default are not seen as cases between, once a group moved to the default
+        $isDefaultLast = ! $switch->cases[array_key_last($switch->cases)]->cond instanceof Expr;
+
+        /** @var int[] $emptyCasesKeys cases without stmts right above the outer case, they run its stmts */
+        $emptyCasesKeys = [];
+
         foreach ($switch->cases as $outerCaseKey => $outerCase) {
-            if (in_array($outerCaseKey, $processedCasesKeys)) {
+            if (isset($processedCasesKeys[$outerCaseKey])) {
                 continue;
             }
 
-            $processedCasesKeys[] = $outerCaseKey;
+            $processedCasesKeys[$outerCaseKey] = true;
 
             if ($outerCase->stmts === []) {
                 $resultByKey[$outerCaseKey] = [$outerCase];
+                $emptyCasesKeys[] = $outerCaseKey;
                 continue;
             }
+
+            $outerEmptyCasesKeys = $emptyCasesKeys;
+            $emptyCasesKeys = [];
 
             /** @var array<int, Case_> */
             $casesWithoutStmts = [];
@@ -144,10 +159,14 @@ CODE_SAMPLE
             // merged cases are placed where the default is, so it stays last
             $anchorKey = $outerCaseKey;
 
-            $isOuterCaseStatic = $this->areCasesStatic([$outerCase]);
+            // the cases above can move together with the outer case
+            $outerCases = array_values(array_intersect_key($switch->cases, array_flip($outerEmptyCasesKeys)));
+
+            $isOuterCaseStatic = $this->areCasesStatic([...$outerCases, $outerCase]);
+            $isOuterCaseFallenInto = in_array($outerCaseKey, $fallThroughCasesKeys, true);
 
             foreach ($switch->cases as $innerCaseKey => $innerCase) {
-                if (in_array($innerCaseKey, $processedCasesKeys)) {
+                if (isset($processedCasesKeys[$innerCaseKey])) {
                     continue;
                 }
 
@@ -169,12 +188,17 @@ CODE_SAMPLE
                 // cases are evaluated in order, so a case with e.g. a call cannot be moved over another one
                 $canBeMoved = ! $hasCasesBetween || ($areCasesBetweenStatic && $isOuterCaseStatic && $areInnerCasesStatic);
 
+                // the outer case would move to the default, away from the case that runs into it or over the cases after the default
+                if ($hasCasesBetween && ($isOuterCaseFallenInto || ! $isDefaultLast) && $this->hasDefaultCase([...$casesWithoutStmts, $innerCase])) {
+                    $canBeMoved = false;
+                }
+
                 if ($canBeMoved && $this->areSwitchStmtsEqualsAndWithBreak($outerCase, $innerCase)) {
                     foreach ($casesWithoutStmts + [
                         $innerCaseKey => $innerCase,
                     ] as $equalCaseKey => $equalCase) {
                         $equalCases[] = $equalCase;
-                        $processedCasesKeys[] = $equalCaseKey;
+                        $processedCasesKeys[$equalCaseKey] = true;
 
                         if (! $equalCase->cond instanceof Expr) {
                             $anchorKey = $equalCaseKey;
@@ -182,6 +206,9 @@ CODE_SAMPLE
                     }
 
                     $innerCase->stmts = [];
+
+                    // the merged cases move with the outer case, e.g. to the default
+                    $isOuterCaseStatic = $isOuterCaseStatic && $areInnerCasesStatic;
                 } else {
                     $hasCasesBetween = true;
                     $areCasesBetweenStatic = $areCasesBetweenStatic && $areInnerCasesStatic;
@@ -200,7 +227,14 @@ CODE_SAMPLE
             $equalCases[array_key_last($equalCases)]->stmts = $outerCase->stmts;
             $outerCase->stmts = [];
 
-            $resultByKey[$anchorKey] = [$outerCase, ...$equalCases];
+            if ($anchorKey === $outerCaseKey) {
+                $resultByKey[$anchorKey] = [$outerCase, ...$equalCases];
+                continue;
+            }
+
+            // the cases above move together with the stmts they run
+            $resultByKey = array_diff_key($resultByKey, array_flip($outerEmptyCasesKeys));
+            $resultByKey[$anchorKey] = [...$outerCases, $outerCase, ...$equalCases];
         }
 
         ksort($resultByKey);
@@ -217,6 +251,28 @@ CODE_SAMPLE
 
             return ! $cond instanceof Expr || $cond instanceof Scalar || $cond instanceof ConstFetch || $cond instanceof ClassConstFetch;
         });
+    }
+
+    private function hasDuplicatedCaseValues(Switch_ $switch): bool
+    {
+        $printedConds = [];
+        foreach ($switch->cases as $case) {
+            if (! $case->cond instanceof Expr) {
+                continue;
+            }
+
+            $printedConds[] = $this->betterStandardPrinter->print($case->cond);
+        }
+
+        return count($printedConds) !== count(array_unique($printedConds));
+    }
+
+    /**
+     * @param Case_[] $cases
+     */
+    private function hasDefaultCase(array $cases): bool
+    {
+        return array_any($cases, static fn (Case_ $case): bool => ! $case->cond instanceof Expr);
     }
 
     /**
