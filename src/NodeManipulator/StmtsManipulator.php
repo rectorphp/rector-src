@@ -7,22 +7,29 @@ namespace Rector\NodeManipulator;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Finally_;
+use PhpParser\Node\Stmt\For_;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
+use PhpParser\Node\Stmt\While_;
+use PhpParser\NodeVisitor;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Comparing\NodeComparator;
-use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Enum\NodeGroup;
 
 final readonly class StmtsManipulator
 {
     public function __construct(
         private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
-        private BetterNodeFinder $betterNodeFinder,
         private NodeComparator $nodeComparator,
         private ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer
     ) {
@@ -73,10 +80,27 @@ final readonly class StmtsManipulator
     }
 
     /**
-     * @param StmtsAware $stmtsAware
+     * Calls the callable on each stmts aware node of the scope node, outer one first,
+     * with its parents from the closest one up to the scope node. Nested functions and classes are skipped,
+     * they are scopes of their own.
+     *
+     * @param callable(StmtsAware $stmtsAware, Node[] $parentNodes): bool $callable returns true on change
      */
-    public function isVariableUsedInNextStmt(Node $stmtsAware, int $jumpToKey, string $variableName): bool
+    public function traverseStmtsAwareInScope(Node $scopeNode, callable $callable): bool
     {
+        return $this->traverseStmtsAware($scopeNode, [], $callable);
+    }
+
+    /**
+     * @param StmtsAware $stmtsAware
+     * @param Node[] $parentNodes parents of the stmts aware node, from the closest one, to check the stmts after them
+     */
+    public function isVariableUsedInNextStmt(
+        Node $stmtsAware,
+        int $jumpToKey,
+        string $variableName,
+        array $parentNodes = []
+    ): bool {
         if ($stmtsAware->stmts === null) {
             return false;
         }
@@ -101,10 +125,127 @@ final readonly class StmtsManipulator
             }
         }
 
-        $variable = new Variable($variableName);
-        return (bool) $this->betterNodeFinder->findFirst(
-            $stmts,
-            fn (Node $subNode): bool => $this->exprUsedInNodeAnalyzer->isUsed($subNode, $variable)
+        // one traversal for the next stmts and the ones after the parent blocks
+        $nodes = [
+            ...$stmts,
+            ...$this->resolveNodesAfterParentBlocks($stmtsAware, $parentNodes),
+        ];
+
+        return $this->isVariableUsed($nodes, new Variable($variableName), $stmtsAware->stmts[$jumpToKey - 1] ?? null);
+    }
+
+    /**
+     * @param callable(StmtsAware $stmtsAware, Node[] $parentNodes): bool $callable
+     * @param Node[] $parentNodes
+     */
+    private function traverseStmtsAware(Node $node, array $parentNodes, callable $callable): bool
+    {
+        $hasChanged = NodeGroup::isStmtAwareNode($node) && $callable($node, $parentNodes);
+
+        // the callable can change the stmts, so read them after it
+        $childParentNodes = [$node, ...$parentNodes];
+        foreach ($node->getSubNodeNames() as $subNodeName) {
+            $subNode = $node->{$subNodeName};
+            foreach (is_array($subNode) ? $subNode : [$subNode] as $childNode) {
+                // stmts aware nodes are stmts, apart from closures
+                if (! $childNode instanceof Stmt) {
+                    continue;
+                }
+
+                if ($childNode instanceof FunctionLike || $childNode instanceof ClassLike) {
+                    continue;
+                }
+
+                if ($this->traverseStmtsAware($childNode, $childParentNodes, $callable)) {
+                    $hasChanged = true;
+                }
+            }
+        }
+
+        return $hasChanged;
+    }
+
+    /**
+     * Once a nested block ends, the stmts after it run, or the next iteration of a loop around it, e.g.
+     *
+     * if ($items) {
+     *     foreach ($items as $key => $item) {
+     *     }
+     * }
+     *
+     * return $key;
+     *
+     * @param Node[] $parentNodes
+     * @return Node[]
+     */
+    private function resolveNodesAfterParentBlocks(Node $block, array $parentNodes): array
+    {
+        $nodes = [];
+        $child = $block;
+        foreach ($parentNodes as $parentNode) {
+            if ($parentNode instanceof For_ || $parentNode instanceof Foreach_ || $parentNode instanceof While_ || $parentNode instanceof Do_) {
+                $nodes[] = $parentNode;
+            } elseif (! $parentNode instanceof If_) {
+                $nodes = [...$nodes, ...$this->resolveNodesAfterChild($parentNode, $child)];
+            }
+
+            $child = $parentNode;
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * @param Node[] $nodes
+     */
+    private function isVariableUsed(array $nodes, Variable $variable, ?Stmt $skippedStmt = null): bool
+    {
+        $isUsed = false;
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable(
+            $nodes,
+            function (Node $node) use ($variable, $skippedStmt, &$isUsed): ?int {
+                if ($node === $skippedStmt) {
+                    return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+                }
+
+                if ($this->exprUsedInNodeAnalyzer->isUsed($node, $variable)) {
+                    $isUsed = true;
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+
+                return null;
+            }
         );
+
+        return $isUsed;
+    }
+
+    /**
+     * @return Node[]
+     */
+    private function resolveNodesAfterChild(Node $parentNode, Node $childNode): array
+    {
+        $childNodes = $this->resolveChildNodes($parentNode);
+        $childPosition = array_search($childNode, $childNodes, true);
+
+        return $childPosition === false ? [] : array_slice($childNodes, $childPosition + 1);
+    }
+
+    /**
+     * @return list<Node>
+     */
+    private function resolveChildNodes(Node $node): array
+    {
+        $childNodes = [];
+        foreach ($node->getSubNodeNames() as $subNodeName) {
+            $subNode = $node->{$subNodeName};
+            foreach (is_array($subNode) ? $subNode : [$subNode] as $childNode) {
+                if ($childNode instanceof Node) {
+                    $childNodes[] = $childNode;
+                }
+            }
+        }
+
+        return $childNodes;
     }
 }
