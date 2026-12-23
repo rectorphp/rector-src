@@ -16,7 +16,6 @@ use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
-use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
@@ -140,8 +139,13 @@ final readonly class StmtsManipulator
             return false;
         }
 
+        // the block can be moved with its original positions, then look up the whole file
+        $parentNodes = $this->resolveParentNodes($file->getNewStmts(), $block, true)
+            ?? $this->resolveParentNodes($file->getNewStmts(), $block, false)
+            ?? [];
+
         $child = $block;
-        foreach ($this->resolveParentNodes($file->getNewStmts(), $block) as $parentNode) {
+        foreach ($parentNodes as $parentNode) {
             if ($parentNode instanceof For_ || $parentNode instanceof Foreach_ || $parentNode instanceof While_ || $parentNode instanceof Do_) {
                 if ($this->isVariableUsed([$parentNode], $variable, $currentStmt)) {
                     return true;
@@ -165,7 +169,7 @@ final readonly class StmtsManipulator
 
     private function isVariableScope(Node $node): bool
     {
-        return $node instanceof FunctionLike || $node instanceof Namespace_ || $node instanceof FileNode;
+        return $node instanceof FunctionLike || $node instanceof FileNode;
     }
 
     /**
@@ -194,26 +198,94 @@ final readonly class StmtsManipulator
     }
 
     /**
-     * From the closest parent to the root one
+     * From the closest parent to the root one, null when not found
      *
-     * @param Node[] $nodes
-     * @return Node[]
+     * @param mixed[] $nodes
+     * @return Node[]|null
      */
-    private function resolveParentNodes(array $nodes, Node $searchedNode): array
+    private function resolveParentNodes(array $nodes, Node $searchedNode, bool $isPositionPruned): ?array
     {
+        if ($isPositionPruned) {
+            $nodes = $this->narrowToPositionCandidate($nodes, $searchedNode);
+        }
+
         foreach ($nodes as $node) {
-            $childNodes = $this->resolveChildNodes($node);
-            if (in_array($searchedNode, $childNodes, true)) {
-                return [$node];
+            if ($node === $searchedNode) {
+                return [];
             }
 
-            $parentNodes = $this->resolveParentNodes($childNodes, $searchedNode);
-            if ($parentNodes !== []) {
-                return [...$parentNodes, $node];
+            if (! $node instanceof Node) {
+                continue;
+            }
+
+            if ($isPositionPruned && ! $this->isInPositionRange($node, $searchedNode)) {
+                continue;
+            }
+
+            foreach ($node->getSubNodeNames() as $subNodeName) {
+                $subNode = $node->{$subNodeName};
+                $parentNodes = $this->resolveParentNodes(
+                    is_array($subNode) ? $subNode : [$subNode],
+                    $searchedNode,
+                    $isPositionPruned
+                );
+
+                if ($parentNodes !== null) {
+                    return [...$parentNodes, $node];
+                }
             }
         }
 
-        return [];
+        return null;
+    }
+
+    /**
+     * Siblings are in source order, so binary search the last one starting before the searched node
+     *
+     * @param mixed[] $nodes
+     * @return mixed[]
+     */
+    private function narrowToPositionCandidate(array $nodes, Node $searchedNode): array
+    {
+        $searchedStartPos = $searchedNode->getStartFilePos();
+        if ($searchedStartPos < 0 || count($nodes) < 8) {
+            return $nodes;
+        }
+
+        $nodes = array_values($nodes);
+        $low = 0;
+        $high = count($nodes) - 1;
+        $candidateNode = null;
+
+        while ($low <= $high) {
+            $middle = intdiv($low + $high, 2);
+            $node = $nodes[$middle];
+            if (! $node instanceof Node || $node->getStartFilePos() < 0) {
+                return $nodes;
+            }
+
+            if ($node->getStartFilePos() <= $searchedStartPos) {
+                $candidateNode = $node;
+                $low = $middle + 1;
+            } else {
+                $high = $middle - 1;
+            }
+        }
+
+        return $candidateNode instanceof Node ? [$candidateNode] : [];
+    }
+
+    /**
+     * Nodes without positions, e.g. created by a rule, can contain anything
+     */
+    private function isInPositionRange(Node $node, Node $searchedNode): bool
+    {
+        if ($node->getStartFilePos() < 0 || $searchedNode->getStartFilePos() < 0) {
+            return true;
+        }
+
+        return $node->getStartFilePos() <= $searchedNode->getStartFilePos()
+            && $searchedNode->getEndFilePos() <= $node->getEndFilePos();
     }
 
     /**
