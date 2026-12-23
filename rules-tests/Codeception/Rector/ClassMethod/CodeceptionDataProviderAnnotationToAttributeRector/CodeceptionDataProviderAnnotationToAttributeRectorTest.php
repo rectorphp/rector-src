@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector;
 
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Rector\Testing\PHPUnit\AbstractRectorTestCase;
 
-final class DataProviderAnnotationToCodeceptionAttributeRectorTest extends AbstractRectorTestCase
+final class CodeceptionDataProviderAnnotationToAttributeRectorTest extends AbstractRectorTestCase
 {
     #[DataProvider('provideData')]
     public function test(string $filePath): void

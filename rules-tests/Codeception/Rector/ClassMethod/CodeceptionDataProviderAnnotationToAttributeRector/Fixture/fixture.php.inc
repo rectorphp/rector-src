@@ -1,6 +1,6 @@
 <?php
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Fixture;
 
 use Codeception\Test\Unit;
 
@@ -23,7 +23,7 @@ final class SomeTest extends Unit
 -----
 <?php
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Fixture;
 
 use Codeception\Test\Unit;
 

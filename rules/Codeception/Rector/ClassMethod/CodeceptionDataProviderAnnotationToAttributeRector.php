@@ -31,9 +31,9 @@ use Rector\VersionBonding\ValueObject\ComposerPackageConstraint;
 /**
  * Codeception reads data providers only from annotations and its own attribute, not the PHPUnit one
  *
- * @see \Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\DataProviderAnnotationToCodeceptionAttributeRectorTest
+ * @see \Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\CodeceptionDataProviderAnnotationToAttributeRectorTest
  */
-final class DataProviderAnnotationToCodeceptionAttributeRector extends AbstractRector implements MinPhpVersionInterface, ComposerPackageConstraintInterface
+final class CodeceptionDataProviderAnnotationToAttributeRector extends AbstractRector implements MinPhpVersionInterface, ComposerPackageConstraintInterface
 {
     public function __construct(
         private readonly PhpAttributeGroupFactory $phpAttributeGroupFactory,

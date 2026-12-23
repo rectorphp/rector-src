@@ -1,8 +1,8 @@
 <?php
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Fixture;
 
-use Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Source\ProjectTestCase;
+use Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Source\ProjectTestCase;
 
 final class ParentTestCase extends ProjectTestCase
 {
@@ -25,9 +25,9 @@ final class ParentTestCase extends ProjectTestCase
 -----
 <?php
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Fixture;
 
-use Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Source\ProjectTestCase;
+use Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Source\ProjectTestCase;
 
 final class ParentTestCase extends ProjectTestCase
 {

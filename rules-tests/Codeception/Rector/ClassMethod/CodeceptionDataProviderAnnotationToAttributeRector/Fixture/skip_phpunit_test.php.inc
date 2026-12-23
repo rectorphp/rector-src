@@ -1,6 +1,6 @@
 <?php
 
-namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
+namespace Rector\Tests\Codeception\Rector\ClassMethod\CodeceptionDataProviderAnnotationToAttributeRector\Fixture;
 
 use PHPUnit\Framework\TestCase;
 
