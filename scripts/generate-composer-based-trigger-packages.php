@@ -11,6 +11,7 @@ use Rector\Configuration\RectorConfigBuilder;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\Pest\Set\PestSetList;
 use Rector\PHPUnit\Set\PHPUnitSetList;
+use Rector\Set\ValueObject\CodeceptionSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
@@ -29,6 +30,7 @@ $composerBasedSetFiles = [
     'symfony' => SymfonySetList::COMPOSER_BASED,
     'laravel' => LaravelSetList::COMPOSER_BASED,
     'behat' => SetList::BEHAT_COMPOSER_BASED,
+    'codeception' => CodeceptionSetList::COMPOSER_BASED,
 ];
 
 // drupal-rector is not required here, so its set cannot be read

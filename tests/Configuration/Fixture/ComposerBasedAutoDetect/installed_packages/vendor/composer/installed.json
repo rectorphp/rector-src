@@ -6,6 +6,11 @@
             "version_normalized": "3.17.0.0"
         },
         {
+            "name": "codeception/codeception",
+            "version": "5.3.0",
+            "version_normalized": "5.3.0.0"
+        },
+        {
             "name": "doctrine/dbal",
             "version": "4.2.0",
             "version_normalized": "4.2.0.0"
