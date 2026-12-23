@@ -9,11 +9,14 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
@@ -73,8 +76,64 @@ final readonly class IsClassMethodUsedAnalyzer
             return true;
         }
 
-        // 4. private method exists in trait and is overwritten by the class
+        // 5. string callables, e.g. self::class . '::someMethod'
+        if ($this->isUsedInStringCallable($class, $classMethodName)) {
+            return true;
+        }
+
+        // 6. private method exists in trait and is overwritten by the class
         return $this->doesMethodExistInTrait($classMethod, $classMethodName);
+    }
+
+    private function isUsedInStringCallable(Class_ $class, string $classMethodName): bool
+    {
+        $className = strtolower((string) $this->nodeNameResolver->getName($class));
+        $classMethodName = strtolower($classMethodName);
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $class,
+            fn (Node $node): bool => ($node instanceof String_ || $node instanceof InterpolatedStringPart || $node instanceof Concat)
+                && $this->isStringCallable($node, $className, $classMethodName)
+        );
+    }
+
+    private function isStringCallable(String_|InterpolatedStringPart|Concat $node, string $className, string $classMethodName): bool
+    {
+        // 'SomeClass::someMethod', self::class . '::someMethod' or "{$class}::someMethod"
+        if ($node instanceof String_ || $node instanceof InterpolatedStringPart) {
+            return $this->isCallableStringOnClass($node->value, $className, $classMethodName);
+        }
+
+        // self::class . '::' . 'someMethod'
+        if (! $node->right instanceof String_ || strtolower($node->right->value) !== $classMethodName) {
+            return false;
+        }
+
+        $left = $node->left instanceof Concat ? $node->left->right : $node->left;
+        if (! $left instanceof String_) {
+            return false;
+        }
+
+        return $this->isCallableStringOnClass($left->value . $classMethodName, $className, $classMethodName);
+    }
+
+    private function isCallableStringOnClass(string $value, string $className, string $classMethodName): bool
+    {
+        $callableSuffix = '::' . $classMethodName;
+        $lowerValue = strtolower($value);
+        if (! str_ends_with($lowerValue, $callableSuffix)) {
+            return false;
+        }
+
+        $classPart = ltrim(substr($lowerValue, 0, -strlen($callableSuffix)), '\\');
+
+        // the class part comes from an expression before the string, e.g. self::class or $class
+        if (in_array($classPart, ['', 'self', 'static'], true)) {
+            return true;
+        }
+
+        // the string can hold a full or a partial class name, e.g. $namespace . '\\SomeClass::someMethod'
+        return str_ends_with('\\' . $className, '\\' . $classPart);
     }
 
     private function isClassMethodUsedInLocalStaticCall(Class_ $class, string $classMethodName): bool
