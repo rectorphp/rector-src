@@ -11,6 +11,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignOpCoalesce;
+use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
@@ -59,21 +60,21 @@ use Rector\VendorLocker\ParentClassMethodTypeOverrideGuard;
 final class StrictArrayParamDimFetchRector extends AbstractRector
 {
     /**
-     * @var string[]
+     * @var array<string, true>
      */
     private const array TYPE_CHECK_FUNCTIONS = [
-        'is_array',
-        'is_string',
-        'is_int',
-        'is_bool',
-        'is_float',
-        'is_null',
-        'is_object',
-        'is_callable',
-        'is_iterable',
-        'is_countable',
-        'is_scalar',
-        'is_numeric',
+        'is_array' => true,
+        'is_string' => true,
+        'is_int' => true,
+        'is_bool' => true,
+        'is_float' => true,
+        'is_null' => true,
+        'is_object' => true,
+        'is_callable' => true,
+        'is_iterable' => true,
+        'is_countable' => true,
+        'is_scalar' => true,
+        'is_numeric' => true,
     ];
 
     public function __construct(
@@ -326,7 +327,7 @@ CODE_SAMPLE
         $nodeToCheck = null;
 
         if ($node instanceof FuncCall && ! $node->isFirstClassCallable()
-            && $this->isNames($node, self::TYPE_CHECK_FUNCTIONS)) {
+            && isset(self::TYPE_CHECK_FUNCTIONS[strtolower((string) $this->getName($node))])) {
             $firstArg = $node->getArg('value', 0);
             $nodeToCheck = $firstArg instanceof Arg ? $firstArg->value : null;
         }
@@ -363,14 +364,11 @@ CODE_SAMPLE
             return true;
         }
 
-        if ($this->isComparedWithNonArray($node, $paramName)) {
+        if ($node instanceof BinaryOp && $this->isComparedWithNonArray($node, $paramName)) {
             return true;
         }
 
-        if ($node instanceof Isset_ && array_any(
-            $node->vars,
-            fn (Expr $expr): bool => $expr instanceof Variable && $this->isName($expr, $paramName)
-        )) {
+        if ($node instanceof Isset_ && $this->isIssetParam($node, $paramName)) {
             return true;
         }
 
@@ -448,16 +446,24 @@ CODE_SAMPLE
         );
     }
 
+    private function isIssetParam(Isset_ $isset, string $paramName): bool
+    {
+        return array_any(
+            $isset->vars,
+            fn (Expr $expr): bool => $expr instanceof Variable && $this->isName($expr, $paramName)
+        );
+    }
+
     /**
      * The check tells that the param is not always an array, e.g. $param === null
      */
-    private function isComparedWithNonArray(Node $node, string $paramName): bool
+    private function isComparedWithNonArray(BinaryOp $binaryOp, string $paramName): bool
     {
-        if (! $node instanceof Identical && ! $node instanceof NotIdentical && ! $node instanceof Equal && ! $node instanceof NotEqual) {
+        if (! $binaryOp instanceof Identical && ! $binaryOp instanceof NotIdentical && ! $binaryOp instanceof Equal && ! $binaryOp instanceof NotEqual) {
             return false;
         }
 
-        foreach ([[$node->left, $node->right], [$node->right, $node->left]] as [$expr, $comparedExpr]) {
+        foreach ([[$binaryOp->left, $binaryOp->right], [$binaryOp->right, $binaryOp->left]] as [$expr, $comparedExpr]) {
             if (! $expr instanceof Variable || ! $this->isName($expr, $paramName)) {
                 continue;
             }
