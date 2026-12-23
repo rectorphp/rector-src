@@ -27,7 +27,6 @@ use PHPStan\Type\IntersectionType;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
-use Rector\NodeNestingScope\ContextAnalyzer;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
@@ -63,8 +62,7 @@ final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
         private readonly ExprAnalyzer $exprAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
-        private readonly VariableAnalyzer $variableAnalyzer,
-        private readonly ContextAnalyzer $contextAnalyzer
+        private readonly VariableAnalyzer $variableAnalyzer
     ) {
     }
 
@@ -172,7 +170,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($this->isVariableInLoop($node, $node->cond)) {
+        if ($this->isVariableChangedInLoop($node, $node->cond)) {
             return null;
         }
 
@@ -200,10 +198,20 @@ CODE_SAMPLE
      *
      * $isFound = true;
      */
-    private function isVariableInLoop(If_ $if, Expr $expr): bool
+    private function isVariableChangedInLoop(If_ $if, Expr $expr): bool
     {
-        return $this->contextAnalyzer->isInLoop($if)
-            && $this->betterNodeFinder->hasInstancesOf($expr, [Variable::class]);
+        /** @var string[] $loopAssignedVariableNames */
+        $loopAssignedVariableNames = $if->getAttribute(AttributeKey::LOOP_ASSIGNED_VARIABLE_NAMES, []);
+        if ($loopAssignedVariableNames === []) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $expr,
+            static fn (Node $node): bool => $node instanceof Variable
+                && is_string($node->name)
+                && in_array($node->name, $loopAssignedVariableNames, true)
+        );
     }
 
     private function hasThisInstanceof(Expr $expr): bool
@@ -293,7 +301,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($this->isVariableInLoop($if, $booleanAnd->left)) {
+        if ($this->isVariableChangedInLoop($if, $booleanAnd->left)) {
             return null;
         }
 

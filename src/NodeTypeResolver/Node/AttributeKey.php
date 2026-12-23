@@ -112,6 +112,11 @@ final class AttributeKey
 
     public const string IS_VARIABLE_LOOP = 'is_variable_loop';
 
+    /**
+     * Names of variables assigned anywhere in the outermost loop the if is in
+     */
+    public const string LOOP_ASSIGNED_VARIABLE_NAMES = 'loop_assigned_variable_names';
+
     public const string IS_IN_IF = 'is_in_if';
 
     public const string IS_UNSET_VAR = 'is_unset_var';
