@@ -17,6 +17,7 @@ use Rector\PostRector\Rector\NameImportingPostRector;
 use Rector\PostRector\Rector\UnusedImportRemovingPostRector;
 use Rector\PostRector\Rector\UseAddingPostRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
+use Rector\Skipper\Matcher\FileInfoMatcher;
 use Rector\Skipper\Skipper\Skipper;
 use Rector\ValueObject\Application\File;
 
@@ -35,7 +36,8 @@ final class PostFileProcessor implements ResettableInterface
         private readonly DocblockNameImportingPostRector $docblockNameImportingPostRector,
         private readonly UnusedImportRemovingPostRector $unusedImportRemovingPostRector,
         private readonly RenamedClassesDataCollector $renamedClassesDataCollector,
-        private readonly RenameClassRector $renameClassRector
+        private readonly RenameClassRector $renameClassRector,
+        private readonly FileInfoMatcher $fileInfoMatcher
     ) {
     }
 
@@ -79,7 +81,24 @@ final class PostFileProcessor implements ResettableInterface
             return true;
         }
 
+        // skip importing names and removing unused imports in paths from "->withSkip(imports: [...])"
+        if (($postRector instanceof NameImportingPostRector || $postRector instanceof DocblockNameImportingPostRector || $postRector instanceof UnusedImportRemovingPostRector) && $this->isSkippedImportPath(
+            $filePath
+        )) {
+            return true;
+        }
+
         return ! $postRector->shouldTraverse($stmts);
+    }
+
+    private function isSkippedImportPath(string $filePath): bool
+    {
+        $skipImportPaths = SimpleParameterProvider::provideArrayParameter(Option::SKIP_IMPORT_PATHS);
+        if ($skipImportPaths === []) {
+            return false;
+        }
+
+        return $this->fileInfoMatcher->matchPattern($filePath, $skipImportPaths) !== null;
     }
 
     /**
