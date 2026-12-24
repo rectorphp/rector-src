@@ -9,6 +9,7 @@ use PhpParser\Comment;
 use PhpParser\Internal\TokenStream;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Attribute;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -264,8 +265,8 @@ final class BetterStandardPrinter extends Standard
         }
 
         $content = parent::pArray($nodes, $origNodes, $pos, $indentAdjustment, $parentNodeClass, $subNodeName, $fixup);
-        // arrow functions have no statements to lose blank lines between
-        if ($content === null && in_array($subNodeName, ['params', 'args'], true) && $parentNodeClass !== ArrowFunction::class && $this->origTokens instanceof TokenStream) {
+        // arrow functions have no statements to lose blank lines between, attributes drop the emptied "()"
+        if ($content === null && in_array($subNodeName, ['params', 'args'], true) && ! in_array($parentNodeClass, [ArrowFunction::class, Attribute::class], true) && $this->origTokens instanceof TokenStream) {
             $parenthesesPos = $this->resolveEmptiedListParenthesesPos($nodes, $origNodes);
             if ($parenthesesPos !== null) {
                 [$openParenthesisPos, $closeParenthesisPos] = $parenthesesPos;
