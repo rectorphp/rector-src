@@ -266,7 +266,7 @@ CODE_SAMPLE
 
         $defaultCodeExpr = null;
         if (! isset($new->getArgs()[1]) && ! $this->shouldUseNamedPrevious($new)) {
-            // the caught code can be any type, e.g. string from PDOException, keep the new exception's default code
+            // caught code can be a string, e.g. from PDOException, use the default code
             $defaultCodeExpr = $this->resolveDefaultCodeExpr($new);
             if (! $defaultCodeExpr instanceof Expr) {
                 return null;
@@ -356,22 +356,11 @@ CODE_SAMPLE
 
     private function resolveDefaultCodeExpr(New_ $new): ?Expr
     {
-        $className = $this->getName($new->class);
-        if ($className === null || ! $this->reflectionProvider->hasClass($className)) {
+        if (! $new->class instanceof Name) {
             return null;
         }
 
-        $classReflection = $this->reflectionProvider->getClass($className);
-        if (! $classReflection->hasMethod(MethodName::CONSTRUCT)) {
-            return null;
-        }
-
-        $extendedParametersAcceptor = ParametersAcceptorSelector::combineAcceptors(
-            $classReflection->getConstructor()
-                ->getVariants()
-        );
-
-        foreach ($extendedParametersAcceptor->getParameters() as $position => $extendedParameterReflection) {
+        foreach ($this->resolveConstructorParameters($new->class) ?? [] as $position => $extendedParameterReflection) {
             if ($extendedParameterReflection->getName() !== 'code') {
                 continue;
             }
@@ -394,28 +383,12 @@ CODE_SAMPLE
 
     private function hasParameter(New_ $new, string $parameterName): bool
     {
-        $className = $this->getName($new->class);
-        if ($className === null) {
+        if (! $new->class instanceof Name) {
             return false;
         }
 
-        if (! $this->reflectionProvider->hasClass($className)) {
-            return false;
-        }
-
-        $classReflection = $this->reflectionProvider->getClass($className);
-        $construct = $classReflection->hasMethod(MethodName::CONSTRUCT);
-
-        if (! $construct) {
-            return false;
-        }
-
-        $extendedMethodReflection = $classReflection->getConstructor();
-        $extendedParametersAcceptor = ParametersAcceptorSelector::combineAcceptors(
-            $extendedMethodReflection->getVariants()
-        );
         return array_any(
-            $extendedParametersAcceptor->getParameters(),
+            $this->resolveConstructorParameters($new->class) ?? [],
             fn (ExtendedParameterReflection $extendedParameterReflection): bool => $extendedParameterReflection->getName() === $parameterName
         );
     }
@@ -430,23 +403,12 @@ CODE_SAMPLE
 
     private function resolveExceptionArgumentPosition(Name $exceptionName): ?int
     {
-        $className = $this->getName($exceptionName);
-        if (! $this->reflectionProvider->hasClass($className)) {
+        $constructorParameters = $this->resolveConstructorParameters($exceptionName);
+        if ($constructorParameters === null) {
             return self::DEFAULT_EXCEPTION_ARGUMENT_POSITION;
         }
 
-        $classReflection = $this->reflectionProvider->getClass($className);
-        $construct = $classReflection->hasMethod(MethodName::CONSTRUCT);
-        if (! $construct) {
-            return self::DEFAULT_EXCEPTION_ARGUMENT_POSITION;
-        }
-
-        $extendedMethodReflection = $classReflection->getConstructor();
-        $extendedParametersAcceptor = ParametersAcceptorSelector::combineAcceptors(
-            $extendedMethodReflection->getVariants()
-        );
-
-        foreach ($extendedParametersAcceptor->getParameters() as $position => $extendedParameterReflection) {
+        foreach ($constructorParameters as $position => $extendedParameterReflection) {
             $parameterType = $extendedParameterReflection->getType();
             $className = ClassNameFromObjectTypeResolver::resolve($extendedParameterReflection->getType());
 
@@ -468,5 +430,24 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * @return ExtendedParameterReflection[]|null
+     */
+    private function resolveConstructorParameters(Name $name): ?array
+    {
+        $className = $this->getName($name);
+        if ($className === null || ! $this->reflectionProvider->hasClass($className)) {
+            return null;
+        }
+
+        $classReflection = $this->reflectionProvider->getClass($className);
+        if (! $classReflection->hasMethod(MethodName::CONSTRUCT)) {
+            return null;
+        }
+
+        return ParametersAcceptorSelector::combineAcceptors($classReflection->getConstructor()->getVariants())
+            ->getParameters();
     }
 }
