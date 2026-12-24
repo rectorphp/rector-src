@@ -81,8 +81,8 @@ final class PostFileProcessor implements ResettableInterface
             return true;
         }
 
-        // skip importing names in paths from "->withSkip(imports: [...])"
-        if (($postRector instanceof NameImportingPostRector || $postRector instanceof DocblockNameImportingPostRector) && $this->isSkippedImportPath(
+        // skip importing names and removing unused imports in paths from "->withSkip(imports: [...])"
+        if (($postRector instanceof NameImportingPostRector || $postRector instanceof DocblockNameImportingPostRector || $postRector instanceof UnusedImportRemovingPostRector) && $this->isSkippedImportPath(
             $filePath
         )) {
             return true;
