@@ -186,7 +186,7 @@ CODE_SAMPLE
      */
     private function isAssignedFromSoleParam(Class_ $class, string $propertyName, array $soleParamAssignedVars): bool
     {
-        return array_any($soleParamAssignedVars, fn(Expr $soleParamAssignedVar): bool => $this->propertyFetchFinder->isLocalPropertyFetchByName($soleParamAssignedVar, $class, $propertyName));
+        return array_any($soleParamAssignedVars, fn (Expr $soleParamAssignedVar): bool => $this->propertyFetchFinder->isLocalPropertyFetchByName($soleParamAssignedVar, $class, $propertyName));
     }
 
     /**

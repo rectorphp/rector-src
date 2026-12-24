@@ -68,6 +68,7 @@ final class SimpleParameterProvider
         Option::PATHS,
         Option::AUTOLOAD_PATHS,
         Option::BOOTSTRAP_FILES,
+        Option::SKIP_IMPORT_PATHS,
     ];
 
     /**
