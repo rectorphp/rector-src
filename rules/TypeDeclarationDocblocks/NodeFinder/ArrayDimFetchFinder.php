@@ -12,14 +12,19 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Property;
+use PHPStan\Analyser\Scope;
 use Rector\NodeNameResolver\NodeNameResolver;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\NodeFinder\PropertyFetchFinder;
 
 final readonly class ArrayDimFetchFinder
 {
     public function __construct(
         private BetterNodeFinder $betterNodeFinder,
-        private NodeNameResolver $nodeNameResolver
+        private NodeNameResolver $nodeNameResolver,
+        private PropertyFetchFinder $propertyFetchFinder
     ) {
     }
 
@@ -91,28 +96,52 @@ final readonly class ArrayDimFetchFinder
     }
 
     /**
-     * Any write to the property other than a bare append $this->someProperty[] = ...,
-     * i.e. a keyed dim assign $this->someProperty['key'] = ... or a direct $this->someProperty = ...
+     * Any assign to the property other than a bare append $this->someProperty[] = ...,
+     * i.e. a keyed or nested dim assign $this->someProperty['key'] = ..., $this->someProperty[][] = ...
+     * or a direct $this->someProperty = ...
      */
     public function hasNonAppendAssignToPropertyName(Class_ $class, string $variableName): bool
     {
         $assigns = $this->betterNodeFinder->findInstancesOfScoped($class->getMethods(), Assign::class);
 
         foreach ($assigns as $assign) {
-            if ($assign->var instanceof PropertyFetch && $this->isThisPropertyNamed($assign->var, $variableName)) {
+            $assignVar = $assign->var;
+
+            // bare append, already covered by findDimFetchAssignToPropertyName()
+            if ($assignVar instanceof ArrayDimFetch && ! $assignVar->dim instanceof Expr && $assignVar->var instanceof PropertyFetch) {
+                continue;
+            }
+
+            while ($assignVar instanceof ArrayDimFetch) {
+                $assignVar = $assignVar->var;
+            }
+
+            if ($assignVar instanceof PropertyFetch && $this->isThisPropertyNamed($assignVar, $variableName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A write without a plain assign, e.g. $this->someProperty += [...], $ref = &$this->someProperty
+     * or array_push($this->someProperty, ...)
+     */
+    public function hasAssignOpOrByRefWriteToProperty(Class_ $class, Property $property, Scope $scope): bool
+    {
+        $propertyFetches = $this->propertyFetchFinder->findPrivatePropertyFetches($class, $property, $scope);
+
+        foreach ($propertyFetches as $propertyFetch) {
+            if ($propertyFetch->getAttribute(AttributeKey::IS_ASSIGN_OP_VAR) === true) {
                 return true;
             }
 
-            if (! $assign->var instanceof ArrayDimFetch) {
-                continue;
+            if ($propertyFetch->getAttribute(AttributeKey::IS_ASSIGN_REF_EXPR) === true) {
+                return true;
             }
 
-            // bare append, already covered by findDimFetchAssignToPropertyName()
-            if (! $assign->var->dim instanceof Expr) {
-                continue;
-            }
-
-            if ($assign->var->var instanceof PropertyFetch && $this->isThisPropertyNamed($assign->var->var, $variableName)) {
+            if ($propertyFetch->getAttribute(AttributeKey::IS_USED_AS_ARG_BY_REF_VALUE) === true) {
                 return true;
             }
         }
