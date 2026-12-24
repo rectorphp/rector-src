@@ -268,8 +268,14 @@ final class RectorConfigBuilder
             $rectorConfig->skip($this->skip);
         }
 
-        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, $this->skipImportPaths);
-        SimpleParameterProvider::setParameter(Option::SKIP_ATTRIBUTES, $this->skipAttributes);
+        // set only when used, to keep the cache hash of other configs unchanged
+        if ($this->skipImportPaths !== []) {
+            SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, $this->skipImportPaths);
+        }
+
+        if ($this->skipAttributes !== []) {
+            SimpleParameterProvider::setParameter(Option::SKIP_ATTRIBUTES, $this->skipAttributes);
+        }
 
         if ($this->rules !== []) {
             $rectorConfig->rules($this->rules);
@@ -407,6 +413,12 @@ final class RectorConfigBuilder
     {
         Assert::allString($imports);
         Assert::allString($attributes);
+
+        foreach ($imports as $import) {
+            if (! str_contains($import, '*')) {
+                Assert::fileExists($import);
+            }
+        }
 
         $this->skip = array_merge($this->skip, $skip);
         $this->skipImportPaths = array_merge($this->skipImportPaths, $imports);

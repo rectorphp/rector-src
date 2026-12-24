@@ -185,7 +185,7 @@ CODE_SAMPLE
     {
         Assert::allIsAOf($configuration, AnnotationToAttribute::class);
 
-        // skip attributes from "->withSkip(attributes: [...])"
+        // skip attributes from "->withSkip(attributes: [...])", by attribute or annotation class
         $skipAttributes = SimpleParameterProvider::provideArrayParameter(Option::SKIP_ATTRIBUTES);
         $configuration = array_filter(
             $configuration,
@@ -193,7 +193,7 @@ CODE_SAMPLE
                 $annotationToAttribute->getAttributeClass(),
                 $skipAttributes,
                 true
-            )
+            ) && ! in_array($annotationToAttribute->getTag(), $skipAttributes, true)
         );
 
         $this->annotationsToAttributes = $this->resolveWithChangedAttributesClass($configuration);

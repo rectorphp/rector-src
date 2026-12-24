@@ -56,6 +56,8 @@ abstract class AbstractRectorTestCase extends AbstractLazyTestCase implements Re
         SimpleParameterProvider::setParameter(Option::REMOVE_UNUSED_IMPORTS, false);
         SimpleParameterProvider::setParameter(Option::IMPORT_SHORT_CLASSES, true);
         SimpleParameterProvider::setParameter(Option::PARTIAL_IMPORTS, []);
+        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, []);
+        SimpleParameterProvider::setParameter(Option::SKIP_ATTRIBUTES, []);
 
         SimpleParameterProvider::setParameter(Option::INDENT_CHAR, ' ');
         SimpleParameterProvider::setParameter(Option::INDENT_SIZE, 4);

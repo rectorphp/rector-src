@@ -97,6 +97,7 @@ final class ChangedFilesDetectorPortableCacheTest extends AbstractLazyTestCase
         FileSystem::delete($this->rootDirectory);
 
         SimpleParameterProvider::setParameter(Option::PATHS, $this->originalPaths);
+        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, []);
 
         $this->changedFilesDetector->setActiveScope([], null);
         $this->changedFilesDetector->clear();
@@ -238,6 +239,22 @@ final class ChangedFilesDetectorPortableCacheTest extends AbstractLazyTestCase
             $firstCheckoutHash,
             SimpleParameterProvider::hashForCacheInvalidation(),
             'the configured paths made the same configuration hash differently in another checkout'
+        );
+    }
+
+    public function testSkippedImportPathsDoNotTieTheCacheToOneDirectory(): void
+    {
+        chdir($this->firstCheckoutDirectory);
+        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, [$this->firstCheckoutDirectory . '/src']);
+        $firstCheckoutHash = SimpleParameterProvider::hashForCacheInvalidation();
+
+        chdir($this->secondCheckoutDirectory);
+        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, [$this->secondCheckoutDirectory . '/src']);
+
+        $this->assertSame(
+            $firstCheckoutHash,
+            SimpleParameterProvider::hashForCacheInvalidation(),
+            'the skipped import paths made the same configuration hash differently in another checkout'
         );
     }
 
