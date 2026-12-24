@@ -14,6 +14,7 @@ use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\DeadCode\TypeNodeAnalyzer\GenericTypeNodeAnalyzer;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -30,6 +31,7 @@ final class RemoveUselessUnionReturnDocblockRector extends AbstractRector implem
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly DocBlockUpdater $docBlockUpdater,
         private readonly StaticTypeMapper $staticTypeMapper,
+        private readonly GenericTypeNodeAnalyzer $genericTypeNodeAnalyzer,
     ) {
     }
 
@@ -108,6 +110,11 @@ CODE_SAMPLE
 
         // keep static/$this, they denote the runtime subclass the native type cannot express
         if ($this->hasStaticOrThisType($returnTagValueNode->type)) {
+            return null;
+        }
+
+        // keep generics, the native type cannot express them
+        if ($this->genericTypeNodeAnalyzer->hasGenericType($returnTagValueNode->type)) {
             return null;
         }
 
