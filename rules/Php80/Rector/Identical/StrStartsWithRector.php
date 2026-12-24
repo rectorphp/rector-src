@@ -9,6 +9,8 @@ use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\FuncCall;
 use Rector\Php80\Contract\StrStartWithMatchAndRefactorInterface;
 use Rector\Php80\MatchAndRefactor\StrStartsWithMatchAndRefactor\StrncmpMatchAndRefactor;
 use Rector\Php80\MatchAndRefactor\StrStartsWithMatchAndRefactor\StrposMatchAndRefactor;
@@ -88,16 +90,47 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [Identical::class, NotIdentical::class, Equal::class, NotEqual::class];
+        return [BooleanNot::class, Identical::class, NotIdentical::class, Equal::class, NotEqual::class];
     }
 
     /**
-     * @param Identical|NotIdentical|Equal|NotEqual $node
+     * @param BooleanNot|Identical|NotIdentical|Equal|NotEqual $node
      */
     public function refactor(Node $node): ?Node
     {
+        if ($node instanceof BooleanNot) {
+            return $this->refactorBooleanNot($node);
+        }
+
+        return $this->refactorComparison($node);
+    }
+
+    public function providePolyfillPackage(): string
+    {
+        return PolyfillPackage::PHP_80;
+    }
+
+    /**
+     * Prints "!(strpos($a, $b) === 0)" as a new node, so the brackets around the comparison go
+     */
+    private function refactorBooleanNot(BooleanNot $booleanNot): ?BooleanNot
+    {
+        if (! $booleanNot->expr instanceof Identical && ! $booleanNot->expr instanceof Equal) {
+            return null;
+        }
+
+        $funcCall = $this->refactorComparison($booleanNot->expr);
+        if (! $funcCall instanceof FuncCall) {
+            return null;
+        }
+
+        return new BooleanNot($funcCall);
+    }
+
+    private function refactorComparison(Identical|NotIdentical|Equal|NotEqual $binaryOp): ?Node
+    {
         foreach ($this->strStartWithMatchAndRefactors as $strStartWithMatchAndRefactor) {
-            $strStartsWithValueObject = $strStartWithMatchAndRefactor->match($node);
+            $strStartsWithValueObject = $strStartWithMatchAndRefactor->match($binaryOp);
             if (! $strStartsWithValueObject instanceof StrStartsWith) {
                 continue;
             }
@@ -106,10 +139,5 @@ CODE_SAMPLE
         }
 
         return null;
-    }
-
-    public function providePolyfillPackage(): string
-    {
-        return PolyfillPackage::PHP_80;
     }
 }
