@@ -75,6 +75,16 @@ final class RectorConfigBuilder
     private array $skip = [];
 
     /**
+     * @var string[]
+     */
+    private array $skipImportPaths = [];
+
+    /**
+     * @var string[]
+     */
+    private array $skipAttributes = [];
+
+    /**
      * @var array<class-string<RectorInterface>>
      */
     private array $rules = [];
@@ -258,6 +268,9 @@ final class RectorConfigBuilder
             $rectorConfig->skip($this->skip);
         }
 
+        SimpleParameterProvider::setParameter(Option::SKIP_IMPORT_PATHS, $this->skipImportPaths);
+        SimpleParameterProvider::setParameter(Option::SKIP_ATTRIBUTES, $this->skipAttributes);
+
         if ($this->rules !== []) {
             $rectorConfig->rules($this->rules);
         }
@@ -387,10 +400,20 @@ final class RectorConfigBuilder
 
     /**
      * @param array<mixed> $skip
+     * @param string[] $imports Paths where names are not imported
+     * @param string[] $attributes Attribute classes that annotations are not converted to
      */
-    public function withSkip(array $skip): self
+    public function withSkip(array $skip = [], array $imports = [], array $attributes = []): self
     {
+        Assert::allString($imports);
+        Assert::allString($attributes);
+
         $this->skip = array_merge($this->skip, $skip);
+        $this->skipImportPaths = array_merge($this->skipImportPaths, $imports);
+        $this->skipAttributes = array_merge(
+            $this->skipAttributes,
+            array_map(static fn (string $attribute): string => ltrim($attribute, '\\'), $attributes)
+        );
 
         return $this;
     }
