@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -170,6 +171,45 @@ PHP;
 
         $printed = $this->betterStandardPrinter->print($outerCall);
         $this->assertSame('$foo->bar()->baz()', $printed);
+    }
+
+    public function testKeepChainFormattingWhenArgsRemoved(): void
+    {
+        $fileContent = <<<'PHP'
+<?php
+
+$response
+    ->assertStatus(301)
+    ->assertSee('foo');
+PHP;
+
+        $rectorParser = $this->make(RectorParser::class);
+        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens($fileContent);
+
+        $oldStmts = $stmtsAndTokens->getStmts();
+        $newStmts = (new NodeTraverser(new CloningVisitor()))->traverse($oldStmts);
+
+        /** @var Expression $expression */
+        $expression = $newStmts[0];
+
+        /** @var MethodCall $outerCall */
+        $outerCall = $expression->expr;
+
+        /** @var MethodCall $assertStatusCall */
+        $assertStatusCall = $outerCall->var;
+        $assertStatusCall->name = new Identifier('assertMovedPermanently');
+        $assertStatusCall->args = [];
+
+        $printed = $this->betterStandardPrinter->printFormatPreserving($newStmts, $oldStmts, $stmtsAndTokens->getTokens());
+
+        $this->assertSame(<<<'PHP'
+<?php
+
+$response
+    ->assertMovedPermanently()
+    ->assertSee('foo');
+PHP
+            , str_replace("\r\n", "\n", $printed));
     }
 
     private function printWithRemovedImplements(string $fileContent): string
