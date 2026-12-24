@@ -7,6 +7,7 @@ namespace Rector\Application;
 use Entropy\Console\Output\OutputPrinter;
 use Entropy\Console\Output\ProgressBar;
 use Nette\Utils\FileSystem as UtilsFileSystem;
+use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Parser\ParserErrorsException;
 use Rector\Application\Provider\CurrentFileProvider;
 use Rector\Caching\Detector\ChangedFilesDetector;
@@ -54,6 +55,7 @@ final class ApplicationFileProcessor
         private readonly MissConfigurationReporter $missConfigurationReporter,
         private readonly Skipper $skipper,
         private readonly FileDependencyResolver $fileDependencyResolver,
+        private readonly NodeScopeResolver $nodeScopeResolver,
     ) {
     }
 
@@ -182,6 +184,9 @@ final class ApplicationFileProcessor
 
                 $systemErrors[] = $this->resolveSystemError($throwable, $filePath, $configuration);
             }
+
+            // PHPStan resets its results keyed by the nodes of a file in FileAnalyser, that Rector does not use
+            $this->nodeScopeResolver->resetPerFileAnalysisState();
         }
 
         return new ProcessResult(
