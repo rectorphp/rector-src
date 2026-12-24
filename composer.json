@@ -51,7 +51,7 @@
         "shipmonk/composer-dependency-analyser": "^1.8.4",
         "shipmonk/dead-code-detector": "^1.6",
         "symfony/process": "^8.2",
-        "symplify/easy-coding-standard": "^13.3.18",
+        "symplify/easy-coding-standard": "^13.3.28",
         "symplify/phpstan-rules": "^14.22.1",
         "tomasvotruba/class-leak": "^2.3.6",
         "tomasvotruba/fast-unit": "^0.1.6",
