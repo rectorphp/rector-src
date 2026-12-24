@@ -79,8 +79,10 @@ use PHPStan\PhpDocParser\Parser\ParserException;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\ShouldNotHappenException;
 use Rector\Contract\PhpParser\DecoratingNodeVisitorInterface;
+use Rector\Contract\PhpParser\NodeTypeDecoratingNodeVisitorInterface;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\FileNode;
+use Rector\PhpParser\NodeVisitor\NodeTypeDispatchingNodeVisitor;
 use Rector\Util\Reflection\PrivatesAccessor;
 
 /**
@@ -103,8 +105,20 @@ final readonly class PHPStanNodeScopeResolver
         private ScopeFactory $scopeFactory,
         private PrivatesAccessor $privatesAccessor
     ) {
-        // @todo make use of immutable, to avoid tedious traversing
-        $this->nodeTraverser = new NodeTraverser(...$decoratingNodeVisitors);
+        $nodeTypeNodeVisitors = array_values(array_filter(
+            $decoratingNodeVisitors,
+            static fn (DecoratingNodeVisitorInterface $decoratingNodeVisitor): bool => $decoratingNodeVisitor instanceof NodeTypeDecoratingNodeVisitorInterface
+        ));
+
+        $everyNodeVisitors = array_filter(
+            $decoratingNodeVisitors,
+            static fn (DecoratingNodeVisitorInterface $decoratingNodeVisitor): bool => ! $decoratingNodeVisitor instanceof NodeTypeDecoratingNodeVisitorInterface
+        );
+
+        $this->nodeTraverser = new NodeTraverser(
+            new NodeTypeDispatchingNodeVisitor($nodeTypeNodeVisitors),
+            ...$everyNodeVisitors
+        );
     }
 
     /**
