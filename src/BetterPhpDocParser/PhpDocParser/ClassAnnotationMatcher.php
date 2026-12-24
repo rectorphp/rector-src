@@ -82,7 +82,7 @@ final class ClassAnnotationMatcher
             $namespace = $scope->getNamespace();
             if ($namespace !== null) {
                 $namespacedTag = $namespace . '\\' . $tag;
-                if ($this->reflectionProvider->hasClass($namespacedTag)) {
+                if ($this->isExistingClassOfSameCase($namespacedTag)) {
                     return $namespacedTag;
                 }
 
@@ -121,6 +121,19 @@ final class ClassAnnotationMatcher
         }
 
         return $this->useImportNameMatcher->matchNameWithUses($tag, $uses);
+    }
+
+    /**
+     * Class names are case-insensitive, but tags are not, e.g. "@event" is not an "Event" class
+     */
+    private function isExistingClassOfSameCase(string $class): bool
+    {
+        if (! $this->reflectionProvider->hasClass($class)) {
+            return false;
+        }
+
+        return $this->reflectionProvider->getClass($class)
+            ->getName() === $class;
     }
 
     private function isPreslashedExistingClass(string $tag): bool
