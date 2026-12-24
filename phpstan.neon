@@ -242,6 +242,7 @@ parameters:
 
         # not registered in a rector-src set on purpose: NullToStrictString is opt-in only (risky),
         # ClosureToArrowFunction is opt-in only (creates long unreadable lines),
+        # ReturnStaticDocblockToNativeStatic is opt-in only,
         # the rest are registered in third-party sets (rector-laravel, drupal-rector) that cannot be
         # installed here due to the rector/rector replace
         -
@@ -249,6 +250,7 @@ parameters:
             paths:
                 - rules/Php81/Rector/FuncCall/NullToStrictStringFuncCallArgRector.php
                 - rules/Php74/Rector/Closure/ClosureToArrowFunctionRector.php
+                - rules/TypeDeclaration/Rector/ClassMethod/ReturnStaticDocblockToNativeStaticRector.php
 
         # lack of generic array in nikic/php-parser
         -
