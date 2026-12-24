@@ -33,6 +33,7 @@ use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Interface_;
+use PhpParser\Node\Stmt\Nop;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Switch_;
@@ -40,6 +41,7 @@ use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\Node\UseItem;
 use PHPStan\Analyser\MutatingScope;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\NodeAnalyzer\ScopeAnalyzer;
@@ -59,7 +61,8 @@ final readonly class ChangedNodeScopeRefresher
         private ScopeAnalyzer $scopeAnalyzer,
         private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
         private AstClassReflectionFactory $astClassReflectionFactory,
-        private ScopeFactory $scopeFactory
+        private ScopeFactory $scopeFactory,
+        private MovedStmtsResolver $movedStmtsResolver
     ) {
     }
 
@@ -69,8 +72,12 @@ final readonly class ChangedNodeScopeRefresher
      *
      * @param Node[] $nodes
      */
-    public function refreshNodes(array $nodes, string $filePath, ?MutatingScope $mutatingScope): void
-    {
+    public function refreshNodes(
+        array $nodes,
+        string $filePath,
+        ?MutatingScope $mutatingScope,
+        Node $replacedNode
+    ): void {
         // nothing to refresh in these, e.g. a Break_ after the stmts, so they do not split the rest
         $nodes = array_values(array_filter($nodes, $this->scopeAnalyzer->isRefreshable(...)));
 
@@ -84,6 +91,29 @@ final readonly class ChangedNodeScopeRefresher
 
         /** @var Stmt[] $nodes */
         $this->reIndexNodes($nodes);
+
+        // stmts moved as they were, e.g. out of an else, already have their scope; processing them again is slow,
+        // mainly with loops, and needed only when the stmts before them leave a different scope than before
+        $movedStmts = $this->movedStmtsResolver->resolve($nodes, $replacedNode);
+        if ($movedStmts !== []) {
+            // PHPStan gives the nop the scope left by the stmts before
+            $nop = new Nop();
+            $changedStmts = array_slice($nodes, 0, -count($movedStmts));
+            $this->phpStanNodeScopeResolver->processNodes([...$changedStmts, $nop], $filePath, $mutatingScope);
+
+            $leftScope = $nop->getAttribute(AttributeKey::SCOPE);
+
+            // no scope means the moved stmts are unreachable now
+            if ($leftScope instanceof MutatingScope) {
+                if ($this->isSameScope($leftScope, $movedStmts[0]->getAttribute(AttributeKey::SCOPE))) {
+                    return;
+                }
+
+                $nodes = $movedStmts;
+                $mutatingScope = $leftScope;
+            }
+        }
+
         $this->phpStanNodeScopeResolver->processNodes($nodes, $filePath, $mutatingScope);
     }
 
@@ -121,6 +151,20 @@ final readonly class ChangedNodeScopeRefresher
 
         $stmts = $this->resolveStmts($node);
         $this->phpStanNodeScopeResolver->processNodes($stmts, $filePath, $mutatingScope);
+    }
+
+    private function isSameScope(MutatingScope $mutatingScope, ?Scope $formerScope): bool
+    {
+        if (! $formerScope instanceof MutatingScope) {
+            return false;
+        }
+
+        // equals() compares only types, not the closure the scope is in
+        if ($mutatingScope->getAnonymousFunctionReflection() !== $formerScope->getAnonymousFunctionReflection()) {
+            return false;
+        }
+
+        return $mutatingScope->equals($formerScope);
     }
 
     private function isStandaloneStmt(Node $node): bool

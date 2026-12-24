@@ -8,11 +8,12 @@ declare(strict_types=1);
  * When a rule returns several stmts, e.g. RemoveAlwaysElseRector pulling stmts out of an else,
  * RectorRunner refreshes their scope. Before, each stmt was processed by PHPStan on its own, starting
  * from the scope of the original node, so a stmt did not see what the previous ones assigned. Now the
- * stmts are processed in one go, so the scope flows from one to the next.
+ * stmts are processed in one go, so the scope flows from one to the next. The stmts that were only moved
+ * keep the scope they have, when the stmts before them leave the same scope as before the move.
  *
  * This bench parses a file of many methods, each with an else of several stmts, attaches scope, then
- * drives RectorRunner::refreshScopeNodes() with the else stmts and the scope of the if - the same
- * private entry point on both branches.
+ * runs RemoveAlwaysElseRector on each if with RectorRunner::run() - the same path on both branches.
+ * The file is parsed again before every repeat, so the rule always gets nodes no one changed yet.
  *
  * Run on both branches to compare:
  *   php bench/refresh_scope_of_replaced_stmts_bench.php
@@ -22,9 +23,8 @@ declare(strict_types=1);
  */
 
 use PhpParser\Node\Stmt\If_;
-use PHPStan\Analyser\MutatingScope;
 use Rector\DependencyInjection\LazyContainerFactory;
-use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\RectorRunner;
 use Rector\Testing\TestingParser\TestingParser;
@@ -47,6 +47,9 @@ $betterNodeFinder = $rectorConfig->make(BetterNodeFinder::class);
 /** @var RectorRunner $rectorRunner */
 $rectorRunner = $rectorConfig->make(RectorRunner::class);
 
+/** @var RemoveAlwaysElseRector $removeAlwaysElseRector */
+$removeAlwaysElseRector = $rectorConfig->make(RemoveAlwaysElseRector::class);
+
 $source = "<?php\n\ndeclare(strict_types=1);\n\nnamespace Bench;\n\nfinal class SomeService\n{\n";
 for ($i = 0; $i < METHODS; ++$i) {
     $source .= "    public function method{$i}(array \$items): mixed\n    {\n";
@@ -68,27 +71,15 @@ $source .= "}\n";
 $sourceFilePath = sys_get_temp_dir() . '/' . uniqid('bench_') . '.php';
 file_put_contents($sourceFilePath, $source);
 
-$stmts = $testingParser->parseFileToDecoratedNodes($sourceFilePath);
+/** @return If_[] */
+$parseIfs = static function () use ($testingParser, $betterNodeFinder, $sourceFilePath): array {
+    $stmts = $testingParser->parseFileToDecoratedNodes($sourceFilePath);
 
-/** @var If_[] $ifs */
-$ifs = array_values(array_filter(
-    $betterNodeFinder->findInstanceOf($stmts, If_::class),
-    static fn (If_ $if): bool => $if->else !== null
-));
-
-// keep the scope of the if, as RectorRunner passes the scope of the node before the change
-$cases = [];
-foreach ($ifs as $if) {
-    $scope = $if->getAttribute(AttributeKey::SCOPE);
-    if (! $scope instanceof MutatingScope) {
-        fwrite(STDERR, 'If_ node is missing scope, bench would not hit the refresh path' . PHP_EOL);
-        exit(1);
-    }
-
-    $cases[] = [$if->else->stmts, $scope];
-}
-
-$refreshScopeNodes = new ReflectionMethod(RectorRunner::class, 'refreshScopeNodes');
+    return array_values(array_filter(
+        $betterNodeFinder->findInstanceOf($stmts, If_::class),
+        static fn (If_ $if): bool => $if->else !== null
+    ));
+};
 
 $cpuSeconds = static function (): float {
     $usage = getrusage();
@@ -96,32 +87,39 @@ $cpuSeconds = static function (): float {
         + $usage['ru_stime.tv_sec'] + $usage['ru_stime.tv_usec'] / 1_000_000;
 };
 
-$run = static function () use ($refreshScopeNodes, $rectorRunner, $cases, $sourceFilePath): void {
-    foreach ($cases as [$elseStmts, $scope]) {
-        $refreshScopeNodes->invoke($rectorRunner, $elseStmts, $sourceFilePath, $scope);
+/** @param If_[] $ifs */
+$run = static function (array $ifs) use ($rectorRunner, $removeAlwaysElseRector): void {
+    foreach ($ifs as $if) {
+        if (! is_array($rectorRunner->run($removeAlwaysElseRector, $if))) {
+            fwrite(STDERR, 'The rule did not return stmts, bench would not hit the refresh path' . PHP_EOL);
+            exit(1);
+        }
     }
 };
 
 // warm up autoloading/reflection caches once, excluded from timing
-$run();
+$run($parseIfs());
 
-$memoryStart = memory_get_usage();
-$wallStart = microtime(true);
-$cpuStart = $cpuSeconds();
+$cpu = 0.0;
+$wall = 0.0;
+$totalCalls = 0;
 
 for ($repeat = 0; $repeat < REPEAT; ++$repeat) {
-    $run();
-}
+    // parsing is not measured
+    $ifs = $parseIfs();
 
-$cpu = $cpuSeconds() - $cpuStart;
-$wall = microtime(true) - $wallStart;
-$memory = memory_get_usage() - $memoryStart;
+    $wallStart = microtime(true);
+    $cpuStart = $cpuSeconds();
+
+    $run($ifs);
+
+    $cpu += $cpuSeconds() - $cpuStart;
+    $wall += microtime(true) - $wallStart;
+    $totalCalls += count($ifs);
+}
 
 unlink($sourceFilePath);
 
-$totalCalls = REPEAT * count($cases);
-
-printf('methods: %d, loops/else: %d, repeats: %d, refresh calls: %d%s', count($cases), LOOPS, REPEAT, $totalCalls, PHP_EOL);
+printf('methods: %d, loops/else: %d, repeats: %d, refresh calls: %d%s', METHODS, LOOPS, REPEAT, $totalCalls, PHP_EOL);
 printf('CPU:  %.4f s  (%.3f us/call)%s', $cpu, $cpu / $totalCalls * 1_000_000, PHP_EOL);
 printf('wall: %.4f s%s', $wall, PHP_EOL);
-printf('memory growth: %.2f MB%s', $memory / 1024 / 1024, PHP_EOL);
