@@ -6,7 +6,6 @@ namespace Rector\NodeTypeResolver\TypeComparator;
 
 use PhpParser\Node;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\ConstantScalarType;
@@ -21,7 +20,6 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\UnionType;
 use Rector\NodeTypeResolver\PHPStan\TypeHasher;
-use Rector\Reflection\ReflectionResolver;
 use Rector\StaticTypeMapper\StaticTypeMapper;
 use Rector\StaticTypeMapper\ValueObject\Type\AliasedObjectType;
 
@@ -32,7 +30,6 @@ final readonly class TypeComparator
         private StaticTypeMapper $staticTypeMapper,
         private ArrayTypeComparator $arrayTypeComparator,
         private ScalarTypeComparator $scalarTypeComparator,
-        private ReflectionResolver $reflectionResolver
     ) {
     }
 
@@ -109,7 +106,7 @@ final readonly class TypeComparator
             }
         }
 
-        return $this->isThisTypeInFinalClass($phpStanDocType, $phpParserNodeType, $phpParserNode);
+        return $this->isNotThisOrStaticOverSelf($phpStanDocType, $phpParserNodeType);
     }
 
     public function isSubtype(Type $checkedType, Type $mainType): bool
@@ -221,7 +218,7 @@ final readonly class TypeComparator
                 ->yes();
     }
 
-    private function isThisTypeInFinalClass(Type $phpStanDocType, Type $phpParserNodeType, Node $node): bool
+    private function isNotThisOrStaticOverSelf(Type $phpStanDocType, Type $phpParserNodeType): bool
     {
         /**
          * Special case for $this/(self|static) compare
@@ -233,18 +230,7 @@ final readonly class TypeComparator
             return false;
         }
 
-        $isStaticReturnDocTypeWithThisType = $phpStanDocType instanceof StaticType && $phpParserNodeType instanceof ThisType;
-
-        if (! $isStaticReturnDocTypeWithThisType) {
-            return true;
-        }
-
-        $classReflection = $this->reflectionResolver->resolveClassReflection($node);
-
-        if (! $classReflection instanceof ClassReflection || ! $classReflection->isClass()) {
-            return false;
-        }
-
-        return $classReflection->isFinalByKeyword();
+        // "@return static" over native self keeps the link to a template type, even in a final class
+        return ! ($phpStanDocType instanceof StaticType && $phpParserNodeType instanceof ThisType);
     }
 }
