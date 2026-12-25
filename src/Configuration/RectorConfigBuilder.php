@@ -35,6 +35,7 @@ use Rector\Symfony\Set\TwigSetList;
 use Rector\ValueObject\Configuration\LevelOverflow;
 use Rector\ValueObject\PhpVersion;
 use RectorLaravel\Set\LaravelSetList;
+use RectorLaravel\Set\Packages\Livewire\LivewireSetList;
 use Symfony\Component\Finder\Finder;
 use Webmozart\Assert\Assert;
 
@@ -729,6 +730,7 @@ final class RectorConfigBuilder
         bool $pest = false,
         bool $behat = false,
         bool $codeception = false,
+        bool $livewire = false,
     ): self {
         if (func_num_args() === 0) {
             return $this->withComposerBased(...$this->resolveInstalledComposerBasedPackages());
@@ -774,6 +776,11 @@ final class RectorConfigBuilder
         if ($codeception) {
             // single set, as every rule inside is bound to the installed Codeception version on its own
             $this->sets[] = CodeceptionSetList::COMPOSER_BASED;
+        }
+
+        if ($livewire) {
+            // also part of the Laravel set, this one is for upgrading Livewire alone
+            $this->sets[] = LivewireSetList::COMPOSER_BASED;
         }
 
         // deprecated, no longer applied - it only added named args to 2 methods of a single package

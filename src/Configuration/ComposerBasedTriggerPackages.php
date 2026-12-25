@@ -114,5 +114,8 @@ final class ComposerBasedTriggerPackages
         'codeception' => [
             'codeception/codeception',
         ],
+        'livewire' => [
+            'livewire/livewire',
+        ],
     ];
 }
