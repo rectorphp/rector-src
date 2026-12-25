@@ -6,6 +6,7 @@ namespace Rector\Tests\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use Rector\Testing\PHPUnit\AbstractRectorTestCase;
 
 final class SimplifyIfReturnBoolRectorTest extends AbstractRectorTestCase
@@ -19,6 +20,18 @@ final class SimplifyIfReturnBoolRectorTest extends AbstractRectorTestCase
     public static function provideData(): Iterator
     {
         return self::yieldFilesFromDirectory(__DIR__ . '/Fixture');
+    }
+
+    #[DataProvider('provideDataPhp85')]
+    #[RequiresPhp('>= 8.5.0')]
+    public function testPhp85(string $filePath): void
+    {
+        $this->doTestFile($filePath);
+    }
+
+    public static function provideDataPhp85(): Iterator
+    {
+        return self::yieldFilesFromDirectory(__DIR__ . '/FixturePhp85');
     }
 
     public function provideConfigFilePath(): string

@@ -15,6 +15,15 @@ final class NonBoolBinaryOp
         return false;
     }
 
+    public function negatedBitwise(int $flags): bool
+    {
+        if (! ($flags & self::FLAG)) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function modulo(int $number): bool
     {
         if ($number % 2) {
@@ -54,6 +63,11 @@ final class NonBoolBinaryOp
     private const int FLAG = 4;
 
     public function bitwise(int $flags): bool
+    {
+        return (bool) ($flags & self::FLAG);
+    }
+
+    public function negatedBitwise(int $flags): bool
     {
         return (bool) ($flags & self::FLAG);
     }
