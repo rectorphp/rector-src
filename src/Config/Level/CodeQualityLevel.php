@@ -21,6 +21,7 @@ use Rector\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetc
 use Rector\CodeQuality\Rector\ClassMethod\ExplicitReturnNullRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\ClassMethod\OptionalParametersAfterRequiredRector;
+use Rector\CodeQuality\Rector\ClassMethod\RemoveReturnFromMagicSetRector;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
@@ -161,6 +162,7 @@ final class CodeQualityLevel
         SafeDeclareStrictTypesRector::class,
         DirnameDirConcatStringToDirectStringPathRector::class,
         ArrayFilterPregMatchToBoolRector::class,
+        RemoveReturnFromMagicSetRector::class,
     ];
 
     /**
