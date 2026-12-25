@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Label;
 use Rector\NodeAnalyzer\TerminatedNodeAnalyzer;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -118,6 +119,11 @@ CODE_SAMPLE
                     $unreachableStmts,
                     [Yield_::class, YieldFrom::class]
                 ) !== []) {
+                    return $stmts;
+                }
+
+                // code after a label can be reached with goto
+                if ($this->betterNodeFinder->findInstancesOfScoped($unreachableStmts, Label::class) !== []) {
                     return $stmts;
                 }
 
