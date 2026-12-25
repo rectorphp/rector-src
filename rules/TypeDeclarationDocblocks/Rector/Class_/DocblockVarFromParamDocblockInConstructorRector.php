@@ -10,11 +10,13 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Property;
 use PHPStan\Type\ArrayType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\TypeDeclarationDocblocks\NodeAnalyzer\ConstructorAssignedTypeResolver;
 use Rector\TypeDeclarationDocblocks\NodeDocblockTypeDecorator;
+use Rector\TypeDeclarationDocblocks\NodeFinder\ArrayDimFetchFinder;
 use Rector\TypeDeclarationDocblocks\TagNodeAnalyzer\UsefulArrayTagNodeAnalyzer;
 use Rector\ValueObject\MethodName;
 
@@ -27,7 +29,8 @@ final class DocblockVarFromParamDocblockInConstructorRector extends AbstractRect
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly ConstructorAssignedTypeResolver $constructorAssignedTypeResolver,
         private readonly UsefulArrayTagNodeAnalyzer $usefulArrayTagNodeAnalyzer,
-        private readonly NodeDocblockTypeDecorator $nodeDocblockTypeDecorator
+        private readonly NodeDocblockTypeDecorator $nodeDocblockTypeDecorator,
+        private readonly ArrayDimFetchFinder $arrayDimFetchFinder
     ) {
     }
 
@@ -105,6 +108,14 @@ CODE_SAMPLE
 
             $assignedType = $this->constructorAssignedTypeResolver->resolve($node, $propertyName);
             if (! $assignedType instanceof ArrayType) {
+                continue;
+            }
+
+            if ($this->arrayDimFetchFinder->hasAssignOpOrByRefWriteToProperty(
+                $node,
+                $property,
+                ScopeFetcher::fetch($node)
+            )) {
                 continue;
             }
 
