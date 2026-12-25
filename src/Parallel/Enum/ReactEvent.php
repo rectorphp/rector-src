@@ -13,4 +13,6 @@ final class ReactEvent
     public const string ERROR = 'error';
 
     public const string CONNECTION = 'connection';
+
+    public const string CLOSE = 'close';
 }
