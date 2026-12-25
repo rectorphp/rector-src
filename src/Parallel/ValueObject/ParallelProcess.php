@@ -69,10 +69,18 @@ final class ParallelProcess
         // so terminating the process stops the worker itself, not only the shell
         $command = DIRECTORY_SEPARATOR === '\\' ? $this->command : 'exec ' . $this->command;
 
-        $this->process = new Process($command, null, null, [
+        $fileDescriptors = [
             2 => $this->stdErr,
-            // todo is it fine to not have 0 and 1 FD?
-        ]);
+            // todo is it fine to not have 1 FD?
+        ];
+
+        // nothing is written here, the worker stops when this pipe is closed, so it does not outlive the main process;
+        // process pipes are not supported on Windows
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $fileDescriptors[0] = ['pipe', 'r'];
+        }
+
+        $this->process = new Process($command, null, null, $fileDescriptors);
         $this->process->start($this->loop);
 
         $this->onData = $onData;
