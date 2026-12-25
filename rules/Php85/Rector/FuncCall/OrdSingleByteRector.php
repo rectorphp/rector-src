@@ -93,6 +93,11 @@ CODE_SAMPLE
         $isInt = is_int($value);
 
         if (! $argExpr instanceof Int_) {
+            // array access on int returns null
+            if (! $type->isString()->yes()) {
+                return null;
+            }
+
             return $this->refactorStringType($argExpr, $isInt, $args, $node);
         }
 
