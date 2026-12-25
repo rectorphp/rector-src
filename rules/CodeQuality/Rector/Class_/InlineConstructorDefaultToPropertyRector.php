@@ -9,6 +9,9 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
@@ -136,6 +139,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // the assign overrides a value that was set or used before, keep assign order as is
+            if ($this->isPropertyPossiblyUsedBefore($constructClassMethod->stmts, $key, $propertyName)) {
+                continue;
+            }
+
             $hasPropertyChanged = $this->refactorProperty(
                 $node,
                 $propertyName,
@@ -154,6 +162,34 @@ CODE_SAMPLE
         }
 
         return $node;
+    }
+
+    /**
+     * @param Stmt[] $stmts
+     */
+    private function isPropertyPossiblyUsedBefore(array $stmts, int $assignKey, string $propertyName): bool
+    {
+        $previousStmts = array_filter($stmts, static fn (int $key): bool => $key < $assignKey, ARRAY_FILTER_USE_KEY);
+
+        $thisVariableCount = count(
+            $this->betterNodeFinder->find($previousStmts, fn (Node $node): bool => $this->isThisVariable($node))
+        );
+
+        // e.g. $this->otherProperty, where only the other property is touched
+        $otherPropertyFetches = $this->betterNodeFinder->find(
+            $previousStmts,
+            fn (Node $node): bool => $node instanceof PropertyFetch
+                && $this->isThisVariable($node->var)
+                && $node->name instanceof Identifier
+                && ! $this->isName($node->name, $propertyName)
+        );
+
+        return $thisVariableCount !== count($otherPropertyFetches);
+    }
+
+    private function isThisVariable(Node $node): bool
+    {
+        return $node instanceof Variable && $this->isName($node, 'this');
     }
 
     private function isParentConstructCall(Expr $expr): bool
