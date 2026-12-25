@@ -19,6 +19,7 @@ use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
+use Rector\TypeDeclaration\NodeAnalyzer\CastedParamAnalyzer;
 
 /**
  * @see \Rector\Tests\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector\AddClosureParamTypeForArrayMapRectorTest
@@ -28,6 +29,7 @@ final class AddClosureParamTypeForArrayMapRector extends AbstractRector
     public function __construct(
         private readonly StaticTypeMapper $staticTypeMapper,
         private readonly ReflectionResolver $reflectionResolver,
+        private readonly CastedParamAnalyzer $castedParamAnalyzer,
     ) {
     }
 
@@ -109,6 +111,10 @@ CODE_SAMPLE
 
             $valueType = $arrayType->getIterableValueType();
             if ($valueType instanceof MixedType) {
+                continue;
+            }
+
+            if ($this->castedParamAnalyzer->isCastedToType($param, $closure, $valueType)) {
                 continue;
             }
 
