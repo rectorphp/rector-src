@@ -106,37 +106,38 @@ CODE_SAMPLE
             return null;
         }
 
-        $hasChanged = false;
-        foreach ($returns as $return) {
+        $newItemsByReturn = [];
+        foreach ($returns as $key => $return) {
             if (! $return->expr instanceof Array_) {
                 return null;
             }
 
-            if ($return->expr->items !== []) {
-                $newItems = [];
-                foreach ($return->expr->items as $item) {
-                    if ($item !== null && $item->value instanceof String_) {
-                        $propName = $item->value->value;
-                        $newItems[] = new ArrayItem(
-                            new PropertyFetch(new Variable('this'), $propName),
-                            $item->value
-                        );
-                    }
+            foreach ($return->expr->items as $item) {
+                // the property name is not known, dropping the item would lose its value
+                if (! $item instanceof ArrayItem || ! $item->value instanceof String_) {
+                    return null;
                 }
 
-                if ($newItems !== []) {
-                    $hasChanged = true;
-                    $return->expr->items = $newItems;
-                }
+                $newItemsByReturn[$key][] = new ArrayItem(
+                    new PropertyFetch(new Variable('this'), $item->value->value),
+                    $item->value
+                );
             }
         }
 
-        if ($hasChanged) {
-            $classMethod->name = new Identifier('__serialize');
-            $classMethod->returnType = new Identifier('array');
-            return $node;
+        if ($newItemsByReturn === []) {
+            return null;
         }
 
-        return null;
+        foreach ($newItemsByReturn as $key => $newItems) {
+            /** @var Array_ $array */
+            $array = $returns[$key]->expr;
+            $array->items = $newItems;
+        }
+
+        $classMethod->name = new Identifier('__serialize');
+        $classMethod->returnType = new Identifier('array');
+
+        return $node;
     }
 }
