@@ -21,11 +21,18 @@ use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
+use PhpParser\Node\Expr\BitwiseNot;
+use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Cast;
+use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\InterpolatedStringPart;
@@ -678,6 +685,8 @@ final class BetterStandardPrinter extends Standard
 
     private function wrapBinaryOpWithBrackets(Node $node): void
     {
+        $this->wrapTernaryInUnaryOp($node);
+
         if ($this->exprAnalyzer->isExprWithExprPropertyWrappable($node)) {
             $node->expr->setAttribute(AttributeKey::ORIGINAL_NODE, null);
         }
@@ -725,6 +734,31 @@ final class BetterStandardPrinter extends Standard
             $node->right->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
             $this->keepTernaryOperandParentheses($node->right);
             $node->right->setAttribute(AttributeKey::ORIGINAL_NODE, null);
+        }
+    }
+
+    /**
+     * A new "!", cast etc. binds tighter than the reused ternary, that is printed without its original parentheses
+     */
+    private function wrapTernaryInUnaryOp(Node $node): void
+    {
+        if (! $node instanceof BooleanNot
+            && ! $node instanceof Cast
+            && ! $node instanceof UnaryMinus
+            && ! $node instanceof UnaryPlus
+            && ! $node instanceof BitwiseNot
+            && ! $node instanceof ErrorSuppress
+            && ! $node instanceof Clone_
+            && ! $node instanceof Instanceof_) {
+            return;
+        }
+
+        if ($node->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
+            return;
+        }
+
+        if ($node->expr instanceof Ternary && $node->expr->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
+            $node->expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
         }
     }
 
