@@ -13,6 +13,7 @@ use Rector\Set\ValueObject\CodeceptionSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
+use RectorLaravel\Set\Packages\Livewire\LivewireSetList;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
@@ -68,6 +69,14 @@ final class ComposerBasedAutoDetectTest extends TestCase
             ->withComposerBased(twig: true);
 
         $this->assertSame([TwigSetList::COMPOSER_BASED], $this->readSets($rectorConfigBuilder));
+    }
+
+    public function testLivewireArgumentLoadsOnlyLivewireSet(): void
+    {
+        $rectorConfigBuilder = new RectorConfigBuilder()
+            ->withComposerBased(livewire: true);
+
+        $this->assertSame([LivewireSetList::COMPOSER_BASED], $this->readSets($rectorConfigBuilder));
     }
 
     public function testExplicitFalseArgumentSkipsDetection(): void

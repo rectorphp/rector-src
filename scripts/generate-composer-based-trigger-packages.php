@@ -18,6 +18,7 @@ use Rector\Symfony\Set\TwigSetList;
 use Rector\VersionBonding\Contract\ComposerPackageConstraintInterface;
 use Rector\VersionBonding\ValueObject\ComposerBoundRuleConfiguration;
 use RectorLaravel\Set\LaravelSetList;
+use RectorLaravel\Set\Packages\Livewire\LivewireSetList;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -31,6 +32,7 @@ $composerBasedSetFiles = [
     'laravel' => LaravelSetList::COMPOSER_BASED,
     'behat' => SetList::BEHAT_COMPOSER_BASED,
     'codeception' => CodeceptionSetList::COMPOSER_BASED,
+    'livewire' => LivewireSetList::COMPOSER_BASED,
 ];
 
 // drupal-rector is not required here, so its set cannot be read
