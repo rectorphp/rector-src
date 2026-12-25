@@ -26,6 +26,7 @@ use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
+use Rector\StaticTypeMapper\StaticTypeMapper;
 use Rector\ValueObject\MethodName;
 
 /**
@@ -37,7 +38,8 @@ final class InlineConstructorDefaultToPropertyRector extends AbstractRector
         private readonly ExprAnalyzer $exprAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly PropertyFetchFinder $propertyFetchFinder,
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly StaticTypeMapper $staticTypeMapper
     ) {
     }
 
@@ -187,6 +189,17 @@ CODE_SAMPLE
         return $thisVariableCount !== count($otherPropertyFetches);
     }
 
+    /**
+     * The assigned value can be converted to the property type, the default value cannot
+     */
+    private function isAcceptedByType(Node $typeNode, Expr $defaultExpr): bool
+    {
+        $propertyType = $this->staticTypeMapper->mapPhpParserNodePHPStanType($typeNode);
+
+        return $propertyType->accepts($this->getNativeType($defaultExpr), true)
+            ->yes();
+    }
+
     private function isThisVariable(Node $node): bool
     {
         return $node instanceof Variable && $this->isName($node, 'this');
@@ -283,6 +296,10 @@ CODE_SAMPLE
             foreach ($classStmt->props as $propertyProperty) {
                 if (! $this->isName($propertyProperty, $propertyName)) {
                     continue;
+                }
+
+                if ($classStmt->type instanceof Node && ! $this->isAcceptedByType($classStmt->type, $defaultExpr)) {
+                    return false;
                 }
 
                 $propertyProperty->default = $defaultExpr;
