@@ -20,18 +20,11 @@ use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
-use PhpParser\Node\Expr\BitwiseNot;
-use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\Cast;
-use PhpParser\Node\Expr\Clone_;
-use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\Ternary;
-use PhpParser\Node\Expr\UnaryMinus;
-use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\InterpolatedStringPart;
@@ -163,6 +156,10 @@ final class BetterStandardPrinter extends Standard
             $this->cleanVariadicPlaceHolderTrailingComma($node);
         } else {
             $this->wrapBinaryOpWithBrackets($node);
+        }
+
+        if ($this->isReusedTernaryInTighterContext($node, $precedence)) {
+            return '(' . parent::p($node) . ')';
         }
 
         $content = parent::p($node, $precedence, $lhsPrecedence, $parentFormatPreserved);
@@ -684,8 +681,6 @@ final class BetterStandardPrinter extends Standard
 
     private function wrapBinaryOpWithBrackets(Node $node): void
     {
-        $this->wrapTernaryInUnaryOp($node);
-
         if ($this->exprAnalyzer->isExprWithExprPropertyWrappable($node)) {
             $node->expr->setAttribute(AttributeKey::ORIGINAL_NODE, null);
         }
@@ -718,13 +713,6 @@ final class BetterStandardPrinter extends Standard
             $this->reprintLowerPrecedenceOperand($node->right);
         }
 
-        // A reused ternary needs parentheses in its new, tighter-binding context.
-        foreach ([$node->left, $node->right] as $operand) {
-            if ($operand instanceof Ternary && $operand->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
-                $operand->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-            }
-        }
-
         if ($node->left instanceof BinaryOp &&
             $node->left->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
             $this->keepTernaryOperandParentheses($node->left);
@@ -739,28 +727,24 @@ final class BetterStandardPrinter extends Standard
     }
 
     /**
-     * A new "!", cast etc. binds tighter than the reused ternary, that is printed without its original parentheses
+     * A reused ternary is printed with its original tokens, so php-parser skips the parentheses its new parent needs
      */
-    private function wrapTernaryInUnaryOp(Node $node): void
+    private function isReusedTernaryInTighterContext(Node $node, int $precedence): bool
     {
-        if (! $node instanceof BooleanNot
-            && ! $node instanceof Cast
-            && ! $node instanceof UnaryMinus
-            && ! $node instanceof UnaryPlus
-            && ! $node instanceof BitwiseNot
-            && ! $node instanceof ErrorSuppress
-            && ! $node instanceof Clone_
-            && ! $node instanceof Instanceof_) {
-            return;
+        if (! $node instanceof Ternary || ! $this->origTokens instanceof TokenStream) {
+            return false;
         }
 
-        if ($node->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
-            return;
+        if (! $node->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
+            return false;
         }
 
-        if ($node->expr instanceof Ternary && $node->expr->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
-            $node->expr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
+        // parentheses are added by the attribute
+        if ($node->getAttribute(AttributeKey::WRAPPED_IN_PARENTHESES)) {
+            return false;
         }
+
+        return $this->precedenceMap[Ternary::class][0] >= $precedence;
     }
 
     /**
