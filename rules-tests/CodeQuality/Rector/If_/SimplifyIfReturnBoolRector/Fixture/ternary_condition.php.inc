@@ -21,6 +21,15 @@ final class TernaryCondition
 
         return true;
     }
+
+    public function compareWithNull(?\DateTime $a, ?\DateTime $b, bool $c)
+    {
+        if ($c ? $a : $b) {
+            return true;
+        }
+
+        return false;
+    }
 }
 
 ?>
@@ -39,6 +48,11 @@ final class TernaryCondition
     public function negate($a, $b)
     {
         return !($a ?: $b);
+    }
+
+    public function compareWithNull(?\DateTime $a, ?\DateTime $b, bool $c)
+    {
+        return ($c ? $a : $b) !== null;
     }
 }
 

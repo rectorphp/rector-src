@@ -19,7 +19,6 @@ use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
-use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\BitwiseNot;
 use PhpParser\Node\Expr\BooleanNot;
@@ -699,11 +698,6 @@ final class BetterStandardPrinter extends Standard
             return;
         }
 
-        // A reused ternary needs parentheses in its new, tighter-binding coalesce context.
-        if ($node instanceof Coalesce && $node->right instanceof Ternary) {
-            $node->right->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-        }
-
         if ($node->left instanceof Assign && $this->origTokens instanceof TokenStream) {
             if ($this->origTokens->haveParens($node->left->getStartTokenPos(), $node->left->getEndTokenPos())) {
                 $node->left->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
@@ -722,6 +716,13 @@ final class BetterStandardPrinter extends Standard
         if ($node instanceof BooleanAnd || $node instanceof BooleanOr) {
             $this->reprintLowerPrecedenceOperand($node->left);
             $this->reprintLowerPrecedenceOperand($node->right);
+        }
+
+        // A reused ternary needs parentheses in its new, tighter-binding context.
+        foreach ([$node->left, $node->right] as $operand) {
+            if ($operand instanceof Ternary && $operand->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
+                $operand->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
+            }
         }
 
         if ($node->left instanceof BinaryOp &&
