@@ -6,7 +6,6 @@ namespace Rector\DeadCode\Rector\For_;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
@@ -17,6 +16,7 @@ use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\If_;
 use Rector\DeadCode\NodeAnalyzer\LoopHeaderEffectAnalyzer;
+use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\EarlyReturn\NodeTransformer\ConditionInverter;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -37,7 +37,8 @@ final class RemoveDeadIfForeachForRector extends AbstractRector
         private readonly ConditionInverter $conditionInverter,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly StmtsManipulator $stmtsManipulator,
-        private readonly LoopHeaderEffectAnalyzer $loopHeaderEffectAnalyzer
+        private readonly LoopHeaderEffectAnalyzer $loopHeaderEffectAnalyzer,
+        private readonly SideEffectNodeDetector $sideEffectNodeDetector
     ) {
     }
 
@@ -214,6 +215,7 @@ CODE_SAMPLE
 
     private function hasNodeSideEffect(Expr $expr): bool
     {
-        return $this->betterNodeFinder->hasInstancesOf($expr, [CallLike::class, Assign::class]);
+        return $this->betterNodeFinder->hasInstancesOf($expr, [CallLike::class])
+            || $this->sideEffectNodeDetector->detectWithNestedAssign($expr);
     }
 }

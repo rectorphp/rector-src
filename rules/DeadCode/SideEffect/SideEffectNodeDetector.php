@@ -9,6 +9,8 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\Exit_;
 use PhpParser\Node\Expr\FuncCall;
@@ -16,6 +18,10 @@ use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\StaticCall;
@@ -50,6 +56,19 @@ final readonly class SideEffectNodeDetector
         Throw_::class,
     ];
 
+    /**
+     * @var array<class-string<Expr>>
+     */
+    private const array ASSIGN_EXPR_NODE_TYPES = [
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+    ];
+
     public function __construct(
         private PureFunctionDetector $pureFunctionDetector,
         private BetterNodeFinder $betterNodeFinder,
@@ -65,6 +84,15 @@ final readonly class SideEffectNodeDetector
         }
 
         return (bool) $this->betterNodeFinder->findFirst($expr, $this->detectCallExpr(...));
+    }
+
+    /**
+     * Includes nested changes of a variable or property, e.g. if (! ($value = $items[0])) {}
+     */
+    public function detectWithNestedAssign(Expr $expr): bool
+    {
+        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::ASSIGN_EXPR_NODE_TYPES) !== []
+            || $this->detect($expr);
     }
 
     public function detectCallExpr(Node $node): bool

@@ -107,7 +107,7 @@ CODE_SAMPLE
         if ($lastElseIf instanceof ElseIf_
             && ! $node->else instanceof Else_
             && $lastElseIf->stmts === []
-            && ! $this->sideEffectNodeDetector->detect($lastElseIf->cond)) {
+            && ! $this->sideEffectNodeDetector->detectWithNestedAssign($lastElseIf->cond)) {
             array_pop($node->elseifs);
             return $this->refactor($node) ?? $node;
         }
@@ -122,7 +122,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($this->sideEffectNodeDetector->detect($node->cond)) {
+        if ($this->sideEffectNodeDetector->detectWithNestedAssign($node->cond)) {
             return null;
         }
 
