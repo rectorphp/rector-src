@@ -79,7 +79,7 @@ final class UnnecessaryTernaryExpressionRector extends AbstractRector
         $binaryOperation = $node->cond;
 
         if ($this->valueResolver->isTrue($ifExpression) && $this->valueResolver->isFalse($elseExpression)) {
-            return $binaryOperation;
+            return $this->processTrueIfExpressionWithFalseElseExpression($binaryOperation);
         }
 
         $inversedBinaryClass = $this->binaryOpManipulator->resolveSafeInversedClass($binaryOperation);
