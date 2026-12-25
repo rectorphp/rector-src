@@ -17,6 +17,7 @@ use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
 use Rector\TypeDeclaration\Enum\NativeFuncCallPositions;
+use Rector\TypeDeclaration\NodeAnalyzer\CastedParamAnalyzer;
 use Rector\ValueObject\PhpVersion;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 
@@ -27,6 +28,7 @@ final class AddArrayFunctionClosureParamTypeRector extends AbstractRector implem
 {
     public function __construct(
         private readonly StaticTypeMapper $staticTypeMapper,
+        private readonly CastedParamAnalyzer $castedParamAnalyzer,
     ) {
     }
 
@@ -118,6 +120,14 @@ CODE_SAMPLE
             }
 
             if ($singlePassedExprType instanceof MixedType) {
+                continue;
+            }
+
+            if ($this->castedParamAnalyzer->isCastedToType(
+                $arrowFunctionParam,
+                $arrowFunction,
+                $singlePassedExprType
+            )) {
                 continue;
             }
 
