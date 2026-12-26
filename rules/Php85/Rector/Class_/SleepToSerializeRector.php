@@ -106,32 +106,35 @@ CODE_SAMPLE
             return null;
         }
 
-        $newItemsByReturn = [];
-        foreach ($returns as $key => $return) {
+        $arraysWithNewItems = [];
+        foreach ($returns as $return) {
             if (! $return->expr instanceof Array_) {
                 return null;
             }
 
+            $newItems = [];
             foreach ($return->expr->items as $item) {
                 // the property name is not known, dropping the item would lose its value
                 if (! $item instanceof ArrayItem || ! $item->value instanceof String_) {
                     return null;
                 }
 
-                $newItemsByReturn[$key][] = new ArrayItem(
+                $newItems[] = new ArrayItem(
                     new PropertyFetch(new Variable('this'), $item->value->value),
                     $item->value
                 );
             }
+
+            if ($newItems !== []) {
+                $arraysWithNewItems[] = [$return->expr, $newItems];
+            }
         }
 
-        if ($newItemsByReturn === []) {
+        if ($arraysWithNewItems === []) {
             return null;
         }
 
-        foreach ($newItemsByReturn as $key => $newItems) {
-            /** @var Array_ $array */
-            $array = $returns[$key]->expr;
+        foreach ($arraysWithNewItems as [$array, $newItems]) {
             $array->items = $newItems;
         }
 
