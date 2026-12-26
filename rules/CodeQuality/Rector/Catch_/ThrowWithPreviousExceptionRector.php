@@ -282,15 +282,32 @@ CODE_SAMPLE
         }
 
         $hasChanged = false;
+        $messagePosition = $this->resolveParameterPosition($new, 'message');
+
         if (! isset($new->args[0])) {
-            // get previous message
-            $getMessageMethodCall = new MethodCall($caughtThrowableVariable, 'getMessage');
-            $new->args[0] = new Arg($getMessageMethodCall);
+            // first parameter has another meaning, e.g. $retryAfter, so it has to be skipped by a named argument
+            if ($messagePosition !== 0 && ! $this->shouldUseNamedPrevious($new)) {
+                return null;
+            }
+
+            if ($messagePosition !== null) {
+                // get previous message
+                $getMessageMethodCall = new MethodCall($caughtThrowableVariable, 'getMessage');
+                $new->args[0] = new Arg(
+                    $getMessageMethodCall,
+                    name: $messagePosition === 0 ? null : new Identifier('message')
+                );
+            }
+
             $hasChanged = true;
         } elseif ($new->args[0] instanceof Arg && $new->args[0]->name instanceof Identifier && $new->args[0]->name->toString() === 'previous' && $this->nodeComparator->areNodesEqual(
             $new->args[0]->value,
             $caughtThrowableVariable
         )) {
+            if ($messagePosition === null) {
+                return null;
+            }
+
             $new->args[0]->name->name = 'message';
             $new->args[0]->value = new MethodCall($caughtThrowableVariable, 'getMessage');
             $hasChanged = true;
@@ -383,14 +400,22 @@ CODE_SAMPLE
 
     private function hasParameter(New_ $new, string $parameterName): bool
     {
+        return $this->resolveParameterPosition($new, $parameterName) !== null;
+    }
+
+    private function resolveParameterPosition(New_ $new, string $parameterName): ?int
+    {
         if (! $new->class instanceof Name) {
-            return false;
+            return null;
         }
 
-        return array_any(
-            $this->resolveConstructorParameters($new->class) ?? [],
-            fn (ExtendedParameterReflection $extendedParameterReflection): bool => $extendedParameterReflection->getName() === $parameterName
-        );
+        foreach ($this->resolveConstructorParameters($new->class) ?? [] as $position => $extendedParameterReflection) {
+            if ($extendedParameterReflection->getName() === $parameterName) {
+                return $position;
+            }
+        }
+
+        return null;
     }
 
     private function hasArgument(New_ $new, string $argumentName): bool
