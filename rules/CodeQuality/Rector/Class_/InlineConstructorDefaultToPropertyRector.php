@@ -104,8 +104,26 @@ CODE_SAMPLE
         }
 
         $hasParentConstructCall = false;
+        $usedPropertyNames = [];
+        $previousStmt = null;
+        $previousKey = null;
 
         foreach ($constructClassMethod->stmts as $key => $stmt) {
+            // inlined assigns are removed, so they do not count
+            if ($previousStmt instanceof Stmt && isset($constructClassMethod->stmts[$previousKey])) {
+                $stmtPropertyNames = $this->resolveUsedPropertyNames($previousStmt);
+
+                // $this is passed elsewhere, any property can be used from now on
+                if ($stmtPropertyNames === null) {
+                    break;
+                }
+
+                $usedPropertyNames += $stmtPropertyNames;
+            }
+
+            $previousStmt = $stmt;
+            $previousKey = $key;
+
             // code that is possibly breaking flow; keep any inlining already done before it
             if ($stmt instanceof If_) {
                 break;
@@ -142,7 +160,7 @@ CODE_SAMPLE
             }
 
             // the assign overrides a value that was set or used before, keep assign order as is
-            if ($this->isPropertyPossiblyUsedBefore($constructClassMethod->stmts, $key, $propertyName)) {
+            if (isset($usedPropertyNames[$propertyName])) {
                 continue;
             }
 
@@ -167,26 +185,43 @@ CODE_SAMPLE
     }
 
     /**
-     * @param Stmt[] $stmts
+     * @return array<string, true>|null null if $this is used in other way than a property fetch
      */
-    private function isPropertyPossiblyUsedBefore(array $stmts, int $assignKey, string $propertyName): bool
+    private function resolveUsedPropertyNames(Stmt $stmt): ?array
     {
-        $previousStmts = array_filter($stmts, static fn (int $key): bool => $key < $assignKey, ARRAY_FILTER_USE_KEY);
-
-        $thisVariableCount = count(
-            $this->betterNodeFinder->find($previousStmts, fn (Node $node): bool => $this->isThisVariable($node))
+        $nodes = $this->betterNodeFinder->find(
+            $stmt,
+            fn (Node $node): bool => $node instanceof StaticCall
+                || $node instanceof PropertyFetch
+                || $this->isThisVariable($node)
         );
 
-        // e.g. $this->otherProperty, where only the other property is touched
-        $otherPropertyFetches = $this->betterNodeFinder->find(
-            $previousStmts,
-            fn (Node $node): bool => $node instanceof PropertyFetch
-                && $this->isThisVariable($node->var)
-                && $node->name instanceof Identifier
-                && ! $this->isName($node->name, $propertyName)
-        );
+        $thisVariableCount = 0;
+        $propertyFetchCount = 0;
+        $propertyNames = [];
 
-        return $thisVariableCount !== count($otherPropertyFetches);
+        foreach ($nodes as $node) {
+            if ($node instanceof StaticCall) {
+                // e.g. self::load() passes $this as well
+                if ($this->isNames($node->class, ['self', 'static', 'parent']) && ! $this->isParentConstructCall($node)) {
+                    return null;
+                }
+
+                continue;
+            }
+
+            if (! $node instanceof PropertyFetch) {
+                ++$thisVariableCount;
+                continue;
+            }
+
+            if ($node->name instanceof Identifier && $this->isThisVariable($node->var)) {
+                ++$propertyFetchCount;
+                $propertyNames[$node->name->toString()] = true;
+            }
+        }
+
+        return $thisVariableCount === $propertyFetchCount ? $propertyNames : null;
     }
 
     /**

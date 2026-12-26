@@ -6,8 +6,8 @@ declare(strict_types=1);
  * Benchmark for InlineConstructorDefaultToPropertyRector.
  *
  * Before a constructor assign is moved to the property default, the rule checks that no former stmt
- * could set or use the property. That check goes through all the former stmts, so its cost grows with
- * the number of assigns in the constructor.
+ * could set or use the property. Each stmt is checked once, so the cost per assign should stay about the
+ * same with more assigns in the constructor.
  *
  * This bench runs the rule on constructors of 5, 20 and 60 assigns. Every other assign is a param, that
  * stays in the constructor, the rest is an empty array, that is moved to the property.
