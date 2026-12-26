@@ -107,7 +107,7 @@ CODE_SAMPLE
         if ($lastElseIf instanceof ElseIf_
             && ! $node->else instanceof Else_
             && $lastElseIf->stmts === []
-            && ! $this->sideEffectNodeDetector->detectWithNestedAssign($lastElseIf->cond)) {
+            && ! $this->sideEffectNodeDetector->detectWithVariableChange($lastElseIf->cond)) {
             array_pop($node->elseifs);
             return $this->refactor($node) ?? $node;
         }
@@ -122,7 +122,7 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($this->sideEffectNodeDetector->detectWithNestedAssign($node->cond)) {
+        if ($this->sideEffectNodeDetector->detect($node->cond)) {
             return null;
         }
 
@@ -153,6 +153,10 @@ CODE_SAMPLE
             $node->stmts = $node->else->stmts;
             $node->else = null;
             return $node;
+        }
+
+        if ($this->sideEffectNodeDetector->detectWithVariableChange($node->cond)) {
+            return null;
         }
 
         return NodeVisitor::REMOVE_NODE;

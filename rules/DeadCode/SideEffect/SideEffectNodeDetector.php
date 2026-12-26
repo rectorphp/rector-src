@@ -59,7 +59,7 @@ final readonly class SideEffectNodeDetector
     /**
      * @var array<class-string<Expr>>
      */
-    private const array ASSIGN_EXPR_NODE_TYPES = [
+    private const array VARIABLE_CHANGE_NODE_TYPES = [
         Assign::class,
         AssignOp::class,
         AssignRef::class,
@@ -89,10 +89,21 @@ final readonly class SideEffectNodeDetector
     /**
      * Includes nested changes of a variable or property, e.g. if (! ($value = $items[0])) {}
      */
-    public function detectWithNestedAssign(Expr $expr): bool
+    public function detectWithVariableChange(Expr $expr): bool
     {
-        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::ASSIGN_EXPR_NODE_TYPES) !== []
+        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::VARIABLE_CHANGE_NODE_TYPES) !== []
             || $this->detect($expr);
+    }
+
+    /**
+     * @phpstan-assert-if-true Assign|AssignOp|AssignRef|PreInc|PostInc|PreDec|PostDec $node
+     */
+    public function isVariableChange(Node $node): bool
+    {
+        return array_any(
+            self::VARIABLE_CHANGE_NODE_TYPES,
+            static fn (string $nodeType): bool => $node instanceof $nodeType
+        );
     }
 
     public function detectCallExpr(Node $node): bool

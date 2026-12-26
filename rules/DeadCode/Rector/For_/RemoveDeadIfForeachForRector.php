@@ -216,6 +216,6 @@ CODE_SAMPLE
     private function hasNodeSideEffect(Expr $expr): bool
     {
         return $this->betterNodeFinder->hasInstancesOf($expr, [CallLike::class])
-            || $this->sideEffectNodeDetector->detectWithNestedAssign($expr);
+            || $this->sideEffectNodeDetector->detectWithVariableChange($expr);
     }
 }
