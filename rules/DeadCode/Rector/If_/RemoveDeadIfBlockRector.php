@@ -107,7 +107,7 @@ CODE_SAMPLE
         if ($lastElseIf instanceof ElseIf_
             && ! $node->else instanceof Else_
             && $lastElseIf->stmts === []
-            && ! $this->sideEffectNodeDetector->detect($lastElseIf->cond)) {
+            && ! $this->sideEffectNodeDetector->detectWithVariableChange($lastElseIf->cond)) {
             array_pop($node->elseifs);
             return $this->refactor($node) ?? $node;
         }
@@ -122,7 +122,12 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($this->sideEffectNodeDetector->detect($node->cond)) {
+        // a changed variable is lost only when the whole if is removed, other branches keep the condition
+        $hasSideEffect = $node->elseifs === [] && ! $node->else instanceof Else_
+            ? $this->sideEffectNodeDetector->detectWithVariableChange($node->cond)
+            : $this->sideEffectNodeDetector->detect($node->cond);
+
+        if ($hasSideEffect) {
             return null;
         }
 
