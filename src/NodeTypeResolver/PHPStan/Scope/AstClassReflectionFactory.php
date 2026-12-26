@@ -20,6 +20,8 @@ use PHPStan\BetterReflection\SourceLocator\Ast\Strategy\NodeToReflection;
 use PHPStan\BetterReflection\SourceLocator\Located\LocatedSource;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ClassReflectionFactory;
+use Rector\Application\Provider\CurrentFileProvider;
+use Rector\ValueObject\Application\File;
 
 /**
  * The class reflection from the reflection provider is built from the original file,
@@ -42,6 +44,7 @@ final class AstClassReflectionFactory
         private readonly Reflector $reflector,
         private readonly ClassReflectionFactory $classReflectionFactory,
         private readonly Standard $standardPrinter,
+        private readonly CurrentFileProvider $currentFileProvider,
     ) {
     }
 
@@ -70,7 +73,7 @@ final class AstClassReflectionFactory
         $betterReflectionClass = new NodeToReflection()->__invoke(
             $this->reflector,
             $classLike,
-            new LocatedSource(null, null, $filePath),
+            new LocatedSource($this->resolveOriginalSource($filePath), null, $filePath),
             $namespace !== null ? new Namespace_(new Name($namespace)) : null
         );
 
@@ -96,5 +99,18 @@ final class AstClassReflectionFactory
         $this->classReflectionsByClass[$classKey] = [$contentHash, $classReflection];
 
         return $classReflection;
+    }
+
+    /**
+     * Node positions belong to the original content, while the file on disk is already rewritten by the previous pass
+     */
+    private function resolveOriginalSource(string $filePath): ?string
+    {
+        $file = $this->currentFileProvider->getFile();
+        if (! $file instanceof File || $file->getFilePath() !== $filePath) {
+            return null;
+        }
+
+        return $file->getOriginalFileContent();
     }
 }
