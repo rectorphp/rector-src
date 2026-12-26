@@ -57,6 +57,7 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
         if ($node instanceof AssignRef) {
             $node->expr->setAttribute(AttributeKey::IS_BYREF_VAR, true);
             $this->markArrayDimFetchChain($node->expr, AttributeKey::IS_BYREF_VAR);
+            $this->rememberByRefVariable($node->var);
             return null;
         }
 
@@ -133,6 +134,19 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
         }
 
         SimpleNodeTraverser::decorateWithAttributeValue($stmts, AttributeKey::IS_INSIDE_BYREF_FUNCTION_LIKE, true);
+    }
+
+    /**
+     * The value of $item in "$item = &$this->items[$key]" can be changed from another place since then
+     */
+    private function rememberByRefVariable(Expr $expr): void
+    {
+        $lastKey = array_key_last($this->byRefVariableNamesStack);
+        if ($lastKey === null || ! $expr instanceof Variable || ! is_string($expr->name)) {
+            return;
+        }
+
+        $this->byRefVariableNamesStack[$lastKey][] = $expr->name;
     }
 
     private function decorateByRefVariable(Variable $variable): void
