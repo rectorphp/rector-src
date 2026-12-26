@@ -33,6 +33,7 @@ use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Interface_;
+use PhpParser\Node\Stmt\Nop;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Switch_;
@@ -40,6 +41,7 @@ use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\Node\UseItem;
 use PHPStan\Analyser\MutatingScope;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\NodeAnalyzer\ScopeAnalyzer;
@@ -59,8 +61,60 @@ final readonly class ChangedNodeScopeRefresher
         private ScopeAnalyzer $scopeAnalyzer,
         private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
         private AstClassReflectionFactory $astClassReflectionFactory,
-        private ScopeFactory $scopeFactory
+        private ScopeFactory $scopeFactory,
+        private MovedStmtsResolver $movedStmtsResolver
     ) {
+    }
+
+    /**
+     * Stmts that replace one node run one after another, so each of them needs the scope left by the previous one,
+     * e.g. $value = null; foreach ($items as $item) { if ($value !== null) { ... } $value = $item; }
+     *
+     * @param Node[] $nodes
+     */
+    public function refreshNodes(
+        array $nodes,
+        string $filePath,
+        ?MutatingScope $mutatingScope,
+        Node $replacedNode
+    ): void {
+        // nothing to refresh in these, e.g. a Break_ after the stmts, so they do not split the rest
+        $nodes = array_values(array_filter($nodes, $this->scopeAnalyzer->isRefreshable(...)));
+
+        if (! $mutatingScope instanceof MutatingScope || ! array_all($nodes, $this->isStandaloneStmt(...))) {
+            foreach ($nodes as $node) {
+                $this->refresh($node, $filePath, $mutatingScope);
+            }
+
+            return;
+        }
+
+        /** @var Stmt[] $nodes */
+        $this->reIndexNodes($nodes);
+
+        // stmts moved as they were, e.g. out of an else, already have their scope; processing them again is slow,
+        // mainly with loops, and needed only when the stmts before them leave a different scope than before
+        $movedStmts = $this->movedStmtsResolver->resolve($nodes, $replacedNode);
+        if ($movedStmts !== []) {
+            // PHPStan gives the nop the scope left by the stmts before
+            $nop = new Nop();
+            $changedStmts = array_slice($nodes, 0, -count($movedStmts));
+            $this->phpStanNodeScopeResolver->processNodes([...$changedStmts, $nop], $filePath, $mutatingScope);
+
+            $leftScope = $nop->getAttribute(AttributeKey::SCOPE);
+
+            // no scope means the moved stmts are unreachable now
+            if ($leftScope instanceof MutatingScope) {
+                if ($this->isSameScope($leftScope, $movedStmts[0]->getAttribute(AttributeKey::SCOPE))) {
+                    return;
+                }
+
+                $nodes = $movedStmts;
+                $mutatingScope = $leftScope;
+            }
+        }
+
+        $this->phpStanNodeScopeResolver->processNodes($nodes, $filePath, $mutatingScope);
     }
 
     public function refresh(Node $node, string $filePath, ?MutatingScope $mutatingScope): void
@@ -76,18 +130,7 @@ final readonly class ChangedNodeScopeRefresher
             throw new ShouldNotHappenException($errorMessage);
         }
 
-        /**
-         * The reindex is needed to:
-         *      - be used by PHPStan processNodes() that relies on indexed arrays start from 0
-         *      - use traverser to avoid issues when multiples rules apply, and higher node remove deep node,
-         *        which the next rule use deep node, for example:
-         *              - first rule: - Class_ → ClassMethod → remove stmt with index 0
-         *              - second rule: - ClassMethod → here fetch the index 0 that no longer exists
-         */
-        SimpleCallableNodeTraverser::traverse(
-            $node,
-            fn (Node $subNode): ?Node => NodeAttributeReIndexer::reIndexNodeAttributes($subNode)
-        );
+        $this->reIndexNodes($node);
 
         // a class-like scope is already inside the class, so PHPStan cannot enter it again and would fail
         // on the class node, leaving its methods with the class scope; process the class stmts directly instead
@@ -108,6 +151,48 @@ final readonly class ChangedNodeScopeRefresher
 
         $stmts = $this->resolveStmts($node);
         $this->phpStanNodeScopeResolver->processNodes($stmts, $filePath, $mutatingScope);
+    }
+
+    private function isSameScope(MutatingScope $mutatingScope, ?Scope $formerScope): bool
+    {
+        if (! $formerScope instanceof MutatingScope) {
+            return false;
+        }
+
+        // equals() compares only types, not the closure the scope is in
+        if ($mutatingScope->getAnonymousFunctionReflection() !== $formerScope->getAnonymousFunctionReflection()) {
+            return false;
+        }
+
+        return $mutatingScope->equals($formerScope);
+    }
+
+    private function isStandaloneStmt(Node $node): bool
+    {
+        return $node instanceof Stmt
+            && ! $node instanceof ClassLike
+            && ! $node instanceof Else_
+            && ! $node instanceof ElseIf_
+            && ! $node instanceof Catch_
+            && ! $node instanceof Case_;
+    }
+
+    /**
+     * The reindex is needed to:
+     *      - be used by PHPStan processNodes() that relies on indexed arrays start from 0
+     *      - use traverser to avoid issues when multiples rules apply, and higher node remove deep node,
+     *        which the next rule use deep node, for example:
+     *              - first rule: - Class_ → ClassMethod → remove stmt with index 0
+     *              - second rule: - ClassMethod → here fetch the index 0 that no longer exists
+     *
+     * @param Node|Node[] $node
+     */
+    private function reIndexNodes(Node|array $node): void
+    {
+        SimpleCallableNodeTraverser::traverse(
+            $node,
+            fn (Node $subNode): ?Node => NodeAttributeReIndexer::reIndexNodeAttributes($subNode)
+        );
     }
 
     /**
