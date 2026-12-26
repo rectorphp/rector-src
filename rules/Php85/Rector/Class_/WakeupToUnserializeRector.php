@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\Php85\Rector\Class_;
 
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -131,15 +132,7 @@ CODE_SAMPLE
         if ($hasWakeupCall) {
             return true;
         }
-
-        foreach ($this->betterNodeFinder->findReturnsScoped($classMethod) as $return) {
-            // not allowed in a void method
-            if ($return->expr instanceof Expr) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->betterNodeFinder->findReturnsScoped($classMethod), fn(Return_ $return): bool => $return->expr instanceof Expr);
     }
 
     private function assignProperties(): Foreach_
