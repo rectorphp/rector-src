@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PHPStan\Type\ObjectType;
@@ -39,34 +40,21 @@ use Rector\PhpParser\Node\BetterNodeFinder;
 final readonly class SideEffectNodeDetector
 {
     /**
-     * @var array<class-string<Expr>>
+     * @var array<class-string<Expr>, true>
      */
     private const array CALL_EXPR_SIDE_EFFECT_NODE_TYPES = [
-        MethodCall::class,
-        New_::class,
-        NullsafeMethodCall::class,
-        StaticCall::class,
-        Yield_::class,
-        YieldFrom::class,
-        Include_::class,
-        Eval_::class,
-        Print_::class,
-        ShellExec::class,
-        Exit_::class,
-        Throw_::class,
-    ];
-
-    /**
-     * @var array<class-string<Expr>>
-     */
-    private const array VARIABLE_CHANGE_NODE_TYPES = [
-        Assign::class,
-        AssignOp::class,
-        AssignRef::class,
-        PreInc::class,
-        PostInc::class,
-        PreDec::class,
-        PostDec::class,
+        MethodCall::class => true,
+        New_::class => true,
+        NullsafeMethodCall::class => true,
+        StaticCall::class => true,
+        Yield_::class => true,
+        YieldFrom::class => true,
+        Include_::class => true,
+        Eval_::class => true,
+        Print_::class => true,
+        ShellExec::class => true,
+        Exit_::class => true,
+        Throw_::class => true,
     ];
 
     public function __construct(
@@ -91,8 +79,10 @@ final readonly class SideEffectNodeDetector
      */
     public function detectWithVariableChange(Expr $expr): bool
     {
-        return $this->betterNodeFinder->findInstancesOfScoped([$expr], self::VARIABLE_CHANGE_NODE_TYPES) !== []
-            || $this->detect($expr);
+        return (bool) $this->betterNodeFinder->findFirst(
+            $expr,
+            fn (Node $node): bool => $this->isVariableChange($node) || $this->detectCallExpr($node)
+        );
     }
 
     /**
@@ -100,15 +90,19 @@ final readonly class SideEffectNodeDetector
      */
     public function isVariableChange(Node $node): bool
     {
-        return array_any(
-            self::VARIABLE_CHANGE_NODE_TYPES,
-            static fn (string $nodeType): bool => $node instanceof $nodeType
-        );
+        return $node instanceof Assign
+            || $node instanceof AssignOp
+            || $node instanceof AssignRef
+            || $node instanceof PreInc
+            || $node instanceof PostInc
+            || $node instanceof PreDec
+            || $node instanceof PostDec;
     }
 
     public function detectCallExpr(Node $node): bool
     {
-        if (! $node instanceof Expr) {
+        // variables don't have side effects
+        if (! $node instanceof Expr || $node instanceof Variable) {
             return false;
         }
 
@@ -124,8 +118,7 @@ final readonly class SideEffectNodeDetector
             return false;
         }
 
-        $exprClass = $node::class;
-        if (in_array($exprClass, self::CALL_EXPR_SIDE_EFFECT_NODE_TYPES, true)) {
+        if (isset(self::CALL_EXPR_SIDE_EFFECT_NODE_TYPES[$node::class])) {
             return true;
         }
 
@@ -133,10 +126,8 @@ final readonly class SideEffectNodeDetector
             return ! $this->pureFunctionDetector->detect($node);
         }
 
-        if ($node instanceof Variable || $node instanceof ArrayDimFetch) {
-            $variable = $this->resolveVariable($node);
-            // variables don't have side effects
-            return ! $variable instanceof Variable;
+        if ($node instanceof ArrayDimFetch) {
+            return ! $this->resolveVariable($node) instanceof Variable;
         }
 
         return false;
@@ -144,14 +135,17 @@ final readonly class SideEffectNodeDetector
 
     private function isTestMock(MethodCall|StaticCall $node): bool
     {
-        $objectType = new ObjectType('PHPUnit\Framework\TestCase');
-        $nodeCaller = $node instanceof MethodCall ? $node->var : $node->class;
-
-        if (! $this->nodeTypeResolver->isObjectType($nodeCaller, $objectType)) {
+        // cheap name check first, resolving the caller type is slow
+        if (! $node->name instanceof Identifier || ! $this->nodeNameResolver->isNames(
+            $node->name,
+            ['createMock', 'createStub']
+        )) {
             return false;
         }
 
-        return $this->nodeNameResolver->isNames($node->name, ['createMock', 'createStub']);
+        $nodeCaller = $node instanceof MethodCall ? $node->var : $node->class;
+
+        return $this->nodeTypeResolver->isObjectType($nodeCaller, new ObjectType('PHPUnit\Framework\TestCase'));
     }
 
     private function isPhpParser(New_ $new): bool
@@ -180,7 +174,7 @@ final readonly class SideEffectNodeDetector
             ->yes();
     }
 
-    private function resolveVariable(ArrayDimFetch|Variable $expr): ?Variable
+    private function resolveVariable(ArrayDimFetch $expr): ?Variable
     {
         while ($expr instanceof ArrayDimFetch) {
             $expr = $expr->var;
