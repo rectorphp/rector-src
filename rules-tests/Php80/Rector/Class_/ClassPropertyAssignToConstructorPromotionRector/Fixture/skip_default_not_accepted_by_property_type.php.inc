@@ -10,10 +10,13 @@ final class SkipDefaultNotAcceptedByPropertyType
 
     private array $options;
 
-    public function __construct(string $name = null, $port = 8080, $options = null)
+    private string $label;
+
+    public function __construct(string $name = null, $port = 8080, $options = null, ?string $label = null)
     {
         $this->name = $name;
         $this->port = $port;
         $this->options = $options;
+        $this->label = $label;
     }
 }

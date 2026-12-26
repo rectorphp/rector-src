@@ -540,8 +540,7 @@ CODE_SAMPLE
     }
 
     /**
-     * The param default can be out of the property type, as long as it is never assigned or gets converted on assign.
-     * On promoted property, it is a fatal error: "Cannot use null as default value for parameter $name of type string"
+     * Promoted property default must match the property type, otherwise it is a fatal error
      */
     private function shouldSkipDefaultNotAcceptedByPropertyType(Property $property, Param $param): bool
     {
