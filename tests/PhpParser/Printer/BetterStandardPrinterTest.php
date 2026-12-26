@@ -9,8 +9,15 @@ use PhpParser\Comment;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\Cast\Bool_;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Identifier;
@@ -19,6 +26,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -210,6 +218,110 @@ $response
     ->assertSee('foo');
 PHP
             , str_replace("\r\n", "\n", $printed));
+    }
+
+    /**
+     * @param callable(Expr $ternary): Expr $wrapTernary
+     */
+    #[DataProvider('provideDataForReusedTernary')]
+    public function testReusedTernaryKeepsParentheses(callable $wrapTernary, string $expectedExpr): void
+    {
+        $rectorParser = $this->make(RectorParser::class);
+        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens('<?php return $a ? $b : $c;');
+
+        $oldStmts = $stmtsAndTokens->getStmts();
+        $nodeTraverser = new NodeTraverser(new CloningVisitor());
+        $newStmts = $nodeTraverser->traverse($oldStmts);
+
+        $return = (new NodeFinder())->findFirstInstanceOf($newStmts, Return_::class);
+        $this->assertInstanceOf(Return_::class, $return);
+        $this->assertInstanceOf(Ternary::class, $return->expr);
+
+        $return->expr = $wrapTernary($return->expr);
+
+        $printed = $this->betterStandardPrinter->printFormatPreserving(
+            $newStmts,
+            $oldStmts,
+            $stmtsAndTokens->getTokens()
+        );
+        $this->assertSame('<?php return ' . $expectedExpr . ';', $printed);
+    }
+
+    /**
+     * @return Iterator<string, array{callable(Expr $ternary): Expr, string}>
+     */
+    public static function provideDataForReusedTernary(): Iterator
+    {
+        $variable = new Variable('x');
+
+        yield 'not' => [
+            static fn (Expr $expr): Expr => new BooleanNot($expr),
+            '!($a ? $b : $c)',
+        ];
+        yield 'cast' => [
+            static fn (Expr $expr): Expr => new Bool_($expr),
+            '(bool) ($a ? $b : $c)',
+        ];
+        yield 'left operand' => [
+            static fn (Expr $expr): Expr => new Identical($expr, $variable),
+            '($a ? $b : $c) === $x',
+        ];
+        yield 'right operand' => [
+            static fn (Expr $expr): Expr => new Coalesce($variable, $expr),
+            '$x ?? ($a ? $b : $c)',
+        ];
+        yield 'ternary condition' => [
+            static fn (Expr $expr): Expr => new Ternary($expr, $variable, $variable),
+            '($a ? $b : $c) ? $x : $x',
+        ];
+        yield 'ternary else' => [
+            static fn (Expr $expr): Expr => new Ternary($variable, $variable, $expr),
+            '$x ? $x : ($a ? $b : $c)',
+        ];
+        yield 'no parentheses needed' => [
+            static fn (Expr $expr): Expr => new Assign($variable, $expr),
+            '$x = $a ? $b : $c',
+        ];
+    }
+
+    public function testReusedTernaryMovedToExistingNode(): void
+    {
+        $rectorParser = $this->make(RectorParser::class);
+        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens('<?php return foo($a ? $b : $c, !$x);');
+
+        $oldStmts = $stmtsAndTokens->getStmts();
+        $nodeTraverser = new NodeTraverser(new CloningVisitor());
+        $newStmts = $nodeTraverser->traverse($oldStmts);
+
+        $nodeFinder = new NodeFinder();
+        $ternary = $nodeFinder->findFirstInstanceOf($newStmts, Ternary::class);
+        $booleanNot = $nodeFinder->findFirstInstanceOf($newStmts, BooleanNot::class);
+        $this->assertInstanceOf(Ternary::class, $ternary);
+        $this->assertInstanceOf(BooleanNot::class, $booleanNot);
+
+        $booleanNot->expr = $ternary;
+
+        $printed = $this->betterStandardPrinter->printFormatPreserving(
+            $newStmts,
+            $oldStmts,
+            $stmtsAndTokens->getTokens()
+        );
+        $this->assertSame('<?php return foo($a ? $b : $c, !($a ? $b : $c));', $printed);
+    }
+
+    public function testReusedTernaryIsNotWrappedTwiceInPlainPrint(): void
+    {
+        $rectorParser = $this->make(RectorParser::class);
+        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens('<?php return $a ? $b : $c;');
+
+        $nodeTraverser = new NodeTraverser(new CloningVisitor());
+        $newStmts = $nodeTraverser->traverse($stmtsAndTokens->getStmts());
+
+        $ternary = (new NodeFinder())->findFirstInstanceOf($newStmts, Ternary::class);
+        $this->assertInstanceOf(Ternary::class, $ternary);
+
+        // used by NodeComparator to compare nodes
+        $this->assertSame('!($a ? $b : $c)', $this->betterStandardPrinter->print(new BooleanNot($ternary)));
     }
 
     private function printWithRemovedImplements(string $fileContent): string
