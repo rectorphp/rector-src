@@ -97,10 +97,6 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($classMethod->returnType instanceof Identifier && $this->isName($classMethod->returnType, 'array')) {
-            return null;
-        }
-
         $returns = $this->betterNodeFinder->findReturnsScoped($classMethod);
         if (! $this->returnAnalyzer->hasOnlyReturnWithExpr($classMethod, $returns)) {
             return null;
