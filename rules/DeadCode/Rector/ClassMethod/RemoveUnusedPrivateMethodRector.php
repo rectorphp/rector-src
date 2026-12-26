@@ -159,6 +159,11 @@ CODE_SAMPLE
 
     private function shouldSkip(ClassMethod $classMethod, ClassReflection $classReflection): bool
     {
+        // has some attribute logic, can be called via reflection
+        if ($classMethod->attrGroups !== []) {
+            return true;
+        }
+
         // unreliable to detect trait, interface: doesn't make sense
         if ($classReflection->isTrait()) {
             return true;
