@@ -82,6 +82,11 @@ final class UnnecessaryTernaryExpressionRector extends AbstractRector
             return $this->processTrueIfExpressionWithFalseElseExpression($binaryOperation);
         }
 
+        // both branches are the same, the condition does not matter
+        if (! $this->valueResolver->isFalse($ifExpression) || ! $this->valueResolver->isTrue($elseExpression)) {
+            return null;
+        }
+
         $inversedBinaryClass = $this->binaryOpManipulator->resolveSafeInversedClass($binaryOperation);
         if ($inversedBinaryClass === null) {
             return null;
