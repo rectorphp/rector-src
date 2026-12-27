@@ -37,6 +37,9 @@ final class ComposerBasedTriggerPackages
             'phpunit/phpunit',
         ],
         'symfony' => [
+            'friendsofsymfony/rest-bundle',
+            'jms/serializer',
+            'sensio/framework-extra-bundle',
             'symfony/asset-mapper',
             'symfony/bridge-swift-mailer',
             'symfony/browser-kit',
@@ -81,6 +84,7 @@ final class ComposerBasedTriggerPackages
             'symfony/security-http',
             'symfony/security-mailer',
             'symfony/serializer',
+            'symfony/service-contracts',
             'symfony/symfony',
             'symfony/templating',
             'symfony/translation',
