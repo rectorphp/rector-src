@@ -19,7 +19,6 @@ return RectorConfig::configure()
         rectorPreset: true,
         phpunitCodeQuality: true
     )
-    ->withAttributesSets()
     ->withComposerBased(phpunit: true, symfony: true)
     ->withPhpSets()
     ->withPaths([
