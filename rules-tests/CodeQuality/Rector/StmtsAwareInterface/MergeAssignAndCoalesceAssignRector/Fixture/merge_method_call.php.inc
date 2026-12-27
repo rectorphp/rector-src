@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\CodeQuality\Rector\StmtsAwareInterface\MergeAssignAndCoalesceAssignRector\Fixture;
 
-final class MethodCall
+final class MergeMethodCall
 {
     public function run($cursor)
     {
@@ -24,7 +24,7 @@ final class MethodCall
 
 namespace Rector\Tests\CodeQuality\Rector\StmtsAwareInterface\MergeAssignAndCoalesceAssignRector\Fixture;
 
-final class MethodCall
+final class MergeMethodCall
 {
     public function run($cursor)
     {
