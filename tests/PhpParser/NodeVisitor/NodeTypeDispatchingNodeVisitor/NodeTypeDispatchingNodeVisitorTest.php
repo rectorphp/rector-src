@@ -64,7 +64,7 @@ final class NodeTypeDispatchingNodeVisitorTest extends AbstractLazyTestCase
             static fn (object $nodeVisitor): bool => $nodeVisitor instanceof NodeTypeDecoratingNodeVisitorInterface
         ));
 
-        $this->assertCount(11, $nodeVisitors);
+        $this->assertCount(12, $nodeVisitors);
 
         $fileNodes = $this->make(TestingParser::class)->parseFileToDecoratedNodes(
             __DIR__ . '/Source/decorated_nodes.php.inc'

@@ -167,6 +167,10 @@ CODE_SAMPLE
             return null;
         }
 
+        if ($node instanceof String_ && $this->isArrayKey($node->expr)) {
+            return null;
+        }
+
         if ($this->shouldSkip($node->expr)) {
             return null;
         }
@@ -176,6 +180,21 @@ CODE_SAMPLE
         }
 
         return $this->removeCast($node);
+    }
+
+    /**
+     * PHP turns a numeric string array key to int, even if the type of the key is string
+     */
+    private function isArrayKey(Expr $expr): bool
+    {
+        $iteratedExpr = $expr->getAttribute(AttributeKey::FOREACH_KEY_ITERATED_EXPR);
+        if (! $iteratedExpr instanceof Expr) {
+            return false;
+        }
+
+        return ! $this->getType($iteratedExpr)
+            ->isArray()
+            ->no();
     }
 
     /**
