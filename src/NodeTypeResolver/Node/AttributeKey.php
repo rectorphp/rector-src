@@ -217,4 +217,9 @@ final class AttributeKey
      * Subject of the switch a case belongs to, to refresh the case scope with its narrowing
      */
     public const string SWITCH_SUBJECT = 'switch_subject';
+
+    /**
+     * Expression iterated by the foreach a key variable comes from
+     */
+    public const string FOREACH_KEY_ITERATED_EXPR = 'foreach_key_iterated_expr';
 }
