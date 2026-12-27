@@ -7,6 +7,9 @@ namespace Rector\Php55\Rector\Class_;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Scalar\MagicConst\Class_;
+use PHPStan\Reflection\FunctionReflection;
+use PHPStan\Reflection\MethodReflection;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -56,8 +59,19 @@ CODE_SAMPLE
     /**
      * @param Class_ $node
      */
-    public function refactor(Node $node): ClassConstFetch
+    public function refactor(Node $node): ?ClassConstFetch
     {
+        $scope = ScopeFetcher::fetch($node);
+        if (! $scope->isInClass()) {
+            return null;
+        }
+
+        // function declared in a method has no class scope
+        $function = $scope->getFunction();
+        if ($function instanceof FunctionReflection && ! $function instanceof MethodReflection) {
+            return null;
+        }
+
         return $this->nodeFactory->createSelfFetchConstant('class');
     }
 
