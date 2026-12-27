@@ -43,6 +43,7 @@ use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
+use PhpParser\Node\PropertyHook;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Case_;
 use PhpParser\Node\Stmt\Class_;
@@ -366,6 +367,8 @@ final readonly class PHPStanNodeScopeResolver
         SimpleCallableNodeTraverser::traverse($stmts, static function (Node $node) use (&$stmtLists): null {
             if (NodeGroup::isStmtAwareNode($node)) {
                 $stmtLists[] = $node->stmts ?? [];
+            } elseif ($node instanceof PropertyHook && is_array($node->body)) {
+                $stmtLists[] = $node->body;
             }
 
             return null;
