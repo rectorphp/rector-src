@@ -107,6 +107,23 @@ final class InstalledPackageResolverTest extends TestCase
         $this->assertSame('7.2.0.0', $installedPackageResolver->resolvePackageVersion('symfony/console'));
     }
 
+    public function testSymfonyMonolithReplacedPackages(): void
+    {
+        $installedPackageResolver = new InstalledPackageResolver(
+            __DIR__ . '/Fixture/InstalledPackageResolver/symfony_monolith_composer_json'
+        );
+
+        // shipped inside "symfony/symfony" only
+        $this->assertSame('5.4.40.0', $installedPackageResolver->resolvePackageVersion('symfony/validator'));
+
+        // installed on its own as well, that one has priority
+        $this->assertSame('5.4.10.0', $installedPackageResolver->resolvePackageVersion('symfony/console'));
+
+        // versioned on their own, never the monolith version
+        $this->assertSame('2.5.3.0', $installedPackageResolver->resolvePackageVersion('symfony/service-contracts'));
+        $this->assertNull($installedPackageResolver->resolvePackageVersion('symfony/polyfill-php80'));
+    }
+
     public function testStandaloneComposerJsonResolvesVersionsWithoutVendor(): void
     {
         $installedPackageResolver = new InstalledPackageResolver(

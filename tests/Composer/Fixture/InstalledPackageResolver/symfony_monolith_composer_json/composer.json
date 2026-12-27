@@ -1,0 +1,6 @@
+{
+    "type": "project",
+    "require": {
+        "symfony/symfony": "^5.4"
+    }
+}
