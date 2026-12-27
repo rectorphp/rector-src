@@ -7,7 +7,9 @@ namespace Rector\TypeDeclaration\Rector\ArrowFunction;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\Php\PhpVersionProvider;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -24,7 +26,8 @@ final class AddArrowFunctionReturnTypeRector extends AbstractRector implements M
 {
     public function __construct(
         private readonly StaticTypeMapper $staticTypeMapper,
-        private readonly TooWideReturnTypeAnalyzer $tooWideReturnTypeAnalyzer
+        private readonly TooWideReturnTypeAnalyzer $tooWideReturnTypeAnalyzer,
+        private readonly PhpVersionProvider $phpVersionProvider
     ) {
     }
 
@@ -69,6 +72,11 @@ CODE_SAMPLE
 
         // "mixed" tells nothing new
         if ($type instanceof MixedType) {
+            return null;
+        }
+
+        // fatal error on arrow functions before PHP 8.2
+        if ($type instanceof NeverType && ! $this->phpVersionProvider->isAtLeastPhpVersion(PhpVersion::PHP_82)) {
             return null;
         }
 
