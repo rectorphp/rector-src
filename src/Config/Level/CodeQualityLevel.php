@@ -57,6 +57,7 @@ use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\NullsafeMethodCall\CleanupUnneededNullsafeOperatorRector;
 use Rector\CodeQuality\Rector\Property\FixClassCaseSensitivityVarDocblockRector;
+use Rector\CodeQuality\Rector\StmtsAwareInterface\MergeAssignAndCoalesceAssignRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodeQuality\Rector\Ternary\ArrayKeyExistsTernaryThenValueToCoalescingRector;
 use Rector\CodeQuality\Rector\Ternary\NumberCompareToMaxFuncCallRector;
@@ -163,6 +164,7 @@ final class CodeQualityLevel
         DirnameDirConcatStringToDirectStringPathRector::class,
         ArrayFilterPregMatchToBoolRector::class,
         RemoveReturnFromMagicSetRector::class,
+        MergeAssignAndCoalesceAssignRector::class,
     ];
 
     /**
