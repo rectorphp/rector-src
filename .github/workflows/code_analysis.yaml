@@ -70,6 +70,10 @@ jobs:
                             git diff --exit-code src/Configuration/ComposerBasedTriggerPackages.php
 
                     -
+                        name: 'Attributes sets are covered by composer-based sets'
+                        run: php scripts/check-attributes-sets-in-composer-based.php
+
+                    -
                         name: 'Fixture Checks'
                         run: |
                             php scripts/check-before-after-same-fixtures.php

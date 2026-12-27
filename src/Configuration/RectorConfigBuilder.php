@@ -483,7 +483,6 @@ final class RectorConfigBuilder
      * Upgrade your annotations to attributes
      *
      * @deprecated Use withComposerBased() instead, it picks the attributes by the installed package version.
-     * The symfony, fosRest, jms and sensiolabs attributes are not fully covered there yet.
      *
      * @param bool $symfonyRoute Deprecated, included in $symfony
      * @param bool $symfonyValidator Deprecated, included in $symfony
