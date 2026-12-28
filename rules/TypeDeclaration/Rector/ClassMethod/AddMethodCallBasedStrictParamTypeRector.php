@@ -87,6 +87,7 @@ CODE_SAMPLE
     public function refactor(Node $node): ?Node
     {
         $hasChanged = false;
+        $callableMethodNames = null;
 
         foreach ($node->getMethods() as $classMethod) {
             if ($classMethod->params === []) {
@@ -101,7 +102,8 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->isUsedInArrayCallable($node, $classMethod)) {
+            $callableMethodNames ??= $this->resolveCallableMethodNames($node);
+            if (isset($callableMethodNames[$classMethod->name->toLowerString()])) {
                 continue;
             }
 
@@ -128,23 +130,27 @@ CODE_SAMPLE
 
     /**
      * The args passed to a callable are unknown, e.g. array_map([$this, 'someMethod'], $items)
+     *
+     * @return array<string, true>
      */
-    private function isUsedInArrayCallable(Class_ $class, ClassMethod $classMethod): bool
+    private function resolveCallableMethodNames(Class_ $class): array
     {
+        $callableMethodNames = [];
+
         /** @var Array_[] $arrays */
         $arrays = $this->betterNodeFinder->findInstanceOf($class->stmts, Array_::class);
 
-        return array_any($arrays, function (Array_ $array) use ($classMethod): bool {
+        foreach ($arrays as $array) {
             if (count($array->items) !== 2) {
-                return false;
+                continue;
             }
 
             $methodNameExpr = $array->items[1]?->value;
+            if ($methodNameExpr instanceof String_) {
+                $callableMethodNames[strtolower($methodNameExpr->value)] = true;
+            }
+        }
 
-            return $methodNameExpr instanceof String_ && strcasecmp(
-                $methodNameExpr->value,
-                $classMethod->name->toString()
-            ) === 0;
-        });
+        return $callableMethodNames;
     }
 }
