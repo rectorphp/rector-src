@@ -64,6 +64,7 @@ use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
+use PHPStan\Analyser\CalledMethodProcessor;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\NodeCallbackScope;
 use PHPStan\Analyser\NodeScopeResolver;
@@ -73,11 +74,13 @@ use PHPStan\Node\FunctionCallableNode;
 use PHPStan\Node\InClassNode;
 use PHPStan\Node\InstantiationCallableNode;
 use PHPStan\Node\MethodCallableNode;
+use PHPStan\Node\MethodReturnStatementsNode;
 use PHPStan\Node\StaticMethodCallableNode;
 use PHPStan\Node\UnreachableStatementNode;
 use PHPStan\Node\VirtualNode;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\PhpDocParser\Parser\ParserException;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\ShouldNotHappenException;
 use Rector\Contract\PhpParser\DecoratingNodeVisitorInterface;
@@ -106,7 +109,8 @@ final readonly class PHPStanNodeScopeResolver
         private ReflectionProvider $reflectionProvider,
         array $decoratingNodeVisitors,
         private ScopeFactory $scopeFactory,
-        private PrivatesAccessor $privatesAccessor
+        private PrivatesAccessor $privatesAccessor,
+        private CalledMethodProcessor $calledMethodProcessor
     ) {
         $nodeTypeNodeVisitors = array_values(array_filter(
             $decoratingNodeVisitors,
@@ -152,11 +156,21 @@ final readonly class PHPStanNodeScopeResolver
         $stmtsBelowSwitch = $this->resolveStmtsBelowSwitchWithoutDefault($stmts);
         $walkedStmtIds = [];
 
+        /** @var array<string, ClassReflection> $walkedClassReflections */
+        $walkedClassReflections = [];
+
         $nodeCallback = function (Node $node, MutatingScope $mutatingScope) use (
             &$nodeCallback,
             &$stmtsBelowSwitch,
-            &$walkedStmtIds
+            &$walkedStmtIds,
+            &$walkedClassReflections
         ): void {
+            if ($node instanceof MethodReturnStatementsNode) {
+                $classReflection = $node->getClassReflection();
+                $walkedClassReflections[$classReflection->getName()] = $classReflection;
+                return;
+            }
+
             if ($mutatingScope instanceof NodeCallbackScope) {
                 $mutatingScope = $mutatingScope->toWalkScope();
             }
@@ -353,6 +367,12 @@ final readonly class PHPStanNodeScopeResolver
         };
 
         $this->nodeScopeResolverProcessNodes($stmts, $scope, $nodeCallback);
+
+        // PHPStan keeps the walk of a method, with its nodes and scopes, until the walk of its class is done.
+        // The walk of a trait, or of a class method on scope refresh, never gets there
+        foreach ($walkedClassReflections as $walkedClassReflection) {
+            $this->calledMethodProcessor->clearCalledMethodResults($walkedClassReflection);
+        }
 
         // PHPStan takes a throw or return below a switch that covers every value as its default case,
         // and skips it without reporting an UnreachableStatementNode

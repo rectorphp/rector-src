@@ -6,6 +6,7 @@ namespace Rector\DependencyInjection;
 
 use Entropy\Console\Output\OutputPrinter;
 use PhpParser\Lexer;
+use PHPStan\Analyser\CalledMethodProcessor;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ScopeFactory;
 use PHPStan\BetterReflection\Reflector\Reflector;
@@ -100,6 +101,7 @@ final class LazyContainerFactory
         PhpVersionFactory::class,
         Reflector::class,
         ClassReflectionFactory::class,
+        CalledMethodProcessor::class,
     ];
 
     public function create(): RectorConfig
