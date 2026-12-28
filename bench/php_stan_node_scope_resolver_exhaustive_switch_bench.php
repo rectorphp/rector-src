@@ -9,8 +9,10 @@ declare(strict_types=1);
  * no UnreachableStatementNode for it, so it was left without a scope. The change processes it after the
  * PHPStan walk, with the scope of the first case condition, for each switch without a default case.
  *
- * Two cases:
- *   - "real": a big real file with a switch without default, the common case - shows what the extra
+ * Three cases:
+ *   - "no switch": a real file without any switch, the most common case - shows what looking for
+ *     a switch in every node costs, as there is nothing to process
+ *   - "real": a big real file with a switch without default - shows what the extra
  *     lookup of the statements below each switch costs
  *   - "exhaustive": a throw below exhaustive switches in methods and in property hooks - shows the cost of
  *     the extra processing, and that the statements without a scope drop to 0
@@ -19,7 +21,7 @@ declare(strict_types=1);
  *   php bench/php_stan_node_scope_resolver_exhaustive_switch_bench.php
  *
  * Reports CPU time (user+sys) and wall time; CPU is the reliable metric, wall is noisy under
- * concurrent load.
+ * concurrent load. The fastest repeat is the most stable number to compare.
  */
 
 use PhpParser\Node;
@@ -40,6 +42,7 @@ $rectorConfig->boot();
 $testingParser = $rectorConfig->make(TestingParser::class);
 
 $sourceFilePaths = [
+    'no switch' => __DIR__ . '/../vendor/nikic/php-parser/lib/PhpParser/BuilderFactory.php',
     'real' => __DIR__ . '/../vendor/nikic/php-parser/lib/PhpParser/NodeVisitor/NameResolver.php',
     'exhaustive' => __DIR__ . '/Source/ExhaustiveSwitchSource.php',
 ];
@@ -74,17 +77,21 @@ foreach ($sourceFilePaths as $case => $sourceFilePath) {
         return null;
     });
 
+    $fastestRepeat = INF;
     $cpuStart = $cpuSeconds();
     $wallStart = hrtime(true);
 
     for ($repeat = 0; $repeat < REPEAT; ++$repeat) {
+        $repeatCpuStart = $cpuSeconds();
         $testingParser->parseFileToDecoratedNodes($sourceFilePath);
+        $fastestRepeat = min($fastestRepeat, $cpuSeconds() - $repeatCpuStart);
     }
 
     printf(
-        '  %-10s  cpu=%.4fs  wall=%.4fs  stmts=%d  without scope=%d%s',
+        '  %-10s  cpu=%.4fs  fastest repeat=%.2fms  wall=%.4fs  stmts=%d  without scope=%d%s',
         $case,
         $cpuSeconds() - $cpuStart,
+        $fastestRepeat * 1000,
         (hrtime(true) - $wallStart) / 1_000_000_000,
         $stmtCount,
         $unscopedStmtCount,
