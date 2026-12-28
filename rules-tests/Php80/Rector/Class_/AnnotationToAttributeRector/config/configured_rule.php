@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Behat\Hook\BeforeScenario;
 use Behat\Step\Then;
 use Behat\Step\When;
 use Behat\Transformation\Transform;
@@ -67,6 +68,7 @@ return static function (RectorConfig $rectorConfig): void {
         new AnnotationToAttribute('Symfony\Component\Serializer\Attribute\Groups'),
 
         // special case with following comment becoming a inner value
+        new AnnotationToAttribute('BeforeScenario', BeforeScenario::class, useValueAsAttributeArgument: true),
         new AnnotationToAttribute('When', When::class, useValueAsAttributeArgument: true),
         new AnnotationToAttribute('Then', Then::class, useValueAsAttributeArgument: true),
         new AnnotationToAttribute('Transform', Transform::class, useValueAsAttributeArgument: true),
