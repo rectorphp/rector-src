@@ -118,8 +118,6 @@ CODE_SAMPLE
                 AttributeKey::COMMENTS,
                 [...$node->getComments(), ...$onlyCase->getComments(), ...$stmts[0]->getComments()]
             );
-            // remove so comments "win"
-            $stmts[0]->setAttribute(AttributeKey::PHP_DOC_INFO, null);
 
             return $stmts;
         }
