@@ -106,14 +106,14 @@ CODE_SAMPLE
             $propertyStaticTypes = $this->resolvePropertyStaticTypesByParamName($node, $paramName);
             $possibleParamType = $this->typeFactory->createMixedPassedOrUnionType($propertyStaticTypes);
 
-            // default value of a different type is a fatal error
-            if ($param->default instanceof Expr
-                && ! $possibleParamType->accepts($this->getNativeType($param->default), true)->yes()) {
+            $paramType = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($possibleParamType, TypeKind::PARAM);
+            if (! $paramType instanceof Node) {
                 continue;
             }
 
-            $paramType = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($possibleParamType, TypeKind::PARAM);
-            if (! $paramType instanceof Node) {
+            // default value of a different type is a fatal error
+            if ($param->default instanceof Expr
+                && ! $possibleParamType->accepts($this->getNativeType($param->default), true)->yes()) {
                 continue;
             }
 
