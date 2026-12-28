@@ -21,6 +21,7 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\Php80\NodeAnalyzer\PromotedPropertyResolver;
@@ -162,7 +163,12 @@ CODE_SAMPLE
             return null;
         }
 
+        // "parent" can be resolved to more types, or to none
         $classType = $this->getType($instanceof->class);
+        if (! $classType instanceof ObjectType) {
+            return null;
+        }
+
         $exprType = $this->getType($instanceof->expr);
 
         $isSameStaticTypeOrSubtype = $classType->equals($exprType) || $classType->isSuperTypeOf($exprType)
