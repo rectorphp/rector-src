@@ -2,13 +2,13 @@
 
 namespace Rector\Tests\Php53\Rector\Ternary\TernaryToElvisRector\Fixture;
 
-function getterCall($user)
+function methodCall($user, $id)
 {
     $a = $user->getName() ? $user->getName() : 'default';
     $b = $user?->getName() ? $user?->getName() : 'default';
     $c = $user->getAddress()->getCity() ? $user->getAddress()->getCity() : 'default';
-    $d = $user->isActive() ? $user->isActive() : 'default';
-    $e = trim($user->getName()) ? trim($user->getName()) : 'default';
+    $d = $user->find($id) ? $user->find($id) : 'default';
+    $e = User::create() ? User::create() : 'default';
 }
 
 ?>
@@ -17,13 +17,13 @@ function getterCall($user)
 
 namespace Rector\Tests\Php53\Rector\Ternary\TernaryToElvisRector\Fixture;
 
-function getterCall($user)
+function methodCall($user, $id)
 {
     $a = $user->getName() ?: 'default';
     $b = $user?->getName() ?: 'default';
     $c = $user->getAddress()->getCity() ?: 'default';
-    $d = $user->isActive() ?: 'default';
-    $e = trim($user->getName()) ?: 'default';
+    $d = $user->find($id) ?: 'default';
+    $e = User::create() ?: 'default';
 }
 
 ?>
