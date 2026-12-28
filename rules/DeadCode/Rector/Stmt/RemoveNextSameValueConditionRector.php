@@ -6,6 +6,7 @@ namespace Rector\DeadCode\Rector\Stmt;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Else_;
@@ -198,7 +199,7 @@ CODE_SAMPLE
     }
 
     /**
-     * Static property can be changed by any call, e.g. if (self::$config === null) { self::load(); }
+     * Static property can be changed by any call or include, e.g. if (self::$config === null) { self::load(); }
      */
     private function isCondStaticPropertyChangeableInIfBody(If_ $if): bool
     {
@@ -206,6 +207,10 @@ CODE_SAMPLE
             return false;
         }
 
-        return $this->betterNodeFinder->hasInstancesOf($if->stmts, [StaticPropertyFetch::class, CallLike::class]);
+        return $this->betterNodeFinder->hasInstancesOf($if->stmts, [
+            StaticPropertyFetch::class,
+            CallLike::class,
+            Include_::class,
+        ]);
     }
 }
