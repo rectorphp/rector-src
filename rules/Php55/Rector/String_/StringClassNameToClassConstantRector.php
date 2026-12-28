@@ -260,7 +260,7 @@ CODE_SAMPLE
 
     private function refactorString(String_ $string): ?Expr
     {
-        if ($this->shouldSkipIsA($string)) {
+        if ($this->shouldSkipString($string)) {
             return null;
         }
 
@@ -292,7 +292,7 @@ CODE_SAMPLE
         }
 
         $newExpr = $this->refactorString($expr);
-        if (! $newExpr instanceof Expr && ! $this->shouldSkipIsA($expr) && preg_match(self::METHOD_REFERENCE_START_REGEX, $expr->value) !== 1) {
+        if (! $newExpr instanceof Expr && ! $this->shouldSkipString($expr) && preg_match(self::METHOD_REFERENCE_START_REGEX, $expr->value) !== 1) {
             $newExpr = $this->createEmbeddedClassConcat($expr);
         }
 
@@ -405,7 +405,7 @@ CODE_SAMPLE
      */
     private function refactorMethodPrefix(Concat $concat): ?Concat
     {
-        if (! $concat->left instanceof String_) {
+        if (! $concat->left instanceof String_ || $this->shouldSkipString($concat->left)) {
             return null;
         }
 
@@ -532,8 +532,13 @@ CODE_SAMPLE
         return new ClassConstFetch($class, 'class');
     }
 
-    private function shouldSkipIsA(String_ $string): bool
+    private function shouldSkipString(String_ $string): bool
     {
+        // the text is the key of its translation, so it must stay one literal string
+        if ($string->getAttribute(AttributeKey::IS_TRANSLATED_TEXT, false)) {
+            return true;
+        }
+
         if (! $string->getAttribute(AttributeKey::IS_ARG_VALUE, false)) {
             return false;
         }

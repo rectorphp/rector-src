@@ -156,6 +156,11 @@ final class AttributeKey
 
     public const string IS_CLASS_IMPLEMENT = 'is_class_implement';
 
+    /**
+     * String in the text passed to __(), the key of its translation
+     */
+    public const string IS_TRANSLATED_TEXT = 'is_translated_text';
+
     public const string FROM_FUNC_CALL_NAME = 'from_func_call_name';
 
     public const string INSIDE_ARRAY_DIM_FETCH = 'inside_array_dim_fetch';
