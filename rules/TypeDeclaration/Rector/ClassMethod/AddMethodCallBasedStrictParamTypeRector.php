@@ -130,6 +130,7 @@ CODE_SAMPLE
 
     /**
      * The args passed to a callable are unknown, e.g. array_map([$this, 'someMethod'], $items)
+     * or array_map('self::someMethod', $items)
      *
      * @return array<string, true>
      */
@@ -137,15 +138,24 @@ CODE_SAMPLE
     {
         $callableMethodNames = [];
 
-        /** @var Array_[] $arrays */
-        $arrays = $this->betterNodeFinder->findInstanceOf($class->stmts, Array_::class);
+        /** @var Array_[]|String_[] $nodes */
+        $nodes = $this->betterNodeFinder->findInstancesOf($class->stmts, [Array_::class, String_::class]);
 
-        foreach ($arrays as $array) {
-            if (count($array->items) !== 2) {
+        foreach ($nodes as $node) {
+            if ($node instanceof String_) {
+                $position = strrpos($node->value, '::');
+                if ($position !== false) {
+                    $callableMethodNames[strtolower(substr($node->value, $position + 2))] = true;
+                }
+
                 continue;
             }
 
-            $methodNameExpr = $array->items[1]?->value;
+            if (count($node->items) !== 2) {
+                continue;
+            }
+
+            $methodNameExpr = $node->items[1]?->value;
             if ($methodNameExpr instanceof String_) {
                 $callableMethodNames[strtolower($methodNameExpr->value)] = true;
             }
