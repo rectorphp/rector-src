@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Stmt;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Nop;
+use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -25,6 +31,7 @@ final class RemoveNextSameValueConditionRector extends AbstractRector
     public function __construct(
         private readonly SideEffectNodeDetector $sideEffectNodeDetector,
         private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer,
     ) {
     }
 
@@ -129,6 +136,14 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($this->isCondStaticPropertyChangeableInIfBody($stmt)) {
+                continue;
+            }
+
+            if ($this->isCondThisChangeableInIfBody($stmt)) {
+                continue;
+            }
+
             // the comments need a stmt to stay with
             if ($nextStmt->getComments() !== [] && $nextStmt->stmts === []) {
                 continue;
@@ -176,16 +191,50 @@ CODE_SAMPLE
         $condVariables = $this->betterNodeFinder->findInstancesOf($if->cond, [Variable::class]);
 
         foreach ($condVariables as $condVariable) {
-            $condVariableName = $this->getName($condVariable);
-            if ($condVariableName === null) {
-                continue;
-            }
+            $isUsed = (bool) $this->betterNodeFinder->findFirst(
+                $if->stmts,
+                fn (Node $node): bool => $this->exprUsedInNodeAnalyzer->isUsed($node, $condVariable)
+            );
 
-            if ($this->betterNodeFinder->findVariableOfName($if->stmts, $condVariableName) instanceof Variable) {
+            if ($isUsed) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Static property can be changed by any call or include, e.g. if (self::$config === null) { self::load(); }
+     */
+    private function isCondStaticPropertyChangeableInIfBody(If_ $if): bool
+    {
+        if (! $this->betterNodeFinder->hasInstancesOf($if->cond, [StaticPropertyFetch::class])) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $if->stmts,
+            static fn (Node $node): bool => $node instanceof StaticPropertyFetch
+                || $node instanceof CallLike
+                || $node instanceof Include_
+        );
+    }
+
+    /**
+     * Call of a self::, static:: or parent:: method passes $this, e.g. if ($this->config === null) { parent::load(); }
+     */
+    private function isCondThisChangeableInIfBody(If_ $if): bool
+    {
+        if (! $this->betterNodeFinder->findVariableOfName($if->cond, 'this') instanceof Variable) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $if->stmts,
+            static fn (Node $node): bool => $node instanceof StaticCall
+                && $node->class instanceof Name
+                && $node->class->isSpecialClassName()
+        );
     }
 }
