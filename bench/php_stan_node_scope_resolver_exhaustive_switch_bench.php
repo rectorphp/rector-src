@@ -5,9 +5,9 @@ declare(strict_types=1);
 /**
  * Benchmark for PHPStanNodeScopeResolver::processNodes() with a throw or return below a switch that covers every value.
  *
- * PHPStan takes such a statement as the default case of the switch, walks it not and reports no
- * UnreachableStatementNode for it, so it was left without a scope. The change processes it after the
- * PHPStan walk, with the scope of the switch, once the walk met a switch without a default case.
+ * PHPStan takes such a statement as the default case of the switch, does not walk it and reports
+ * no UnreachableStatementNode for it, so it was left without a scope. The change processes it after the
+ * PHPStan walk, with the scope of the first case condition, for each switch without a default case.
  *
  * Two cases:
  *   - "real": a big real file with a switch without default, the common case - shows what the extra
