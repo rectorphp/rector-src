@@ -14,19 +14,25 @@ declare(strict_types=1);
  * of the main traversal instead, so every node is visited once.
  *
  * This bench parses a class with methods holding nested closures and arrow functions, a few of them
- * with by-ref params and uses, then traverses it with ByRefNodeVisitor only.
+ * with by-ref params and uses, calls by a static and by a dynamic name, then traverses it with
+ * ByRefNodeVisitor only, dispatched by node type as in the real run.
  *
  * Run on both branches to compare:
  *   php bench/by_ref_node_visitor_bench.php
  *
- * Reports CPU time (user+sys) and wall time; CPU is the reliable metric, wall is noisy
- * under concurrent load.
+ * Reports CPU time (user+sys), the fastest repeat and wall time; CPU is the reliable metric, wall is noisy
+ * under concurrent load. The count of by-ref variables is the fingerprint.
  */
 
+use PhpParser\Node;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\ParserFactory;
 use Rector\DependencyInjection\LazyContainerFactory;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\NodeVisitor\ByRefNodeVisitor;
+use Rector\PhpParser\NodeVisitor\NodeTypeDispatchingNodeVisitor;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -46,11 +52,13 @@ for ($i = 0; $i < METHODS; ++$i) {
     $source .= "        \$total = 0;\n";
     $source .= "        foreach (\$items as \$key => \$item) {\n";
     $source .= "            \$total += \$this->handle(\$key, \$item, \$mode);\n";
+    $source .= "            \$this->{\$this->methods[\$key]}(\$item, \$total);\n";
+    $source .= "            \$total += strlen(trim((string) \$key)) + count(\$items);\n";
     $source .= "        }\n\n";
     $source .= "        \$mapper = function (array \$values) use (\$mode, &\$total) {\n";
     $source .= "            return array_map(function (\$value) use (\$mode) {\n";
     $source .= "                \$filter = fn (\$inner) => \$inner > \$mode ? \$this->compute(\$inner, \$value) : null;\n";
-    $source .= "                return \$filter(\$value) ?? \$this->fallback(\$value, \$mode);\n";
+    $source .= "                return \$filter(\$value) ?? \$this->fallback(\$value, \$mode) ?? self::DEFAULT;\n";
     $source .= "            }, \$values);\n";
     $source .= "        };\n\n";
     $source .= "        \$result = \$mapper(\$items);\n";
@@ -63,7 +71,7 @@ $source .= "}\n";
 
 $stmts = new ParserFactory()->createForHostVersion()->parse($source);
 
-$nodeTraverser = new NodeTraverser($byRefNodeVisitor);
+$nodeTraverser = new NodeTraverser(new NodeTypeDispatchingNodeVisitor([$byRefNodeVisitor]));
 
 $cpuSeconds = static function (): float {
     $usage = getrusage();
@@ -75,15 +83,25 @@ $cpuSeconds = static function (): float {
 $nodeTraverser->traverse($stmts);
 
 $wallStart = microtime(true);
-$cpuStart = $cpuSeconds();
+$cpu = 0.0;
+$fastest = INF;
 
 for ($repeat = 0; $repeat < REPEAT; ++$repeat) {
+    $cpuStart = $cpuSeconds();
     $nodeTraverser->traverse($stmts);
+    $repeatCpu = $cpuSeconds() - $cpuStart;
+
+    $cpu += $repeatCpu;
+    $fastest = min($fastest, $repeatCpu);
 }
 
-$cpu = $cpuSeconds() - $cpuStart;
 $wall = microtime(true) - $wallStart;
 
-printf('methods: %d, repeats: %d%s', METHODS, REPEAT, PHP_EOL);
-printf('CPU:  %.4f s  (%.3f ms/traverse)%s', $cpu, $cpu / REPEAT * 1000, PHP_EOL);
+$byRefVariableCount = count(new NodeFinder()->find(
+    $stmts,
+    static fn (Node $node): bool => $node instanceof Variable && $node->getAttribute(AttributeKey::IS_BYREF_VAR) === true
+));
+
+printf('methods: %d, repeats: %d, by-ref variables: %d%s', METHODS, REPEAT, $byRefVariableCount, PHP_EOL);
+printf('CPU:  %.4f s  (%.3f ms/traverse), fastest repeat %.3f ms%s', $cpu, $cpu / REPEAT * 1000, $fastest * 1000, PHP_EOL);
 printf('wall: %.4f s%s', $wall, PHP_EOL);
