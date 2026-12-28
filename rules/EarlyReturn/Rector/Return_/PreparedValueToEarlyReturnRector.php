@@ -263,6 +263,12 @@ CODE_SAMPLE
             return false;
         }
 
+        // a local variable can only be changed by the condition if the condition uses it, e.g. by a by-ref arg
+        if ($valueExpr instanceof Variable && is_string($valueExpr->name)) {
+            return ! $this->betterNodeFinder->findVariableOfName($ifCondExpr, $valueExpr->name) instanceof Variable
+                && ! $this->betterNodeFinder->findFirst($ifCondExpr, $this->sideEffectNodeDetector->isVariableChange(...));
+        }
+
         return ! $this->sideEffectNodeDetector->detectWithVariableChange($valueExpr)
             && ! $this->sideEffectNodeDetector->detectWithVariableChange($ifCondExpr);
     }
