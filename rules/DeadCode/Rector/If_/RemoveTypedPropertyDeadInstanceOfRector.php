@@ -21,7 +21,8 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
-use PHPStan\Type\Type;
+use PHPStan\Type\ObjectType;
+use Rector\Enum\ObjectReference;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\Php80\NodeAnalyzer\PromotedPropertyResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -162,7 +163,17 @@ CODE_SAMPLE
             return null;
         }
 
-        $classType = $this->getType($instanceof->class);
+        // "parent" is the direct parent class, if any
+        $className = $this->isName($instanceof->class, ObjectReference::PARENT) ? $class->extends : $instanceof->class;
+        if (! $className instanceof Name) {
+            return null;
+        }
+
+        $classType = $this->getType($className);
+        if (! $classType instanceof ObjectType) {
+            return null;
+        }
+
         $exprType = $this->getType($instanceof->expr);
 
         $isSameStaticTypeOrSubtype = $classType->equals($exprType) || $classType->isSuperTypeOf($exprType)
@@ -194,7 +205,7 @@ CODE_SAMPLE
     private function isSkippedPropertyFetch(
         Class_ $class,
         PropertyFetch|StaticPropertyFetch $propertyFetch,
-        Type $classType
+        ObjectType $classType
     ): bool {
         $propertyName = $this->getName($propertyFetch->name);
         if ($propertyName === null) {
@@ -216,7 +227,7 @@ CODE_SAMPLE
     /**
      * The docblock of a non-typed property is not enforced, e.g. a nullable call can be assigned
      */
-    private function isAssignedOtherTypeInConstructor(Class_ $class, string $propertyName, Type $classType): bool
+    private function isAssignedOtherTypeInConstructor(Class_ $class, string $propertyName, ObjectType $classType): bool
     {
         $constructClassMethod = $class->getMethod(MethodName::CONSTRUCT);
         if (! $constructClassMethod instanceof ClassMethod) {
