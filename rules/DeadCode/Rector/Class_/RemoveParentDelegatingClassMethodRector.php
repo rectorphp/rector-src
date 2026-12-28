@@ -107,6 +107,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // without the override, the trait method would be used instead of the parent one
+            if ($this->hasTraitMethod($classReflection, $stmt->name->toString())) {
+                continue;
+            }
+
             unset($node->stmts[$key]);
             $hasChanged = true;
         }
@@ -158,6 +163,14 @@ CODE_SAMPLE
         }
 
         return $this->isSignatureMatching($classMethod, $parentMethodReflection);
+    }
+
+    private function hasTraitMethod(ClassReflection $classReflection, string $methodName): bool
+    {
+        return array_any(
+            $classReflection->getTraits(),
+            static fn (ClassReflection $traitReflection): bool => $traitReflection->hasNativeMethod($methodName)
+        );
     }
 
     private function hasRefiningDocblock(ClassMethod $classMethod): bool
