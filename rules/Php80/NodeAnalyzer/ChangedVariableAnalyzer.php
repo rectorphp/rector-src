@@ -24,6 +24,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Unset_;
@@ -99,6 +100,10 @@ final readonly class ChangedVariableAnalyzer
 
         if ($node instanceof Unset_) {
             return $node->vars;
+        }
+
+        if ($node instanceof Catch_) {
+            return $node->var instanceof Variable ? [$node->var] : [];
         }
 
         if ($node instanceof Closure) {
