@@ -14,6 +14,7 @@ use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
+use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
@@ -36,7 +37,8 @@ final readonly class ForeachToArrayFindFactory
         private NodeTypeResolver $nodeTypeResolver,
         private NodeFactory $nodeFactory,
         private NodeNameResolver $nodeNameResolver,
-        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer
+        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer,
+        private CommentsMerger $commentsMerger
     ) {
     }
 
@@ -122,6 +124,10 @@ final readonly class ForeachToArrayFindFactory
 
             $newAssign = new Assign($assignedVariable, $funcCall);
             $newExpression = new Expression($newAssign);
+            $this->commentsMerger->keepComments(
+                $newExpression,
+                [$prevStmt, $foreach, $firstNodeInsideForeach, ...$firstNodeInsideForeach->stmts]
+            );
 
             unset($node->stmts[$key - 1]);
             $node->stmts[$key] = $newExpression;

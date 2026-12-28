@@ -17,6 +17,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
+use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
@@ -39,7 +40,8 @@ final readonly class ForeachToArrayAnyAllFactory
         private NodeTypeResolver $nodeTypeResolver,
         private NodeFactory $nodeFactory,
         private NodeNameResolver $nodeNameResolver,
-        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer
+        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer,
+        private CommentsMerger $commentsMerger
     ) {
     }
 
@@ -150,6 +152,10 @@ final readonly class ForeachToArrayAnyAllFactory
 
             $newAssign = new Assign($assignedVariable, $funcCall);
             $newExpression = new Expression($newAssign);
+            $this->commentsMerger->keepComments(
+                $newExpression,
+                [$prevStmt, $foreach, $firstNodeInsideForeach, ...$firstNodeInsideForeach->stmts]
+            );
 
             unset($node->stmts[$key - 1]);
             $node->stmts[$key] = $newExpression;
@@ -224,7 +230,13 @@ final readonly class ForeachToArrayAnyAllFactory
 
             $funcCall = $this->nodeFactory->createFuncCall($functionName, [$foreach->expr, $arrowFunction]);
 
-            $node->stmts[$key] = new Return_($funcCall);
+            $newReturn = new Return_($funcCall);
+            $this->commentsMerger->keepComments(
+                $newReturn,
+                [$foreach, $firstNodeInsideForeach, ...$firstNodeInsideForeach->stmts, $nextStmt]
+            );
+
+            $node->stmts[$key] = $newReturn;
             unset($node->stmts[$key + 1]);
             $node->stmts = array_values($node->stmts);
 
