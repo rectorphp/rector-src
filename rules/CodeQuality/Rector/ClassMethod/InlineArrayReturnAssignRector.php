@@ -87,6 +87,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // comments of single items would be lost
+        if (array_any(array_slice($stmts, 1), static fn (Stmt $stmt): bool => $stmt->getComments() !== [])) {
+            return null;
+        }
+
         $lastStmt = $node->stmts[count($stmts) - 1] ?? null;
         if (! $lastStmt instanceof Return_) {
             return null;
@@ -147,7 +152,10 @@ CODE_SAMPLE
         }
 
         $array = $this->nodeFactory->createArray($keysAndExprsByKey);
-        $node->stmts = [new Return_($array)];
+        $return = new Return_($array);
+        $this->mirrorComments($return, $stmts[0]);
+
+        $node->stmts = [$return];
 
         return $node;
     }
