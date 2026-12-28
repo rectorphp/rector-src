@@ -150,10 +150,12 @@ final readonly class PHPStanNodeScopeResolver
     private function fillScope(array $stmts, MutatingScope $scope): void
     {
         $stmtsBelowSwitch = $this->resolveStmtsBelowSwitchWithoutDefault($stmts);
+        $walkedStmtIds = [];
 
         $nodeCallback = function (Node $node, MutatingScope $mutatingScope) use (
             &$nodeCallback,
-            &$stmtsBelowSwitch
+            &$stmtsBelowSwitch,
+            &$walkedStmtIds
         ): void {
             if ($mutatingScope instanceof NodeCallbackScope) {
                 $mutatingScope = $mutatingScope->toWalkScope();
@@ -186,6 +188,10 @@ final readonly class PHPStanNodeScopeResolver
             // do not return early, as its properties will be checked next
             if (! $node instanceof VirtualNode) {
                 $node->setAttribute(AttributeKey::SCOPE, $mutatingScope);
+            }
+
+            if ($node instanceof Return_ || $node instanceof Expression) {
+                $walkedStmtIds[spl_object_id($node)] = true;
             }
 
             foreach ($this->resolveStmtLists($node) as $stmtList) {
@@ -352,7 +358,8 @@ final readonly class PHPStanNodeScopeResolver
         // and skips it without reporting an UnreachableStatementNode
         // @see \PHPStan\Analyser\StatementsHandler::isImplicitDefaultCase()
         foreach ($stmtsBelowSwitch as [$firstCaseCond, $stmt]) {
-            if ($stmt->getAttribute(AttributeKey::SCOPE) instanceof MutatingScope) {
+            // an old scope says nothing here, as the stmt can hold new nodes on scope refresh
+            if (isset($walkedStmtIds[spl_object_id($stmt)])) {
                 continue;
             }
 
