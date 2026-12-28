@@ -12,11 +12,14 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignOpCoalesce;
 use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast\Array_;
 use PhpParser\Node\Expr\Closure;
@@ -29,6 +32,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
@@ -38,8 +42,10 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
+use PhpParser\Node\Stmt\ElseIf_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitor;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
@@ -189,6 +195,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // the passed variable might not exist yet, then it is null
+            if ($param->byRef) {
+                continue;
+            }
+
             if (! $this->isParamAccessedArrayDimFetch($param, $node)) {
                 continue;
             }
@@ -277,6 +288,11 @@ CODE_SAMPLE
             if ($this->shouldStop($node, $paramName)) {
                 // force set to false to avoid too early replaced
                 $isParamAccessedArrayDimFetch = false;
+                return NodeVisitor::STOP_TRAVERSAL;
+            }
+
+            // later dim fetches are on the new value, not on the passed one
+            if (! $isParamAccessedArrayDimFetch && $this->isReassignedWithoutParam($node, $paramName)) {
                 return NodeVisitor::STOP_TRAVERSAL;
             }
 
@@ -374,6 +390,10 @@ CODE_SAMPLE
             return true;
         }
 
+        if ($this->isCheckedInCondition($node, $paramName)) {
+            return true;
+        }
+
         if ($this->isPropertyFetchedOnArrayDimFetch($node, $paramName)) {
             return true;
         }
@@ -429,6 +449,22 @@ CODE_SAMPLE
         );
     }
 
+    private function isReassignedWithoutParam(Node $node, string $paramName): bool
+    {
+        if (! $node instanceof Assign) {
+            return false;
+        }
+
+        if (! $node->var instanceof Variable || ! $this->isName($node->var, $paramName)) {
+            return false;
+        }
+
+        return ! $this->betterNodeFinder->findFirst(
+            $node->expr,
+            fn (Node $subNode): bool => $subNode instanceof Variable && $this->isName($subNode, $paramName)
+        ) instanceof Node;
+    }
+
     private function isEmptyOrEchoedOrCasted(Node $node, string $paramName): bool
     {
         if ($node instanceof Empty_ && $node->expr instanceof Variable && $this->isName($node->expr, $paramName)) {
@@ -440,6 +476,24 @@ CODE_SAMPLE
         }
 
         return $node instanceof Array_ && $node->expr instanceof Variable && $this->isName($node->expr, $paramName);
+    }
+
+    /**
+     * Same as empty(), the param can be null or false, e.g. if ($param) { ... }
+     */
+    private function isCheckedInCondition(Node $node, string $paramName): bool
+    {
+        $exprs = match (true) {
+            $node instanceof If_, $node instanceof ElseIf_, $node instanceof Ternary => [$node->cond],
+            $node instanceof BooleanNot => [$node->expr],
+            $node instanceof BooleanAnd, $node instanceof BooleanOr => [$node->left, $node->right],
+            default => [],
+        };
+
+        return array_any(
+            $exprs,
+            fn (Expr $expr): bool => $expr instanceof Variable && $this->isName($expr, $paramName)
+        );
     }
 
     private function isPropertyFetchedOnArrayDimFetch(Node $node, string $paramName): bool
