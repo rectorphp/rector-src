@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
@@ -181,6 +182,11 @@ CODE_SAMPLE
 
     private function shouldSkipIf(If_ $if): bool
     {
+        // the else and elseif branches would be removed
+        if ($if->else instanceof Else_ || $if->elseifs !== []) {
+            return true;
+        }
+
         $ifCondition = $if->cond;
         if ($ifCondition instanceof Identical) {
             return false;
