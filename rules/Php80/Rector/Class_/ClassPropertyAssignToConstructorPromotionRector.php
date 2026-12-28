@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\Php80\Rector\Class_;
 
+use PhpParser\Comment;
+use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -303,6 +305,8 @@ CODE_SAMPLE
                 $paramTagValueNode
             );
 
+            $this->movePropertyComments($property, $param);
+
             // update variable to property fetch references
             $this->traverseNodesWithCallable((array) $constructClassMethod->stmts, function (Node $node) use (
                 $promotionCandidate,
@@ -335,6 +339,22 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_80;
+    }
+
+    /**
+     * The docblock is merged separately
+     */
+    private function movePropertyComments(Property $property, Param $param): void
+    {
+        $propertyComments = array_filter(
+            $property->getComments(),
+            static fn (Comment $comment): bool => ! $comment instanceof Doc
+        );
+        if ($propertyComments === []) {
+            return;
+        }
+
+        $param->setAttribute(AttributeKey::COMMENTS, [...$propertyComments, ...$param->getComments()]);
     }
 
     /**
