@@ -20,6 +20,8 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\MatchArm;
+use PhpParser\Node\Stmt\Case_;
 use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -110,16 +112,18 @@ CODE_SAMPLE
             NotIdentical::class,
             Equal::class,
             NotEqual::class,
+            MatchArm::class,
+            Case_::class,
             Array_::class,
         ];
     }
 
     /**
-     * @param MethodCall|NullsafeMethodCall|StaticCall|New_|FuncCall|Identical|NotIdentical|Equal|NotEqual|Array_ $node
+     * @param MethodCall|NullsafeMethodCall|StaticCall|New_|FuncCall|Identical|NotIdentical|Equal|NotEqual|MatchArm|Case_|Array_ $node
      */
     public function refactor(Node $node): StaticCall|MethodCall|null
     {
-        if ($node instanceof BinaryOp || $node instanceof FuncCall) {
+        if ($node instanceof BinaryOp || $node instanceof FuncCall || $node instanceof MatchArm || $node instanceof Case_) {
             $this->collectComparedArrays($node);
             return null;
         }
@@ -238,12 +242,23 @@ CODE_SAMPLE
     /**
      * Every first class callable is a new closure, so it is never identical to another callable
      */
-    private function collectComparedArrays(BinaryOp|FuncCall $node): void
+    private function collectComparedArrays(BinaryOp|FuncCall|MatchArm|Case_ $node): void
     {
         if ($node instanceof BinaryOp) {
             $comparedExprs = [$node->left, $node->right];
+        } elseif ($node instanceof MatchArm) {
+            $comparedExprs = (array) $node->conds;
+        } elseif ($node instanceof Case_) {
+            $comparedExprs = [$node->cond];
         } elseif ($this->isNames($node, ['in_array', 'array_search']) && ! $node->isPartialFunctionApplication()) {
             $comparedExprs = [$node->getArg('needle', 0)?->value];
+
+            $haystack = $node->getArg('haystack', 1)?->value;
+            if ($haystack instanceof Array_) {
+                foreach ($haystack->items as $item) {
+                    $comparedExprs[] = $item->value;
+                }
+            }
         } else {
             return;
         }
