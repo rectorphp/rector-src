@@ -313,21 +313,31 @@ CODE_SAMPLE
      */
     private function markKeyCallsOfPointerMovedInClass(ClassLike $classLike): void
     {
-        /** @var FuncCall[] $pointerFuncCalls */
-        $pointerFuncCalls = $this->betterNodeFinder->find(
-            $classLike->getMethods(),
-            fn (Node $node): bool => $node instanceof FuncCall && $this->isNames($node, ['prev', 'next', 'current', 'pos'])
-        );
+        $pointerFuncCalls = [];
+        $keyFuncCalls = [];
+
+        // one walk of the class, the name is checked as written first, as most classes have no such call
+        $this->betterNodeFinder->find($classLike->getMethods(), function (Node $node) use (
+            &$pointerFuncCalls,
+            &$keyFuncCalls
+        ): bool {
+            if (! $node instanceof FuncCall || ! $node->name instanceof Name) {
+                return false;
+            }
+
+            $functionName = $node->name->getLast();
+            if (strcasecmp($functionName, 'key') === 0) {
+                $keyFuncCalls[] = $node;
+            } elseif (in_array(strtolower($functionName), ['prev', 'next', 'current', 'pos'], true)) {
+                $pointerFuncCalls[] = $node;
+            }
+
+            return false;
+        });
 
         if ($pointerFuncCalls === []) {
             return;
         }
-
-        /** @var FuncCall[] $keyFuncCalls */
-        $keyFuncCalls = $this->betterNodeFinder->find(
-            $classLike->getMethods(),
-            fn (Node $node): bool => $node instanceof FuncCall && $this->isName($node, 'key')
-        );
 
         foreach ($keyFuncCalls as $keyFuncCall) {
             $arrayExpr = $keyFuncCall->getArg('array', 0)?->value;
