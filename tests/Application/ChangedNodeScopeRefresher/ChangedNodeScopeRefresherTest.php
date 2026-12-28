@@ -6,9 +6,13 @@ namespace Rector\Tests\Application\ChangedNodeScopeRefresher;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -147,6 +151,26 @@ final class ChangedNodeScopeRefresherTest extends AbstractLazyTestCase
         $this->refreshNodes([$echo], $closureCall);
 
         $this->assertFalse($this->getScope($echo)->isInAnonymousFunction());
+    }
+
+    public function testRefreshNewNodeBelowExhaustiveSwitch(): void
+    {
+        $filePath = __DIR__ . '/Source/SomeClassWithExhaustiveSwitch.php';
+        $nodes = $this->make(TestingParser::class)->parseFileToDecoratedNodes($filePath);
+
+        $betterNodeFinder = $this->make(BetterNodeFinder::class);
+        $classMethod = $betterNodeFinder->findFirstInstanceOf($nodes, ClassMethod::class);
+        $this->assertInstanceOf(ClassMethod::class, $classMethod);
+
+        $throw = $betterNodeFinder->findFirstInstanceOf($classMethod, Throw_::class);
+        $this->assertInstanceOf(Throw_::class, $throw);
+
+        $newVariable = new Variable('items');
+        $throw->expr = new New_(new FullyQualified('LogicException'), [new Arg($newVariable)]);
+
+        $this->changedNodeScopeRefresher->refresh($classMethod, $filePath, $this->getScope($classMethod));
+
+        $this->assertTrue($this->getScope($newVariable)->hasVariableType('items')->yes());
     }
 
     /**
