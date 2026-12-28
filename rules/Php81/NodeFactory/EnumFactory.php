@@ -117,7 +117,7 @@ final readonly class EnumFactory
         $enumCase = new EnumCase(
             $constConst->name,
             $constConst->value,
-            [],
+            $classConst->attrGroups,
             [
                 'startLine' => $constConst->getStartLine(),
                 'endLine' => $constConst->getEndLine(),
