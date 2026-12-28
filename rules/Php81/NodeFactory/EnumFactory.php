@@ -56,6 +56,8 @@ final readonly class EnumFactory
             'endLine' => $class->getEndLine(),
         ]);
         $enum->namespacedName = $class->namespacedName;
+        $enum->attrGroups = $class->attrGroups;
+        $enum->implements = $class->implements;
 
         $constants = $class->getConstants();
 
