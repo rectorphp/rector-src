@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Assign;
 
 use PhpParser\Node;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Cast;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\Exit_;
@@ -164,6 +166,10 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($this->hasImplicitCall($assign->expr)) {
+                continue;
+            }
+
             if ($this->hasSideEffectInAssignedExpr($assign->expr)) {
                 // clean safely
                 $cleanAssignedExpr = $this->cleanCastedExpr($assign->expr);
@@ -203,6 +209,32 @@ CODE_SAMPLE
 
         $phpDocInfo->removeByType(VarTagValueNode::class, $varTagValueNode->variableName);
         $this->docBlockUpdater->updateRefactoredNodeWithPhpDocInfo($expression);
+    }
+
+    /**
+     * e.g. $unused = clone $object; runs __clone() and $unused = [...$iterator]; runs the iterator
+     */
+    private function hasImplicitCall(Expr $expr): bool
+    {
+        // function body does not run on assign
+        if ($expr instanceof FunctionLike) {
+            return false;
+        }
+
+        return array_any(
+            $this->betterNodeFinder->findInstancesOfScoped([$expr], [Clone_::class, ArrayItem::class]),
+            function (Clone_|ArrayItem $node): bool {
+                if ($node instanceof ArrayItem) {
+                    return $node->unpack && ! $this->getType($node->value)
+                        ->isArray()
+                        ->yes();
+                }
+
+                return ! $this->getType($node->expr)
+                    ->hasMethod(MethodName::CLONE)
+                    ->no();
+            }
+        );
     }
 
     private function isNullResetOfInternalObject(Assign $assign): bool
