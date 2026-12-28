@@ -27,6 +27,7 @@ use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Php\PhpVersionProvider;
@@ -282,15 +283,32 @@ CODE_SAMPLE
         }
 
         $hasChanged = false;
+        $messagePosition = $this->resolveMessagePosition($new);
+
         if (! isset($new->args[0])) {
-            // get previous message
-            $getMessageMethodCall = new MethodCall($caughtThrowableVariable, 'getMessage');
-            $new->args[0] = new Arg($getMessageMethodCall);
+            // first parameter has another meaning, e.g. $retryAfter, so it has to be skipped by a named argument
+            if ($messagePosition !== 0 && ! $this->shouldUseNamedPrevious($new)) {
+                return null;
+            }
+
+            if ($messagePosition !== null) {
+                // get previous message
+                $getMessageMethodCall = new MethodCall($caughtThrowableVariable, 'getMessage');
+                $new->args[0] = new Arg(
+                    $getMessageMethodCall,
+                    name: $messagePosition === 0 ? null : new Identifier('message')
+                );
+            }
+
             $hasChanged = true;
         } elseif ($new->args[0] instanceof Arg && $new->args[0]->name instanceof Identifier && $new->args[0]->name->toString() === 'previous' && $this->nodeComparator->areNodesEqual(
             $new->args[0]->value,
             $caughtThrowableVariable
         )) {
+            if ($messagePosition === null) {
+                return null;
+            }
+
             $new->args[0]->name->name = 'message';
             $new->args[0]->value = new MethodCall($caughtThrowableVariable, 'getMessage');
             $hasChanged = true;
@@ -383,14 +401,40 @@ CODE_SAMPLE
 
     private function hasParameter(New_ $new, string $parameterName): bool
     {
+        return $this->resolveParameterPosition($new, $parameterName) !== null;
+    }
+
+    private function resolveParameterPosition(New_ $new, string $parameterName): ?int
+    {
         if (! $new->class instanceof Name) {
-            return false;
+            return null;
         }
 
-        return array_any(
-            $this->resolveConstructorParameters($new->class) ?? [],
-            fn (ExtendedParameterReflection $extendedParameterReflection): bool => $extendedParameterReflection->getName() === $parameterName
-        );
+        foreach ($this->resolveConstructorParameters($new->class) ?? [] as $position => $extendedParameterReflection) {
+            if ($extendedParameterReflection->getName() === $parameterName) {
+                return $position;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Parameter that does not accept string, e.g. array $message, cannot get the caught message
+     */
+    private function resolveMessagePosition(New_ $new): ?int
+    {
+        $messagePosition = $this->resolveParameterPosition($new, 'message');
+        if ($messagePosition === null || ! $new->class instanceof Name) {
+            return null;
+        }
+
+        $constructorParameters = $this->resolveConstructorParameters($new->class) ?? [];
+        if ($constructorParameters[$messagePosition]->getType()->isSuperTypeOf(new StringType())->no()) {
+            return null;
+        }
+
+        return $messagePosition;
     }
 
     private function hasArgument(New_ $new, string $argumentName): bool
