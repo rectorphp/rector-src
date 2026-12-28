@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\CodeQuality\Rector\ClassMethod;
 
+use PhpParser\Comment;
+use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -17,6 +19,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use Rector\CodeQuality\NodeAnalyzer\VariableDimFetchAssignResolver;
 use Rector\Exception\NotImplementedYetException;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -153,7 +156,12 @@ CODE_SAMPLE
 
         $array = $this->nodeFactory->createArray($keysAndExprsByKey);
         $return = new Return_($array);
-        $this->mirrorComments($return, $stmts[0]);
+
+        // the @var of the variable would describe a variable that is gone
+        $return->setAttribute(AttributeKey::COMMENTS, array_values(array_filter(
+            $stmts[0]->getComments(),
+            static fn (Comment $comment): bool => ! $comment instanceof Doc || ! str_contains($comment->getText(), '@var')
+        )));
 
         $node->stmts = [$return];
 
