@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\TypeCombinator;
+use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\PHPUnit\NodeAnalyzer\TestsNodeAnalyzer;
 use Rector\Rector\AbstractRector;
@@ -32,6 +35,7 @@ final class AddParamTypeBasedOnPHPUnitDataProviderRector extends AbstractRector
         private readonly ParameterTypeFromDataProviderResolver $parameterTypeFromDataProviderResolver,
         private readonly StaticTypeMapper $staticTypeMapper,
         private readonly ParentClassMethodTypeOverrideGuard $parentClassMethodTypeOverrideGuard,
+        private readonly ValueResolver $valueResolver,
     ) {
     }
 
@@ -151,6 +155,11 @@ CODE_SAMPLE
 
             if ($paramTypeDeclaration instanceof MixedType) {
                 continue;
+            }
+
+            // a data set can leave out the param, implicitly nullable type is deprecated since PHP 8.4
+            if ($param->default instanceof Expr && $this->valueResolver->isNull($param->default)) {
+                $paramTypeDeclaration = TypeCombinator::addNull($paramTypeDeclaration);
             }
 
             $typeNode = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($paramTypeDeclaration, TypeKind::PARAM);
