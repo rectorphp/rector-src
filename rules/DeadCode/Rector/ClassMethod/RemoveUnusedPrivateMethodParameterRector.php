@@ -8,6 +8,8 @@ use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
 use Rector\DeadCode\NodeCollector\UnusedParameterResolver;
 use Rector\DeadCode\NodeManipulator\PrivateMethodParamRemover;
+use Rector\Enum\ClassName;
+use Rector\Php80\NodeAnalyzer\PhpAttributeAnalyzer;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -20,6 +22,7 @@ final class RemoveUnusedPrivateMethodParameterRector extends AbstractRector
     public function __construct(
         private readonly UnusedParameterResolver $unusedParameterResolver,
         private readonly PrivateMethodParamRemover $privateMethodParamRemover,
+        private readonly PhpAttributeAnalyzer $phpAttributeAnalyzer,
     ) {
     }
 
@@ -70,6 +73,11 @@ CODE_SAMPLE
 
         foreach ($node->getMethods() as $classMethod) {
             if (! $classMethod->isPrivate()) {
+                continue;
+            }
+
+            // called via reflection by nette/di
+            if ($this->phpAttributeAnalyzer->hasPhpAttribute($classMethod, ClassName::NETTE_HOOK_ATTRIBUTE)) {
                 continue;
             }
 
