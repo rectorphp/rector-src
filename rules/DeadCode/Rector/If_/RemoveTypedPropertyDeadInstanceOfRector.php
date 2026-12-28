@@ -22,6 +22,7 @@ use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
 use PHPStan\Type\ObjectType;
+use Rector\Enum\ObjectReference;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\Php80\NodeAnalyzer\PromotedPropertyResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -162,8 +163,13 @@ CODE_SAMPLE
             return null;
         }
 
-        // "parent" can be resolved to more types, or to none
-        $classType = $this->getType($instanceof->class);
+        // "parent" is the direct parent class, if any
+        $className = $this->isName($instanceof->class, ObjectReference::PARENT) ? $class->extends : $instanceof->class;
+        if (! $className instanceof Name) {
+            return null;
+        }
+
+        $classType = $this->getType($className);
         if (! $classType instanceof ObjectType) {
             return null;
         }
