@@ -17,7 +17,9 @@ use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\While_;
+use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\EarlyReturn\ValueObject\BareSingleAssignIf;
+use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -32,7 +34,9 @@ final class PreparedValueToEarlyReturnRector extends AbstractRector
 {
     public function __construct(
         private readonly IfManipulator $ifManipulator,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ExprAnalyzer $exprAnalyzer,
+        private readonly SideEffectNodeDetector $sideEffectNodeDetector
     ) {
     }
 
@@ -98,6 +102,9 @@ CODE_SAMPLE
         $initialAssign = null;
         $initialAssignPosition = null;
 
+        /** @var Stmt[] $stmtsBeforeIf */
+        $stmtsBeforeIf = [];
+
         foreach ($node->stmts as $key => $stmt) {
             if ($stmt instanceof Expression && $stmt->expr instanceof AssignOp) {
                 return null;
@@ -126,10 +133,12 @@ CODE_SAMPLE
                 $initialAssign = $stmt->expr;
                 $initialAssignPosition = $key;
                 $ifs = [];
+                $stmtsBeforeIf = [];
                 continue;
             }
 
             if (! $stmt instanceof Return_) {
+                $stmtsBeforeIf[] = $stmt;
                 continue;
             }
 
@@ -158,8 +167,14 @@ CODE_SAMPLE
             if (! $this->isVariableSharedInAssignIfsAndReturn(
                 $matchingBareSingleAssignIfs,
                 $return->expr,
-                $initialAssign
+                $initialAssign,
+                $stmtsBeforeIf
             )) {
+                return null;
+            }
+
+            $ifCondExpr = $matchingBareSingleAssignIfs[0]->getIfCondExpr();
+            if (! $this->canMoveBelowIf($initialAssign->expr, $ifCondExpr, $stmtsBeforeIf)) {
                 return null;
             }
 
@@ -199,11 +214,13 @@ CODE_SAMPLE
 
     /**
      * @param BareSingleAssignIf[] $bareSingleAssignIfs
+     * @param Stmt[] $stmtsBeforeIf
      */
     private function isVariableSharedInAssignIfsAndReturn(
         array $bareSingleAssignIfs,
         Expr $returnedExpr,
-        Assign $initialAssign
+        Assign $initialAssign,
+        array $stmtsBeforeIf
     ): bool {
         if (! $this->nodeComparator->areNodesEqual($returnedExpr, $initialAssign->var)) {
             return false;
@@ -217,7 +234,7 @@ CODE_SAMPLE
             }
 
             $isVariableUsed = (bool) $this->betterNodeFinder->findFirst(
-                [$bareSingleAssignIf->getIfCondExpr(), $assign->expr],
+                [...$stmtsBeforeIf, $bareSingleAssignIf->getIfCondExpr(), $assign->expr],
                 fn (Node $node): bool => $this->nodeComparator->areNodesEqual($node, $returnedExpr)
             );
 
@@ -227,6 +244,27 @@ CODE_SAMPLE
         }
 
         return true;
+    }
+
+    /**
+     * The value is resolved after the if and only when its condition is false, so it must have no side effect
+     * and nothing before the return can change it
+     *
+     * @param Stmt[] $stmtsBeforeIf
+     */
+    private function canMoveBelowIf(Expr $valueExpr, Expr $ifCondExpr, array $stmtsBeforeIf): bool
+    {
+        // e.g. null or []
+        if (! $this->exprAnalyzer->isDynamicExpr($valueExpr)) {
+            return true;
+        }
+
+        if ($stmtsBeforeIf !== []) {
+            return false;
+        }
+
+        return ! $this->sideEffectNodeDetector->detectWithVariableChange($valueExpr)
+            && ! $this->sideEffectNodeDetector->detectWithVariableChange($ifCondExpr);
     }
 
     /**
