@@ -84,7 +84,7 @@ CODE_SAMPLE
     {
         $hasChanged = $this->stmtsManipulator->traverseStmtsAwareInScope(
             $node,
-            fn (Node $stmtsAware, array $parentNodes): bool => $this->foreachToArrayAnyAllFactory->refactorToArrayAnyAll($stmtsAware, 'array_any', false, false, true, $parentNodes) instanceof Node
+            fn (Node $stmtsAware, array $parentNodes): bool => $this->foreachToArrayAnyAllFactory->refactorToArrayAnyAll($stmtsAware, 'array_any', false, false, $parentNodes) instanceof Node
         );
 
         return $hasChanged ? $node : null;

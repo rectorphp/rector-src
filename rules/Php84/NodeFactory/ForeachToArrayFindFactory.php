@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Break_;
+use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
@@ -19,6 +20,7 @@ use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\Php84\NodeAnalyzer\ExprModifiedInConditionalAnalyzer;
 use Rector\Php84\NodeAnalyzer\ForeachKeyUsedInConditionalAnalyzer;
+use Rector\Php84\NodeManipulator\ForeachCommentsKeeper;
 use Rector\PhpParser\Comparing\NodeComparator;
 use Rector\PhpParser\Node\NodeFactory;
 use Rector\PhpParser\Node\Value\ValueResolver;
@@ -36,7 +38,8 @@ final readonly class ForeachToArrayFindFactory
         private NodeTypeResolver $nodeTypeResolver,
         private NodeFactory $nodeFactory,
         private NodeNameResolver $nodeNameResolver,
-        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer
+        private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer,
+        private ForeachCommentsKeeper $foreachCommentsKeeper
     ) {
     }
 
@@ -122,6 +125,7 @@ final readonly class ForeachToArrayFindFactory
 
             $newAssign = new Assign($assignedVariable, $funcCall);
             $newExpression = new Expression($newAssign);
+            $this->foreachCommentsKeeper->keep($newExpression, $foreach, $firstNodeInsideForeach, $prevStmt, null);
 
             unset($node->stmts[$key - 1]);
             $node->stmts[$key] = $newExpression;
@@ -154,6 +158,10 @@ final readonly class ForeachToArrayFindFactory
         }
 
         if ($this->exprModifiedInConditionalAnalyzer->isModified($firstStmt->cond)) {
+            return false;
+        }
+
+        if ($firstStmt->elseifs !== [] || $firstStmt->else instanceof Else_) {
             return false;
         }
 
