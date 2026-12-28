@@ -166,11 +166,14 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->hasImplicitCall($assign->expr)) {
+            $hasSideEffect = $this->hasSideEffectInAssignedExpr($assign->expr);
+
+            // expr with side effect is kept, so is its implicit call
+            if (! $hasSideEffect && $this->hasImplicitCall($assign->expr)) {
                 continue;
             }
 
-            if ($this->hasSideEffectInAssignedExpr($assign->expr)) {
+            if ($hasSideEffect) {
                 // clean safely
                 $cleanAssignedExpr = $this->cleanCastedExpr($assign->expr);
                 $newExpression = new Expression($cleanAssignedExpr);
