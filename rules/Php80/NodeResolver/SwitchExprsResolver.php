@@ -45,13 +45,16 @@ final class SwitchExprsResolver
             $collectionEmptyCasesCond[$key] = $case->cond;
         }
 
+        $emptyCasesComments = [];
         foreach ($newSwitch->cases as $key => $case) {
             if ($case->stmts === []) {
+                $emptyCasesComments = [...$emptyCasesComments, ...$case->getComments()];
                 continue;
             }
 
             $expr = $case->stmts[0];
-            $comments = $expr->getComments();
+            $comments = [...$emptyCasesComments, ...$case->getComments(), ...$expr->getComments()];
+            $emptyCasesComments = [];
             if ($expr instanceof Expression) {
                 $expr = $expr->expr;
             }

@@ -39,7 +39,7 @@ final readonly class MatchFactory
             // 1. is followed by throws stmts?
             if ($nextStmt instanceof Expression && $nextStmt->expr instanceof Throw_) {
                 $throw = $nextStmt->expr;
-                $condAndExprs[] = new CondAndExpr([], $throw, MatchKind::RETURN);
+                $condAndExprs[] = new CondAndExpr([], $throw, MatchKind::RETURN, $nextStmt->getComments());
 
                 $shouldRemoteNextStmt = true;
             }
