@@ -88,6 +88,7 @@ final readonly class EnumFactory
             'endLine' => $class->getEndLine(),
         ]);
         $enum->namespacedName = $class->namespacedName;
+        $enum->attrGroups = $class->attrGroups;
 
         // constant to cases
         $phpDocInfo = $this->phpDocInfoFactory->createFromNodeOrEmpty($class);
