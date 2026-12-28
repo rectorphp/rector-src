@@ -213,11 +213,12 @@ CODE_SAMPLE
             return false;
         }
 
-        return $this->betterNodeFinder->hasInstancesOf($if->stmts, [
-            StaticPropertyFetch::class,
-            CallLike::class,
-            Include_::class,
-        ]);
+        return (bool) $this->betterNodeFinder->findFirst(
+            $if->stmts,
+            static fn (Node $node): bool => $node instanceof StaticPropertyFetch
+                || $node instanceof CallLike
+                || $node instanceof Include_
+        );
     }
 
     /**
