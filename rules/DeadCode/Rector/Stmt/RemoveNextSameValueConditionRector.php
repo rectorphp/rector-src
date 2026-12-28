@@ -7,8 +7,10 @@ namespace Rector\DeadCode\Rector\Stmt;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Nop;
@@ -138,6 +140,10 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($this->isCondThisChangeableInIfBody($stmt)) {
+                continue;
+            }
+
             // the comments need a stmt to stay with
             if ($nextStmt->getComments() !== [] && $nextStmt->stmts === []) {
                 continue;
@@ -212,5 +218,22 @@ CODE_SAMPLE
             CallLike::class,
             Include_::class,
         ]);
+    }
+
+    /**
+     * Call of a self::, static:: or parent:: method passes $this, e.g. if ($this->config === null) { parent::load(); }
+     */
+    private function isCondThisChangeableInIfBody(If_ $if): bool
+    {
+        if (! $this->betterNodeFinder->findVariableOfName($if->cond, 'this') instanceof Variable) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $if->stmts,
+            static fn (Node $node): bool => $node instanceof StaticCall
+                && $node->class instanceof Name
+                && $node->class->isSpecialClassName()
+        );
     }
 }
