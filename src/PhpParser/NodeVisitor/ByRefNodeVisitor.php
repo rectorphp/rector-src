@@ -106,6 +106,11 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
         $closureUseVariableNames = $this->resolveClosureUseIsByRefAttribute($node);
         if ($closureUseVariableNames !== []) {
             foreach ($this->byRefVariableNamesStack as $key => $byRefVariableNames) {
+                // the code outside function-likes is never popped, so only a closure created there changes it
+                if ($key === 0 && count($this->byRefVariableNamesStack) > 1) {
+                    continue;
+                }
+
                 $this->byRefVariableNamesStack[$key] = [...$byRefVariableNames, ...$closureUseVariableNames];
             }
         }
