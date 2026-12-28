@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\NodeFinder\LocalMethodCallFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -26,7 +29,8 @@ final class AddMethodCallBasedStrictParamTypeRector extends AbstractRector
         private readonly CallTypesResolver $callTypesResolver,
         private readonly ClassMethodParamTypeCompleter $classMethodParamTypeCompleter,
         private readonly LocalMethodCallFinder $localMethodCallFinder,
-        private readonly PrivateMethodFlagger $privateMethodFlagger
+        private readonly PrivateMethodFlagger $privateMethodFlagger,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -97,6 +101,10 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($this->isUsedInArrayCallable($node, $classMethod)) {
+                continue;
+            }
+
             $methodCalls = $this->localMethodCallFinder->match($node, $classMethod);
             $classMethodParameterTypes = $this->callTypesResolver->resolveStrictTypesFromCalls($methodCalls);
 
@@ -116,5 +124,27 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * The args passed to a callable are unknown, e.g. array_map([$this, 'someMethod'], $items)
+     */
+    private function isUsedInArrayCallable(Class_ $class, ClassMethod $classMethod): bool
+    {
+        /** @var Array_[] $arrays */
+        $arrays = $this->betterNodeFinder->findInstanceOf($class->stmts, Array_::class);
+
+        return array_any($arrays, function (Array_ $array) use ($classMethod): bool {
+            if (count($array->items) !== 2) {
+                return false;
+            }
+
+            $methodNameExpr = $array->items[1]?->value;
+
+            return $methodNameExpr instanceof String_ && strcasecmp(
+                $methodNameExpr->value,
+                $classMethod->name->toString()
+            ) === 0;
+        });
     }
 }
