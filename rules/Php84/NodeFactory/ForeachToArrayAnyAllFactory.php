@@ -17,12 +17,12 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
-use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\Php84\NodeAnalyzer\ExprModifiedInConditionalAnalyzer;
 use Rector\Php84\NodeAnalyzer\ForeachKeyUsedInConditionalAnalyzer;
+use Rector\Php84\NodeManipulator\ForeachCommentsKeeper;
 use Rector\PhpParser\Comparing\NodeComparator;
 use Rector\PhpParser\Node\NodeFactory;
 use Rector\PhpParser\Node\Value\ValueResolver;
@@ -41,7 +41,7 @@ final readonly class ForeachToArrayAnyAllFactory
         private NodeFactory $nodeFactory,
         private NodeNameResolver $nodeNameResolver,
         private ExprModifiedInConditionalAnalyzer $exprModifiedInConditionalAnalyzer,
-        private CommentsMerger $commentsMerger
+        private ForeachCommentsKeeper $foreachCommentsKeeper
     ) {
     }
 
@@ -54,7 +54,6 @@ final readonly class ForeachToArrayAnyAllFactory
         string $functionName,
         bool $negateCondition,
         bool $initialBool,
-        bool $rejectElseBranches,
         array $parentNodes
     ): ?Node {
         return $this->refactorBooleanAssignmentPattern(
@@ -62,10 +61,9 @@ final readonly class ForeachToArrayAnyAllFactory
             $functionName,
             $negateCondition,
             $initialBool,
-            $rejectElseBranches,
             $parentNodes
         )
-            ?? $this->refactorEarlyReturnPattern($node, $functionName, $negateCondition, $initialBool, $rejectElseBranches);
+            ?? $this->refactorEarlyReturnPattern($node, $functionName, $negateCondition, $initialBool);
     }
 
     /**
@@ -77,7 +75,6 @@ final readonly class ForeachToArrayAnyAllFactory
         string $functionName,
         bool $negateCondition,
         bool $initialBool,
-        bool $rejectElseBranches,
         array $parentNodes
     ): ?Node {
         if ($node->stmts === null) {
@@ -111,7 +108,7 @@ final readonly class ForeachToArrayAnyAllFactory
 
             $assignedVariable = $prevAssign->var;
 
-            if (! $this->isValidBooleanAssignmentForeachStructure($foreach, $assignedVariable, $initialBool, $rejectElseBranches)) {
+            if (! $this->isValidBooleanAssignmentForeachStructure($foreach, $assignedVariable, $initialBool)) {
                 continue;
             }
 
@@ -152,10 +149,7 @@ final readonly class ForeachToArrayAnyAllFactory
 
             $newAssign = new Assign($assignedVariable, $funcCall);
             $newExpression = new Expression($newAssign);
-            $this->commentsMerger->keepComments(
-                $newExpression,
-                [$prevStmt, $foreach, $firstNodeInsideForeach, ...$firstNodeInsideForeach->stmts]
-            );
+            $this->foreachCommentsKeeper->keep($newExpression, $foreach, $firstNodeInsideForeach, $prevStmt, null);
 
             unset($node->stmts[$key - 1]);
             $node->stmts[$key] = $newExpression;
@@ -175,8 +169,7 @@ final readonly class ForeachToArrayAnyAllFactory
         Node $node,
         string $functionName,
         bool $negateCondition,
-        bool $initialBool,
-        bool $rejectElseBranches
+        bool $initialBool
     ): ?Node {
         if ($node->stmts === null) {
             return null;
@@ -202,7 +195,7 @@ final readonly class ForeachToArrayAnyAllFactory
                 continue;
             }
 
-            if (! $this->isValidEarlyReturnForeachStructure($foreach, $initialBool, $rejectElseBranches)) {
+            if (! $this->isValidEarlyReturnForeachStructure($foreach, $initialBool)) {
                 continue;
             }
 
@@ -231,10 +224,7 @@ final readonly class ForeachToArrayAnyAllFactory
             $funcCall = $this->nodeFactory->createFuncCall($functionName, [$foreach->expr, $arrowFunction]);
 
             $newReturn = new Return_($funcCall);
-            $this->commentsMerger->keepComments(
-                $newReturn,
-                [$foreach, $firstNodeInsideForeach, ...$firstNodeInsideForeach->stmts, $nextStmt]
-            );
+            $this->foreachCommentsKeeper->keep($newReturn, $foreach, $firstNodeInsideForeach, null, $nextStmt);
 
             $node->stmts[$key] = $newReturn;
             unset($node->stmts[$key + 1]);
@@ -249,8 +239,7 @@ final readonly class ForeachToArrayAnyAllFactory
     private function isValidBooleanAssignmentForeachStructure(
         Foreach_ $foreach,
         Variable $assignedVariable,
-        bool $initialBool,
-        bool $rejectElseBranches
+        bool $initialBool
     ): bool {
         if (count($foreach->stmts) !== 1) {
             return false;
@@ -268,7 +257,7 @@ final readonly class ForeachToArrayAnyAllFactory
             return false;
         }
 
-        if ($rejectElseBranches && ($firstStmt->elseifs !== [] || $firstStmt->else instanceof Else_)) {
+        if ($firstStmt->elseifs !== [] || $firstStmt->else instanceof Else_) {
             return false;
         }
 
@@ -300,8 +289,7 @@ final readonly class ForeachToArrayAnyAllFactory
 
     private function isValidEarlyReturnForeachStructure(
         Foreach_ $foreach,
-        bool $initialBool,
-        bool $rejectElseBranches
+        bool $initialBool
     ): bool {
         if (count($foreach->stmts) !== 1) {
             return false;
@@ -317,7 +305,7 @@ final readonly class ForeachToArrayAnyAllFactory
             return false;
         }
 
-        if ($rejectElseBranches && ($ifStmt->elseifs !== [] || $ifStmt->else instanceof Else_)) {
+        if ($ifStmt->elseifs !== [] || $ifStmt->else instanceof Else_) {
             return false;
         }
 
