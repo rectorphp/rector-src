@@ -15,6 +15,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeVisitor;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Php\PhpVersionProvider;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -168,7 +169,7 @@ CODE_SAMPLE
             return NodeVisitor::REMOVE_NODE;
         }
 
-        return $if->stmts;
+        return $this->keepIfLevelComments($if, $if->stmts);
     }
 
     /**
@@ -189,7 +190,7 @@ CODE_SAMPLE
             return NodeVisitor::REMOVE_NODE;
         }
 
-        return $if->stmts;
+        return $this->keepIfLevelComments($if, $if->stmts);
     }
 
     /**
@@ -243,7 +244,7 @@ CODE_SAMPLE
             return NodeVisitor::REMOVE_NODE;
         }
 
-        return $if->stmts;
+        return $this->keepIfLevelComments($if, $if->stmts);
     }
 
     /**
@@ -297,6 +298,17 @@ CODE_SAMPLE
             return NodeVisitor::REMOVE_NODE;
         }
 
-        return $if->else->stmts;
+        return $this->keepIfLevelComments($if, $if->else->stmts);
+    }
+
+    /**
+     * @param Stmt[] $stmts
+     * @return Stmt[]
+     */
+    private function keepIfLevelComments(If_ $if, array $stmts): array
+    {
+        $stmts[0]->setAttribute(AttributeKey::COMMENTS, array_merge($if->getComments(), $stmts[0]->getComments()));
+
+        return $stmts;
     }
 }
