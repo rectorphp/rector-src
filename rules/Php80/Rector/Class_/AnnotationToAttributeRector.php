@@ -79,6 +79,8 @@ final class AnnotationToAttributeRector extends AbstractRector implements Config
      */
     private array $annotationsToAttributesByTag = [];
 
+    private bool $hasValueAsAttributeArgument = false;
+
     public function __construct(
         private readonly PhpAttributeGroupFactory $phpAttributeGroupFactory,
         private readonly AttrGroupsFactory $attrGroupsFactory,
@@ -164,7 +166,9 @@ CODE_SAMPLE
             return null;
         }
 
-        $this->joinTagsOnSameLine($phpDocInfo);
+        if ($this->hasValueAsAttributeArgument) {
+            $this->joinTagsOnSameLine($phpDocInfo);
+        }
 
         $uses = $this->useImportsResolver->resolveBareUses();
 
@@ -213,6 +217,11 @@ CODE_SAMPLE
         foreach ($this->annotationsToAttributes as $annotationToAttribute) {
             $this->annotationsToAttributesByTag[strtolower($annotationToAttribute->getTag())][] = $annotationToAttribute;
         }
+
+        $this->hasValueAsAttributeArgument = array_any(
+            $this->annotationsToAttributes,
+            static fn (AnnotationToAttribute $annotationToAttribute): bool => $annotationToAttribute->getUseValueAsAttributeArgument()
+        );
     }
 
     public function provideMinPhpVersion(): int
