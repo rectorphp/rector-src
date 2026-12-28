@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\Php80\Rector\Class_;
 
+use PhpParser\Comment;
+use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -20,6 +22,7 @@ use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Property;
@@ -254,6 +257,8 @@ CODE_SAMPLE
             return null;
         }
 
+        $originalClassStmts = $node->stmts;
+
         foreach ($promotableCandidates as $promotionCandidate) {
             $param = $promotionCandidate->getParam();
             $property = $promotionCandidate->getProperty();
@@ -303,6 +308,9 @@ CODE_SAMPLE
                 $paramTagValueNode
             );
 
+            $previousStmt = $originalClassStmts[$promotionCandidate->getPropertyStmtPosition() - 1] ?? null;
+            $this->movePropertyComments($property, $param, $previousStmt);
+
             // update variable to property fetch references
             $this->traverseNodesWithCallable((array) $constructClassMethod->stmts, function (Node $node) use (
                 $promotionCandidate,
@@ -335,6 +343,23 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_80;
+    }
+
+    /**
+     * The docblock is merged separately. A comment on the line where the previous stmt ends belongs to that stmt
+     */
+    private function movePropertyComments(Property $property, Param $param, ?Stmt $previousStmt): void
+    {
+        $propertyComments = array_filter(
+            $property->getComments(),
+            static fn (Comment $comment): bool => ! $comment instanceof Doc
+                && (! $previousStmt instanceof Stmt || $comment->getStartLine() !== $previousStmt->getEndLine())
+        );
+        if ($propertyComments === []) {
+            return;
+        }
+
+        $param->setAttribute(AttributeKey::COMMENTS, [...$propertyComments, ...$param->getComments()]);
     }
 
     /**
