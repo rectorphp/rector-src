@@ -105,7 +105,7 @@ CODE_SAMPLE
             }
 
             // remove default clause because it cause syntax error
-            $stmts = array_filter($onlyCase->stmts, static fn (Stmt $stmt): bool => ! $stmt instanceof Break_);
+            $stmts = $this->switchManipulator->removeBreakNodes($onlyCase->stmts);
 
             return $stmts === [] ? null : $stmts;
         }
