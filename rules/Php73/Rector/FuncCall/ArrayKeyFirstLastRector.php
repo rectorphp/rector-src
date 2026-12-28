@@ -14,6 +14,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Expression;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -285,6 +286,10 @@ CODE_SAMPLE
             return false;
         }
 
+        if ($this->isPropertyPointerMovableOutsideClass($classReflection, $arrayExpr)) {
+            return true;
+        }
+
         $className = $classReflection->getName();
         $classLike = $this->betterNodeFinder->findFirst(
             $this->getFile()
@@ -301,6 +306,38 @@ CODE_SAMPLE
             $classLike->getMethods(),
             fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
         );
+    }
+
+    /**
+     * Methods of a trait, a parent class or a child class can move the pointer of the property too
+     */
+    private function isPropertyPointerMovableOutsideClass(
+        ClassReflection $classReflection,
+        PropertyFetch|StaticPropertyFetch $propertyFetch
+    ): bool {
+        if ($classReflection->isTrait() || $classReflection->getTraits() !== []) {
+            return true;
+        }
+
+        $phpPropertyReflection = $this->reflectionResolver->resolvePropertyReflectionFromPropertyFetch($propertyFetch);
+        if (! $phpPropertyReflection instanceof PhpPropertyReflection) {
+            return false;
+        }
+
+        if ($phpPropertyReflection->getDeclaringClass()->getName() !== $classReflection->getName()) {
+            return $this->isLocalPropertyFetch($propertyFetch);
+        }
+
+        return ! $phpPropertyReflection->isPrivate() && ! $classReflection->isFinalByKeyword();
+    }
+
+    private function isLocalPropertyFetch(PropertyFetch|StaticPropertyFetch $propertyFetch): bool
+    {
+        if ($propertyFetch instanceof PropertyFetch) {
+            return $this->isName($propertyFetch->var, 'this');
+        }
+
+        return $propertyFetch->class instanceof Name && $propertyFetch->class->isSpecialClassName();
     }
 
     private function isPointerCall(Node $node, FuncCall $funcCall): bool
