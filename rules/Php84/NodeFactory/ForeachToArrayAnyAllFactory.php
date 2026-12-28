@@ -241,6 +241,11 @@ final readonly class ForeachToArrayAnyAllFactory
         Variable $assignedVariable,
         bool $initialBool
     ): bool {
+        // the condition can change the item
+        if ($foreach->byRef) {
+            return false;
+        }
+
         if (count($foreach->stmts) !== 1) {
             return false;
         }
@@ -291,6 +296,11 @@ final readonly class ForeachToArrayAnyAllFactory
         Foreach_ $foreach,
         bool $initialBool
     ): bool {
+        // the condition can change the item
+        if ($foreach->byRef) {
+            return false;
+        }
+
         if (count($foreach->stmts) !== 1) {
             return false;
         }
