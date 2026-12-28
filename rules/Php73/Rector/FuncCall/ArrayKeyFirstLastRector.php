@@ -7,6 +7,8 @@ namespace Rector\Php73\Rector\FuncCall;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
@@ -144,6 +146,10 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($this->isPropertyPointerUsedInFile($keyFuncCall)) {
+                continue;
+            }
+
             if (! isset(self::PREVIOUS_TO_NEW_FUNCTIONS[$this->getName($stmt->expr)])) {
                 continue;
             }
@@ -249,27 +255,7 @@ CODE_SAMPLE
 
             $hasPointerCallNext = (bool) $this->betterNodeFinder->findFirst(
                 $stmtsAware->stmts[$key],
-                function (Node $subNode) use ($funcCall): bool {
-                    if (! $subNode instanceof FuncCall) {
-                        return false;
-                    }
-
-                    if (! $this->isNames($subNode, ['prev', 'next', 'current', 'pos'])) {
-                        return false;
-                    }
-
-                    if ($subNode->isPartialFunctionApplication()) {
-                        return true;
-                    }
-
-                    $subNodeArg = $subNode->getArg('array', 0);
-                    $funcCallArg = $funcCall->getArg('array', 0);
-                    if (! $subNodeArg instanceof Arg || ! $funcCallArg instanceof Arg) {
-                        return true;
-                    }
-
-                    return $this->nodeComparator->areNodesEqual($subNodeArg->value, $funcCallArg->value);
-                }
+                fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
             );
 
             if ($hasPointerCallNext) {
@@ -278,6 +264,46 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * The pointer of a property is kept after the method ends, e.g. rewind() of an Iterator moves it for next()
+     */
+    private function isPropertyPointerUsedInFile(FuncCall $funcCall): bool
+    {
+        $arrayExpr = $funcCall->getArg('array', 0)?->value;
+        if (! $arrayExpr instanceof PropertyFetch && ! $arrayExpr instanceof StaticPropertyFetch) {
+            return false;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $this->getFile()
+                ->getNewStmts(),
+            fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
+        );
+    }
+
+    private function isPointerCall(Node $node, FuncCall $funcCall): bool
+    {
+        if (! $node instanceof FuncCall) {
+            return false;
+        }
+
+        if (! $this->isNames($node, ['prev', 'next', 'current', 'pos'])) {
+            return false;
+        }
+
+        if ($node->isPartialFunctionApplication()) {
+            return true;
+        }
+
+        $nodeArg = $node->getArg('array', 0);
+        $funcCallArg = $funcCall->getArg('array', 0);
+        if (! $nodeArg instanceof Arg || ! $funcCallArg instanceof Arg) {
+            return true;
+        }
+
+        return $this->nodeComparator->areNodesEqual($nodeArg->value, $funcCallArg->value);
     }
 
     private function isPointerResetOrEnd(Stmt $stmt, FuncCall $funcCall): bool
