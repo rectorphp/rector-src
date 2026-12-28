@@ -11,10 +11,13 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Expression;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -146,7 +149,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->isPropertyPointerUsedInFile($keyFuncCall)) {
+            if ($this->isPropertyPointerUsedInClass($stmtsAware, $keyFuncCall)) {
                 continue;
             }
 
@@ -269,16 +272,32 @@ CODE_SAMPLE
     /**
      * The pointer of a property is kept after the method ends, e.g. rewind() of an Iterator moves it for next()
      */
-    private function isPropertyPointerUsedInFile(FuncCall $funcCall): bool
+    private function isPropertyPointerUsedInClass(Node $stmtsAware, FuncCall $funcCall): bool
     {
         $arrayExpr = $funcCall->getArg('array', 0)?->value;
         if (! $arrayExpr instanceof PropertyFetch && ! $arrayExpr instanceof StaticPropertyFetch) {
             return false;
         }
 
-        return (bool) $this->betterNodeFinder->findFirst(
+        $classReflection = ScopeFetcher::fetch($stmtsAware)->getClassReflection();
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        $className = $classReflection->getName();
+        $classLike = $this->betterNodeFinder->findFirst(
             $this->getFile()
                 ->getNewStmts(),
+            fn (Node $subNode): bool => $subNode instanceof ClassLike && $this->isName($subNode, $className)
+        );
+
+        // anonymous class
+        if (! $classLike instanceof ClassLike) {
+            return true;
+        }
+
+        return (bool) $this->betterNodeFinder->findFirst(
+            $classLike->getMethods(),
             fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
         );
     }
