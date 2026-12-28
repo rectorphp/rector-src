@@ -7,13 +7,21 @@ namespace Rector\Php81\Rector\Array_;
 use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\MatchArm;
+use PhpParser\Node\Stmt\Case_;
 use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -41,7 +49,7 @@ final class ArrayToFirstClassCallableRector extends AbstractRector implements Mi
     /**
      * @var SplObjectStorage<Array_, null>
      */
-    private readonly SplObjectStorage $arraysReadByCalledMethod;
+    private readonly SplObjectStorage $skippedArrays;
 
     public function __construct(
         private readonly ArrayCallableMethodMatcher $arrayCallableMethodMatcher,
@@ -49,7 +57,7 @@ final class ArrayToFirstClassCallableRector extends AbstractRector implements Mi
         private readonly ReflectionResolver $reflectionResolver,
         private readonly ArrayReadParamAnalyzer $arrayReadParamAnalyzer,
     ) {
-        $this->arraysReadByCalledMethod = new SplObjectStorage();
+        $this->skippedArrays = new SplObjectStorage();
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -94,21 +102,39 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [MethodCall::class, NullsafeMethodCall::class, StaticCall::class, New_::class, Array_::class];
+        return [
+            MethodCall::class,
+            NullsafeMethodCall::class,
+            StaticCall::class,
+            New_::class,
+            FuncCall::class,
+            Identical::class,
+            NotIdentical::class,
+            Equal::class,
+            NotEqual::class,
+            MatchArm::class,
+            Case_::class,
+            Array_::class,
+        ];
     }
 
     /**
-     * @param MethodCall|NullsafeMethodCall|StaticCall|New_|Array_ $node
+     * @param MethodCall|NullsafeMethodCall|StaticCall|New_|FuncCall|Identical|NotIdentical|Equal|NotEqual|MatchArm|Case_|Array_ $node
      */
     public function refactor(Node $node): StaticCall|MethodCall|null
     {
+        if ($node instanceof BinaryOp || $node instanceof FuncCall || $node instanceof MatchArm || $node instanceof Case_) {
+            $this->collectComparedArrays($node);
+            return null;
+        }
+
         if (! $node instanceof Array_) {
             $this->collectArgsReadAsArray($node);
             return null;
         }
 
-        if ($this->arraysReadByCalledMethod->offsetExists($node)) {
-            $this->arraysReadByCalledMethod->offsetUnset($node);
+        if ($this->skippedArrays->offsetExists($node)) {
+            $this->skippedArrays->offsetUnset($node);
             return null;
         }
 
@@ -208,7 +234,38 @@ CODE_SAMPLE
             }
 
             if ($this->arrayReadParamAnalyzer->isArgReadAsArray($call, $arg, $position)) {
-                $this->arraysReadByCalledMethod->offsetSet($arg->value);
+                $this->skippedArrays->offsetSet($arg->value);
+            }
+        }
+    }
+
+    /**
+     * Every first class callable is a new closure, so it is never identical to another callable
+     */
+    private function collectComparedArrays(BinaryOp|FuncCall|MatchArm|Case_ $node): void
+    {
+        if ($node instanceof BinaryOp) {
+            $comparedExprs = [$node->left, $node->right];
+        } elseif ($node instanceof MatchArm) {
+            $comparedExprs = (array) $node->conds;
+        } elseif ($node instanceof Case_) {
+            $comparedExprs = [$node->cond];
+        } elseif ($this->isNames($node, ['in_array', 'array_search']) && ! $node->isPartialFunctionApplication()) {
+            $comparedExprs = [$node->getArg('needle', 0)?->value];
+
+            $haystack = $node->getArg('haystack', 1)?->value;
+            if ($haystack instanceof Array_) {
+                foreach ($haystack->items as $item) {
+                    $comparedExprs[] = $item->value;
+                }
+            }
+        } else {
+            return;
+        }
+
+        foreach ($comparedExprs as $comparedExpr) {
+            if ($comparedExpr instanceof Array_) {
+                $this->skippedArrays->offsetSet($comparedExpr);
             }
         }
     }
