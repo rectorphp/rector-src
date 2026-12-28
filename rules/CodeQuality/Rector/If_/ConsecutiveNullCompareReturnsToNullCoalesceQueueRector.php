@@ -12,6 +12,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
+use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\Value\ValueResolver;
@@ -28,7 +29,8 @@ final class ConsecutiveNullCompareReturnsToNullCoalesceQueueRector extends Abstr
 {
     public function __construct(
         private readonly IfManipulator $ifManipulator,
-        private readonly ValueResolver $valueResolver
+        private readonly ValueResolver $valueResolver,
+        private readonly CommentsMerger $commentsMerger
     ) {
     }
 
@@ -148,7 +150,15 @@ CODE_SAMPLE
             unset($node->stmts[$key]);
         }
 
-        $node->stmts[] = $this->createCoalesceReturn($coalescingExprs, $appendExpr);
+        $return = $this->createCoalesceReturn($coalescingExprs, $appendExpr);
+        foreach (array_diff_key($originalStmts, $node->stmts) as $removedStmt) {
+            $this->commentsMerger->keepComments(
+                $return,
+                $removedStmt instanceof If_ ? [$removedStmt, ...$removedStmt->stmts] : [$removedStmt]
+            );
+        }
+
+        $node->stmts[] = $return;
 
         return $node;
     }
