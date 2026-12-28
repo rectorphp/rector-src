@@ -7,8 +7,11 @@ namespace Rector\Php81\NodeFactory;
 use Nette\Utils\Strings;
 use PhpParser\BuilderFactory;
 use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Attribute;
+use PhpParser\Node\AttributeGroup;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
@@ -56,6 +59,8 @@ final readonly class EnumFactory
             'endLine' => $class->getEndLine(),
         ]);
         $enum->namespacedName = $class->namespacedName;
+        $enum->attrGroups = $this->resolveAttrGroups($class);
+        $enum->implements = $this->resolveImplements($class);
 
         $constants = $class->getConstants();
 
@@ -86,6 +91,7 @@ final readonly class EnumFactory
             'endLine' => $class->getEndLine(),
         ]);
         $enum->namespacedName = $class->namespacedName;
+        $enum->attrGroups = $this->resolveAttrGroups($class);
 
         // constant to cases
         $phpDocInfo = $this->phpDocInfoFactory->createFromNodeOrEmpty($class);
@@ -109,13 +115,57 @@ final readonly class EnumFactory
         return $enum;
     }
 
+    /**
+     * AllowDynamicProperties is a fatal error on enum
+     *
+     * @return AttributeGroup[]
+     */
+    private function resolveAttrGroups(Class_ $class): array
+    {
+        $attrGroups = [];
+        foreach ($class->attrGroups as $attrGroup) {
+            $attrs = array_filter(
+                $attrGroup->attrs,
+                fn (Attribute $attribute): bool => ! $this->nodeNameResolver->isName(
+                    $attribute->name,
+                    'AllowDynamicProperties'
+                )
+            );
+
+            if ($attrs === []) {
+                continue;
+            }
+
+            $attrGroup->attrs = array_values($attrs);
+            $attrGroups[] = $attrGroup;
+        }
+
+        return $attrGroups;
+    }
+
+    /**
+     * Stringable is not allowed on enum, JsonSerializable needs its own method once the parent class is gone
+     *
+     * @return Name[]
+     */
+    private function resolveImplements(Class_ $class): array
+    {
+        $hasJsonSerialize = $class->getMethod('jsonSerialize') instanceof ClassMethod || $class->getTraitUses() !== [];
+
+        return array_values(array_filter(
+            $class->implements,
+            fn (Name $name): bool => ! $this->nodeNameResolver->isName($name, 'Stringable')
+                && ($hasJsonSerialize || ! $this->nodeNameResolver->isName($name, 'JsonSerializable'))
+        ));
+    }
+
     private function createEnumCaseFromConst(ClassConst $classConst): EnumCase
     {
         $constConst = $classConst->consts[0];
         $enumCase = new EnumCase(
             $constConst->name,
             $constConst->value,
-            [],
+            $classConst->attrGroups,
             [
                 'startLine' => $constConst->getStartLine(),
                 'endLine' => $constConst->getEndLine(),
