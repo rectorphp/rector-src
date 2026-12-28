@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\NodeFinder\LocalMethodCallFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -26,7 +29,8 @@ final class AddMethodCallBasedStrictParamTypeRector extends AbstractRector
         private readonly CallTypesResolver $callTypesResolver,
         private readonly ClassMethodParamTypeCompleter $classMethodParamTypeCompleter,
         private readonly LocalMethodCallFinder $localMethodCallFinder,
-        private readonly PrivateMethodFlagger $privateMethodFlagger
+        private readonly PrivateMethodFlagger $privateMethodFlagger,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -83,6 +87,7 @@ CODE_SAMPLE
     public function refactor(Node $node): ?Node
     {
         $hasChanged = false;
+        $callableMethodNames = null;
 
         foreach ($node->getMethods() as $classMethod) {
             if ($classMethod->params === []) {
@@ -94,6 +99,11 @@ CODE_SAMPLE
             }
 
             if ($classMethod->isPublic()) {
+                continue;
+            }
+
+            $callableMethodNames ??= $this->resolveCallableMethodNames($node);
+            if (isset($callableMethodNames[$classMethod->name->toLowerString()])) {
                 continue;
             }
 
@@ -116,5 +126,41 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * The args passed to a callable are unknown, e.g. array_map([$this, 'someMethod'], $items)
+     * or array_map('self::someMethod', $items)
+     *
+     * @return array<string, true>
+     */
+    private function resolveCallableMethodNames(Class_ $class): array
+    {
+        $callableMethodNames = [];
+
+        /** @var Array_[]|String_[] $nodes */
+        $nodes = $this->betterNodeFinder->findInstancesOf($class->stmts, [Array_::class, String_::class]);
+
+        foreach ($nodes as $node) {
+            if ($node instanceof String_) {
+                $position = strrpos($node->value, '::');
+                if ($position !== false) {
+                    $callableMethodNames[strtolower(substr($node->value, $position + 2))] = true;
+                }
+
+                continue;
+            }
+
+            if (count($node->items) !== 2) {
+                continue;
+            }
+
+            $methodNameExpr = $node->items[1]?->value;
+            if ($methodNameExpr instanceof String_) {
+                $callableMethodNames[strtolower($methodNameExpr->value)] = true;
+            }
+        }
+
+        return $callableMethodNames;
     }
 }
