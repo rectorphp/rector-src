@@ -27,6 +27,7 @@ use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Php\PhpVersionProvider;
@@ -282,7 +283,7 @@ CODE_SAMPLE
         }
 
         $hasChanged = false;
-        $messagePosition = $this->resolveParameterPosition($new, 'message');
+        $messagePosition = $this->resolveMessagePosition($new);
 
         if (! isset($new->args[0])) {
             // first parameter has another meaning, e.g. $retryAfter, so it has to be skipped by a named argument
@@ -416,6 +417,24 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    /**
+     * Parameter that does not accept string, e.g. array $message, cannot get the caught message
+     */
+    private function resolveMessagePosition(New_ $new): ?int
+    {
+        $messagePosition = $this->resolveParameterPosition($new, 'message');
+        if ($messagePosition === null || ! $new->class instanceof Name) {
+            return null;
+        }
+
+        $constructorParameters = $this->resolveConstructorParameters($new->class) ?? [];
+        if ($constructorParameters[$messagePosition]->getType()->isSuperTypeOf(new StringType())->no()) {
+            return null;
+        }
+
+        return $messagePosition;
     }
 
     private function hasArgument(New_ $new, string $argumentName): bool
