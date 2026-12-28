@@ -103,6 +103,12 @@ CODE_SAMPLE
         }
 
         $args = $funcCall->getArgs();
+
+        // unpacked args can hold the offset or the encoding
+        if (array_any($args, fn (Arg $arg): bool => $arg->unpack)) {
+            return null;
+        }
+
         if (isset($args[2])) {
             // str_contains() has no offset, and mb_substr() would copy the haystack on every call
             if ($this->isName($funcCall->name, 'mb_strpos') && ! $this->valueResolver->isValue($args[2]->value, 0)) {
