@@ -145,10 +145,15 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
     }
 
     /**
-     * The value of $item in "$item = &$this->items[$key]" can be changed from another place since then
+     * The value of $item in "$item = &$this->items[$key]" can be changed from another place since then,
+     * as can the $items in "$item = &$items[$key]"
      */
     private function rememberByRefVariable(Expr $expr): void
     {
+        while ($expr instanceof ArrayDimFetch) {
+            $expr = $expr->var;
+        }
+
         $lastKey = array_key_last($this->byRefVariableNamesStack);
         if ($lastKey === null || ! $expr instanceof Variable || ! is_string($expr->name)) {
             return;
