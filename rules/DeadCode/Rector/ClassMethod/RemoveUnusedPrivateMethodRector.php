@@ -15,6 +15,8 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
 use Rector\DeadCode\NodeAnalyzer\IncludedFileAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\IsClassMethodUsedAnalyzer;
+use Rector\Enum\ClassName;
+use Rector\Php80\NodeAnalyzer\PhpAttributeAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
@@ -34,7 +36,8 @@ final class RemoveUnusedPrivateMethodRector extends AbstractRector
         private readonly ReflectionResolver $reflectionResolver,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly DataProviderMethodsFinder $dataProviderMethodsFinder,
-        private readonly IncludedFileAnalyzer $includedFileAnalyzer
+        private readonly IncludedFileAnalyzer $includedFileAnalyzer,
+        private readonly PhpAttributeAnalyzer $phpAttributeAnalyzer
     ) {
     }
 
@@ -159,8 +162,8 @@ CODE_SAMPLE
 
     private function shouldSkip(ClassMethod $classMethod, ClassReflection $classReflection): bool
     {
-        // has some attribute logic, can be called via reflection
-        if ($classMethod->attrGroups !== []) {
+        // called via reflection by nette/di
+        if ($this->phpAttributeAnalyzer->hasPhpAttribute($classMethod, ClassName::NETTE_HOOK_ATTRIBUTE)) {
             return true;
         }
 

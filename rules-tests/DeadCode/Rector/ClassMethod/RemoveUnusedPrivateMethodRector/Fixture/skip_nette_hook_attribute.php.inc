@@ -5,7 +5,7 @@ namespace Rector\Tests\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRect
 use Nette\DI\Attributes\Hook;
 use Nette\DI\Phase;
 
-final class SkipWithAttribute
+final class SkipNetteHookAttribute
 {
     #[Hook(Phase::Discover)]
     private function discoverServices(): void
