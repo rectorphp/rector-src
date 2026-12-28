@@ -26,6 +26,7 @@ use Rector\ValueObject\PhpVersion;
 use Rector\ValueObject\PolyfillPackage;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 use Rector\VersionBonding\Contract\RelatedPolyfillInterface;
+use SplObjectStorage;
 
 /**
  * This needs to removed 1 floor above, because only nodes in arrays can be removed why traversing,
@@ -47,11 +48,19 @@ final class ArrayKeyFirstLastRector extends AbstractRector implements MinPhpVers
         'end' => self::ARRAY_KEY_LAST,
     ];
 
+    /**
+     * The key() calls reading a pointer that another method of the class moves
+     *
+     * @var SplObjectStorage<FuncCall, null>
+     */
+    private readonly SplObjectStorage $keyFuncCallsOfPointerMovedInClass;
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly ReflectionResolver $reflectionResolver
     ) {
+        $this->keyFuncCallsOfPointerMovedInClass = new SplObjectStorage();
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -89,15 +98,20 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return [ClassLike::class, ...NodeGroup::STMTS_AWARE];
     }
 
     /**
-     * @param StmtsAware $node
+     * @param ClassLike|StmtsAware $node
      * @return ?StmtsAware
      */
     public function refactor(Node $node): ?Node
     {
+        if ($node instanceof ClassLike) {
+            $this->markKeyCallsOfPointerMovedInClass($node);
+            return null;
+        }
+
         return $this->processArrayKeyFirstLast($node);
     }
 
@@ -290,22 +304,44 @@ CODE_SAMPLE
             return true;
         }
 
-        $className = $classReflection->getName();
-        $classLike = $this->betterNodeFinder->findFirst(
-            $this->getFile()
-                ->getNewStmts(),
-            fn (Node $subNode): bool => $subNode instanceof ClassLike && $this->isName($subNode, $className)
+        return $this->keyFuncCallsOfPointerMovedInClass->offsetExists($funcCall);
+    }
+
+    /**
+     * The pointer of a property is kept after the method ends, so collect the key() calls of a property whose pointer
+     * a method of the class moves, before the stmts of its methods are visited
+     */
+    private function markKeyCallsOfPointerMovedInClass(ClassLike $classLike): void
+    {
+        /** @var FuncCall[] $pointerFuncCalls */
+        $pointerFuncCalls = $this->betterNodeFinder->find(
+            $classLike->getMethods(),
+            fn (Node $node): bool => $node instanceof FuncCall && $this->isNames($node, ['prev', 'next', 'current', 'pos'])
         );
 
-        // anonymous class
-        if (! $classLike instanceof ClassLike) {
-            return true;
+        if ($pointerFuncCalls === []) {
+            return;
         }
 
-        return (bool) $this->betterNodeFinder->findFirst(
+        /** @var FuncCall[] $keyFuncCalls */
+        $keyFuncCalls = $this->betterNodeFinder->find(
             $classLike->getMethods(),
-            fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
+            fn (Node $node): bool => $node instanceof FuncCall && $this->isName($node, 'key')
         );
+
+        foreach ($keyFuncCalls as $keyFuncCall) {
+            $arrayExpr = $keyFuncCall->getArg('array', 0)?->value;
+            if (! $arrayExpr instanceof PropertyFetch && ! $arrayExpr instanceof StaticPropertyFetch) {
+                continue;
+            }
+
+            if (array_any(
+                $pointerFuncCalls,
+                fn (FuncCall $pointerFuncCall): bool => $this->isPointerCall($pointerFuncCall, $keyFuncCall)
+            )) {
+                $this->keyFuncCallsOfPointerMovedInClass->offsetSet($keyFuncCall);
+            }
+        }
     }
 
     /**
