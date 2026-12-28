@@ -22,7 +22,6 @@ use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
 use PHPStan\Type\ObjectType;
-use PHPStan\Type\Type;
 use Rector\NodeManipulator\IfManipulator;
 use Rector\Php80\NodeAnalyzer\PromotedPropertyResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -200,7 +199,7 @@ CODE_SAMPLE
     private function isSkippedPropertyFetch(
         Class_ $class,
         PropertyFetch|StaticPropertyFetch $propertyFetch,
-        Type $classType
+        ObjectType $classType
     ): bool {
         $propertyName = $this->getName($propertyFetch->name);
         if ($propertyName === null) {
@@ -222,7 +221,7 @@ CODE_SAMPLE
     /**
      * The docblock of a non-typed property is not enforced, e.g. a nullable call can be assigned
      */
-    private function isAssignedOtherTypeInConstructor(Class_ $class, string $propertyName, Type $classType): bool
+    private function isAssignedOtherTypeInConstructor(Class_ $class, string $propertyName, ObjectType $classType): bool
     {
         $constructClassMethod = $class->getMethod(MethodName::CONSTRUCT);
         if (! $constructClassMethod instanceof ClassMethod) {
