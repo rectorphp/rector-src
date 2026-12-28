@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\Php80\Rector\NotIdentical;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
@@ -93,6 +94,11 @@ CODE_SAMPLE
         }
 
         if ($funcCall->isPartialFunctionApplication()) {
+            return null;
+        }
+
+        // str_contains() has no encoding
+        if ($funcCall->getArg('encoding', 3) instanceof Arg) {
             return null;
         }
 
