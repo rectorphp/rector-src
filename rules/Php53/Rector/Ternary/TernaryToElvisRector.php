@@ -6,8 +6,26 @@ namespace Rector\Php53\Rector\Ternary;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\Exit_;
+use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Print_;
+use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -19,6 +37,34 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class TernaryToElvisRector extends AbstractRector implements MinPhpVersionInterface
 {
+    /**
+     * @var array<class-string<Node>>
+     */
+    private const array SIDE_EFFECT_NODE_TYPES = [
+        CallLike::class,
+        Clone_::class,
+        Assign::class,
+        AssignOp::class,
+        AssignRef::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+        Yield_::class,
+        YieldFrom::class,
+        Include_::class,
+        Eval_::class,
+        Print_::class,
+        ShellExec::class,
+        Exit_::class,
+        Throw_::class,
+    ];
+
+    public function __construct(
+        private readonly BetterNodeFinder $betterNodeFinder
+    ) {
+    }
+
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition('Use `?:` instead of `?`, where useful', [
@@ -54,6 +100,11 @@ CODE_SAMPLE
     public function refactor(Node $node): ?Node
     {
         if (! $this->nodeComparator->areNodesEqual($node->cond, $node->if)) {
+            return null;
+        }
+
+        // cond is evaluated twice in "$cond ? $cond : $else", but only once in "$cond ?: $else"
+        if ($this->betterNodeFinder->hasInstancesOf($node->cond, self::SIDE_EFFECT_NODE_TYPES)) {
             return null;
         }
 
