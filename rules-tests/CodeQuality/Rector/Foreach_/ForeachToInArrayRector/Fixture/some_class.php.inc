@@ -27,6 +27,7 @@ class SomeClass
 {
     public function foreachWithElseNullable(array $items)
     {
+        // some comment
         return in_array('something', $items);
     }
 }

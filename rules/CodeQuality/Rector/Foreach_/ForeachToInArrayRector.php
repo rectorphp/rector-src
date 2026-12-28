@@ -15,6 +15,7 @@ use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
+use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\NodeManipulator\BinaryOpManipulator;
 use Rector\Php71\ValueObject\TwoNodeMatch;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -31,7 +32,8 @@ final class ForeachToInArrayRector extends AbstractRector
     public function __construct(
         private readonly BinaryOpManipulator $binaryOpManipulator,
         private readonly ValueResolver $valueResolver,
-        private readonly NodeFinder $nodeFinder
+        private readonly NodeFinder $nodeFinder,
+        private readonly CommentsMerger $commentsMerger
     ) {
     }
 
@@ -148,6 +150,8 @@ CODE_SAMPLE
             // 2. make return of in_array()
             $funcCall = $this->createInArrayFunction($comparedExpr, $ifCondition, $foreach);
             $return = $this->createReturn($foreachReturn->expr, $funcCall);
+            $this->commentsMerger->keepComments($return, [$foreach, $firstNodeInsideForeach, $foreachReturn, $stmt]);
+
             $node->stmts[$key] = $return;
 
             return $node;
