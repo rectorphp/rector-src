@@ -17,8 +17,8 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
-use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\ValueObject\PhpVersion;
@@ -48,7 +48,8 @@ final class ArrayKeyFirstLastRector extends AbstractRector implements MinPhpVers
 
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ReflectionResolver $reflectionResolver
     ) {
     }
 
@@ -279,7 +280,7 @@ CODE_SAMPLE
             return false;
         }
 
-        $classReflection = ScopeFetcher::fetch($stmtsAware)->getClassReflection();
+        $classReflection = $this->reflectionResolver->resolveClassReflection($stmtsAware);
         if (! $classReflection instanceof ClassReflection) {
             return false;
         }
