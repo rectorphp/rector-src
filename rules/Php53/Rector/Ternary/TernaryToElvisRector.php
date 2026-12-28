@@ -13,7 +13,10 @@ use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\Exit_;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
@@ -24,11 +27,14 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
+use PhpParser\Node\Identifier;
+use Rector\DeadCode\SideEffect\PureFunctionDetector;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
+use Rector\Util\StringUtils;
 use Rector\ValueObject\PhpVersion;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 
@@ -37,6 +43,8 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class TernaryToElvisRector extends AbstractRector implements MinPhpVersionInterface
 {
+    private const string GETTER_NAME_REGEX = '#^(get|is|has)[A-Z]#';
+
     /**
      * @var array<class-string<Node>>
      */
@@ -61,7 +69,8 @@ final class TernaryToElvisRector extends AbstractRector implements MinPhpVersion
     ];
 
     public function __construct(
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly PureFunctionDetector $pureFunctionDetector
     ) {
     }
 
@@ -104,7 +113,7 @@ CODE_SAMPLE
         }
 
         // cond is evaluated twice in "$cond ? $cond : $else", but only once in "$cond ?: $else"
-        if ($this->betterNodeFinder->hasInstancesOf($node->cond, self::SIDE_EFFECT_NODE_TYPES)) {
+        if ($this->hasSideEffect($node->cond)) {
             return null;
         }
 
@@ -124,6 +133,33 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_53;
+    }
+
+    private function hasSideEffect(Expr $expr): bool
+    {
+        return (bool) $this->betterNodeFinder->findFirst($expr, function (Node $node): bool {
+            if ($node instanceof FuncCall) {
+                return ! $this->pureFunctionDetector->detect($node);
+            }
+
+            if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+                return ! $this->isGetterCall($node);
+            }
+
+            return array_any(self::SIDE_EFFECT_NODE_TYPES, fn (string $type): bool => $node instanceof $type);
+        });
+    }
+
+    /**
+     * Method purity is unknown, so rely on naming, e.g. $user->getName()
+     */
+    private function isGetterCall(MethodCall|NullsafeMethodCall $node): bool
+    {
+        if (! $node->name instanceof Identifier || $node->args !== []) {
+            return false;
+        }
+
+        return StringUtils::isMatch($node->name->toString(), self::GETTER_NAME_REGEX);
     }
 
     private function isParenthesized(Expr $ifExpr, Expr $elseExpr): bool
