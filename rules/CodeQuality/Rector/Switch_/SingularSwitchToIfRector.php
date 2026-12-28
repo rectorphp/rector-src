@@ -16,7 +16,9 @@ use PhpParser\Node\Stmt\Continue_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Switch_;
 use PhpParser\NodeVisitor;
+use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\Renaming\NodeManipulator\SwitchManipulator;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -29,7 +31,8 @@ final class SingularSwitchToIfRector extends AbstractRector
 {
     public function __construct(
         private readonly SwitchManipulator $switchManipulator,
-        private readonly SideEffectNodeDetector $sideEffectNodeDetector
+        private readonly SideEffectNodeDetector $sideEffectNodeDetector,
+        private readonly CommentsMerger $commentsMerger
     ) {
     }
 
@@ -107,11 +110,23 @@ CODE_SAMPLE
             // remove default clause because it cause syntax error
             $stmts = $this->switchManipulator->removeBreakNodes($onlyCase->stmts);
 
-            return $stmts === [] ? null : $stmts;
+            if ($stmts === []) {
+                return null;
+            }
+
+            $stmts[0]->setAttribute(
+                AttributeKey::COMMENTS,
+                [...$node->getComments(), ...$onlyCase->getComments(), ...$stmts[0]->getComments()]
+            );
+            // remove so comments "win"
+            $stmts[0]->setAttribute(AttributeKey::PHP_DOC_INFO, null);
+
+            return $stmts;
         }
 
         $if = new If_($this->createComparison($node->cond, $onlyCase->cond));
         $if->stmts = $this->switchManipulator->removeBreakNodes($onlyCase->stmts);
+        $this->commentsMerger->keepComments($if, [$node, $onlyCase]);
 
         return $if;
     }
