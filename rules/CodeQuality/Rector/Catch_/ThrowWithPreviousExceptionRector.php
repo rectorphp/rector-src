@@ -15,10 +15,12 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
@@ -171,6 +173,11 @@ CODE_SAMPLE
             $caughtThrowableVariable,
             &$isChanged
         ): ?int {
+            // nested catch has its own exception, nested function and class their own scope
+            if ($node instanceof Catch_ || $node instanceof FunctionLike || $node instanceof ClassLike) {
+                return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+            }
+
             if (! $node instanceof Throw_) {
                 return null;
             }
