@@ -162,6 +162,12 @@ CODE_SAMPLE
                 $paramTypeDeclaration = TypeCombinator::addNull($paramTypeDeclaration);
             }
 
+            // default value of a different type is a fatal error
+            if ($param->default instanceof Expr
+                && ! $paramTypeDeclaration->accepts($this->getNativeType($param->default), true)->yes()) {
+                continue;
+            }
+
             $typeNode = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode($paramTypeDeclaration, TypeKind::PARAM);
             if ($typeNode instanceof Node) {
                 $param->type = $typeNode;
