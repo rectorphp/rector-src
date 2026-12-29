@@ -33,7 +33,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const CLASSES = 30;    // classes per file
 const PROPERTIES = 10; // private properties per class
-const REPEAT = 30;     // outer repeats over the whole file
+const REPEAT = 10;     // outer repeats over the whole file
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();

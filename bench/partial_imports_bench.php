@@ -28,7 +28,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 60; // methods with names to import per file
 const WARMUP = 5;   // runs excluded from timing
-const REPEAT = 60;  // measured runs
+const REPEAT = 20;  // measured runs
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();

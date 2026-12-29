@@ -44,7 +44,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const CLASSES = 40;  // classes in the parsed file
 const METHODS = 10;  // methods per class
-const REPEAT = 20;   // outer repeats over the whole set
+const REPEAT = 6;    // outer repeats over the whole set
 
 $isChanged = ($argv[1] ?? '') === 'changed';
 
