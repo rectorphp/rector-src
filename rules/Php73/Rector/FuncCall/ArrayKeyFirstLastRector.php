@@ -7,19 +7,26 @@ namespace Rector\Php73\Rector\FuncCall;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Expression;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\ValueObject\PhpVersion;
 use Rector\ValueObject\PolyfillPackage;
 use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 use Rector\VersionBonding\Contract\RelatedPolyfillInterface;
+use SplObjectStorage;
 
 /**
  * This needs to removed 1 floor above, because only nodes in arrays can be removed why traversing,
@@ -41,10 +48,19 @@ final class ArrayKeyFirstLastRector extends AbstractRector implements MinPhpVers
         'end' => self::ARRAY_KEY_LAST,
     ];
 
+    /**
+     * The key() calls reading a pointer that another method of the class moves
+     *
+     * @var SplObjectStorage<FuncCall, null>
+     */
+    private readonly SplObjectStorage $keyFuncCallsOfPointerMovedInClass;
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ReflectionResolver $reflectionResolver
     ) {
+        $this->keyFuncCallsOfPointerMovedInClass = new SplObjectStorage();
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -82,15 +98,20 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return NodeGroup::STMTS_AWARE;
+        return [ClassLike::class, ...NodeGroup::STMTS_AWARE];
     }
 
     /**
-     * @param StmtsAware $node
+     * @param ClassLike|StmtsAware $node
      * @return ?StmtsAware
      */
     public function refactor(Node $node): ?Node
     {
+        if ($node instanceof ClassLike) {
+            $this->markKeyCallsOfPointerMovedInClass($node);
+            return null;
+        }
+
         return $this->processArrayKeyFirstLast($node);
     }
 
@@ -141,6 +162,10 @@ CODE_SAMPLE
             }
 
             if ($this->hasInternalPointerUsedNext($stmtsAware, $key + 1, $totalKeys, $keyFuncCall)) {
+                continue;
+            }
+
+            if ($this->isPropertyPointerUsedInClass($stmtsAware, $keyFuncCall)) {
                 continue;
             }
 
@@ -249,27 +274,7 @@ CODE_SAMPLE
 
             $hasPointerCallNext = (bool) $this->betterNodeFinder->findFirst(
                 $stmtsAware->stmts[$key],
-                function (Node $subNode) use ($funcCall): bool {
-                    if (! $subNode instanceof FuncCall) {
-                        return false;
-                    }
-
-                    if (! $this->isNames($subNode, ['prev', 'next', 'current', 'pos'])) {
-                        return false;
-                    }
-
-                    if ($subNode->isPartialFunctionApplication()) {
-                        return true;
-                    }
-
-                    $subNodeArg = $subNode->getArg('array', 0);
-                    $funcCallArg = $funcCall->getArg('array', 0);
-                    if (! $subNodeArg instanceof Arg || ! $funcCallArg instanceof Arg) {
-                        return true;
-                    }
-
-                    return $this->nodeComparator->areNodesEqual($subNodeArg->value, $funcCallArg->value);
-                }
+                fn (Node $subNode): bool => $this->isPointerCall($subNode, $funcCall)
             );
 
             if ($hasPointerCallNext) {
@@ -278,6 +283,130 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * The pointer of a property is kept after the method ends, e.g. rewind() of an Iterator moves it for next()
+     */
+    private function isPropertyPointerUsedInClass(Node $stmtsAware, FuncCall $funcCall): bool
+    {
+        $arrayExpr = $funcCall->getArg('array', 0)?->value;
+        if (! $arrayExpr instanceof PropertyFetch && ! $arrayExpr instanceof StaticPropertyFetch) {
+            return false;
+        }
+
+        $classReflection = $this->reflectionResolver->resolveClassReflection($stmtsAware);
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        if ($this->isPropertyPointerMovableOutsideClass($classReflection, $arrayExpr)) {
+            return true;
+        }
+
+        return $this->keyFuncCallsOfPointerMovedInClass->offsetExists($funcCall);
+    }
+
+    /**
+     * The pointer of a property is kept after the method ends, so collect the key() calls of a property whose pointer
+     * a method of the class moves, before the stmts of its methods are visited
+     */
+    private function markKeyCallsOfPointerMovedInClass(ClassLike $classLike): void
+    {
+        $pointerFuncCalls = [];
+        $keyFuncCalls = [];
+
+        // one walk of the class, the name is checked as written first, as most classes have no such call
+        $this->betterNodeFinder->find($classLike->getMethods(), function (Node $node) use (
+            &$pointerFuncCalls,
+            &$keyFuncCalls
+        ): bool {
+            if (! $node instanceof FuncCall || ! $node->name instanceof Name) {
+                return false;
+            }
+
+            $functionName = $node->name->getLast();
+            if (strcasecmp($functionName, 'key') === 0) {
+                $keyFuncCalls[] = $node;
+            } elseif (in_array(strtolower($functionName), ['prev', 'next', 'current', 'pos'], true)) {
+                $pointerFuncCalls[] = $node;
+            }
+
+            return false;
+        });
+
+        if ($pointerFuncCalls === []) {
+            return;
+        }
+
+        foreach ($keyFuncCalls as $keyFuncCall) {
+            $arrayExpr = $keyFuncCall->getArg('array', 0)?->value;
+            if (! $arrayExpr instanceof PropertyFetch && ! $arrayExpr instanceof StaticPropertyFetch) {
+                continue;
+            }
+
+            if (array_any(
+                $pointerFuncCalls,
+                fn (FuncCall $pointerFuncCall): bool => $this->isPointerCall($pointerFuncCall, $keyFuncCall)
+            )) {
+                $this->keyFuncCallsOfPointerMovedInClass->offsetSet($keyFuncCall);
+            }
+        }
+    }
+
+    /**
+     * Methods of a trait, a parent class or a child class can move the pointer of the property too
+     */
+    private function isPropertyPointerMovableOutsideClass(
+        ClassReflection $classReflection,
+        PropertyFetch|StaticPropertyFetch $propertyFetch
+    ): bool {
+        if ($classReflection->isTrait() || $classReflection->getTraits() !== []) {
+            return true;
+        }
+
+        $phpPropertyReflection = $this->reflectionResolver->resolvePropertyReflectionFromPropertyFetch($propertyFetch);
+        if (! $phpPropertyReflection instanceof PhpPropertyReflection) {
+            return false;
+        }
+
+        if ($phpPropertyReflection->getDeclaringClass()->getName() !== $classReflection->getName()) {
+            return $this->isLocalPropertyFetch($propertyFetch);
+        }
+
+        return ! $phpPropertyReflection->isPrivate() && ! $classReflection->isFinalByKeyword();
+    }
+
+    private function isLocalPropertyFetch(PropertyFetch|StaticPropertyFetch $propertyFetch): bool
+    {
+        if ($propertyFetch instanceof PropertyFetch) {
+            return $this->isName($propertyFetch->var, 'this');
+        }
+
+        return $propertyFetch->class instanceof Name && $propertyFetch->class->isSpecialClassName();
+    }
+
+    private function isPointerCall(Node $node, FuncCall $funcCall): bool
+    {
+        if (! $node instanceof FuncCall) {
+            return false;
+        }
+
+        if (! $this->isNames($node, ['prev', 'next', 'current', 'pos'])) {
+            return false;
+        }
+
+        if ($node->isPartialFunctionApplication()) {
+            return true;
+        }
+
+        $nodeArg = $node->getArg('array', 0);
+        $funcCallArg = $funcCall->getArg('array', 0);
+        if (! $nodeArg instanceof Arg || ! $funcCallArg instanceof Arg) {
+            return true;
+        }
+
+        return $this->nodeComparator->areNodesEqual($nodeArg->value, $funcCallArg->value);
     }
 
     private function isPointerResetOrEnd(Stmt $stmt, FuncCall $funcCall): bool
