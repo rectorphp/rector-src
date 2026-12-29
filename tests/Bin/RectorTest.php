@@ -133,6 +133,23 @@ final class RectorTest extends TestCase
         $this->assertSame(ExitCode::CHANGED_CODE, $process->getExitCode());
     }
 
+    public function testOnlyOptionInParallel(): void
+    {
+        $process = $this->runInParallelProject('only-option', [
+            '--only=Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector',
+            '--output-format=json',
+        ]);
+
+        $result = json_decode($process->getOutput(), true);
+        $this->assertIsArray($result, $process->getOutput() . $process->getErrorOutput());
+        $this->assertSame(['src/MultiRules.php'], $result['changed_files']);
+        $this->assertSame(
+            ['Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector'],
+            $result['file_diffs'][0]['applied_rectors']
+        );
+        $this->assertSame(ExitCode::CHANGED_CODE, $process->getExitCode());
+    }
+
     public function testWorkerStopsWhenMainProcessIsGoneBeforeAcceptingItsConnection(): void
     {
         if (PHP_OS_FAMILY === 'Windows') {
