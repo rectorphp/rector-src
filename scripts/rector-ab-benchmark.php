@@ -69,17 +69,19 @@ final readonly class AbBenchmark
             $this->runs
         );
 
-        $result = [
-            'php' => PHP_VERSION,
-            'runs' => $this->runs,
-            'cold' => $this->measurePhase('cold', $configPath, $cacheDirectory, true),
-        ];
+        try {
+            $result = [
+                'php' => PHP_VERSION,
+                'runs' => $this->runs,
+                'cold' => $this->measurePhase('cold', $configPath, $cacheDirectory, true),
+            ];
 
-        if (! $this->coldOnly) {
-            $result['warm'] = $this->measurePhase('warm', $configPath, $cacheDirectory, false);
+            if (! $this->coldOnly) {
+                $result['warm'] = $this->measurePhase('warm', $configPath, $cacheDirectory, false);
+            }
+        } finally {
+            $this->removeDirectory($workingDirectory);
         }
-
-        $this->removeDirectory($workingDirectory);
 
         return $result;
     }
@@ -167,16 +169,22 @@ final readonly class AbBenchmark
             : $rectorCommand . ' 2>/dev/null';
 
         $startedAt = hrtime(true);
-        $jsonOutput = shell_exec($command);
+        exec($command, $outputLines, $exitCode);
+        $jsonOutput = implode("\n", $outputLines);
         $seconds = (hrtime(true) - $startedAt) / 1_000_000_000;
 
         $peakKb = $usesGnuTime ? $this->parsePeakKb($timeOutputPath) : 0;
         $cpuSeconds = $usesGnuTime ? $this->parseCpuSeconds($timeOutputPath) : 0.0;
         @unlink($timeOutputPath);
 
-        // a crashed run is short and changes no files, so it would look like a fast one
-        if (! is_string($jsonOutput) || ! is_array(json_decode($jsonOutput, true))) {
-            throw new RuntimeException('Rector did not finish, run it to see the error: ' . $rectorCommand);
+        // a crashed run is short and changes no files, so it would look like a fast one;
+        // 2 is a finished run with changed files, 1 a fatal error or errors in files, still reported as JSON
+        if (! in_array($exitCode, [0, 2], true) || ! is_array(json_decode($jsonOutput, true))) {
+            throw new RuntimeException(sprintf(
+                'Rector did not finish (exit code %d), run it to see the error: %s',
+                $exitCode,
+                $rectorCommand
+            ));
         }
 
         $changedFiles = $this->parseChangedFiles($jsonOutput);
