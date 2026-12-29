@@ -169,4 +169,33 @@ final class RectorTest extends TestCase
             FileSystem::delete($cacheDirectory);
         }
     }
+
+    public function testMissingContainerCacheDirectoryIsCreated(): void
+    {
+        $cacheDirectory = sys_get_temp_dir() . '/rector-container-cache-test-' . bin2hex(random_bytes(6));
+
+        $process = new Process(
+            [
+                PHP_BINARY,
+                'bin/rector',
+                'process',
+                '--config',
+                __DIR__ . '/config/container-cache-directory.php',
+                '--dry-run',
+                '--no-progress-bar',
+            ],
+            env: [
+                'RECTOR_CONTAINER_CACHE_TEST_DIRECTORY' => $cacheDirectory,
+            ],
+        );
+        $process->setTimeout(60);
+        $process->run();
+
+        try {
+            $this->assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+            $this->assertDirectoryExists($cacheDirectory . '/container');
+        } finally {
+            FileSystem::delete($cacheDirectory);
+        }
+    }
 }
