@@ -16,11 +16,14 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\Cast\Bool_;
+use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -226,25 +229,7 @@ PHP
     #[DataProvider('provideDataForReusedTernary')]
     public function testReusedTernaryKeepsParentheses(callable $wrapTernary, string $expectedExpr): void
     {
-        $rectorParser = $this->make(RectorParser::class);
-        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens('<?php return $a ? $b : $c;');
-
-        $oldStmts = $stmtsAndTokens->getStmts();
-        $nodeTraverser = new NodeTraverser(new CloningVisitor());
-        $newStmts = $nodeTraverser->traverse($oldStmts);
-
-        $return = (new NodeFinder())->findFirstInstanceOf($newStmts, Return_::class);
-        $this->assertInstanceOf(Return_::class, $return);
-        $this->assertInstanceOf(Ternary::class, $return->expr);
-
-        $return->expr = $wrapTernary($return->expr);
-
-        $printed = $this->betterStandardPrinter->printFormatPreserving(
-            $newStmts,
-            $oldStmts,
-            $stmtsAndTokens->getTokens()
-        );
-        $this->assertSame('<?php return ' . $expectedExpr . ';', $printed);
+        $this->assertSame($expectedExpr, $this->printWrappedExpr('$a ? $b : $c', $wrapTernary));
     }
 
     /**
@@ -282,6 +267,54 @@ PHP
             static fn (Expr $expr): Expr => new Assign($variable, $expr),
             '$x = $a ? $b : $c',
         ];
+    }
+
+    /**
+     * @param callable(Expr $expr): Expr $wrapExpr
+     */
+    #[DataProvider('provideDataForReusedExpr')]
+    public function testReusedExprKeepsParentheses(string $expr, callable $wrapExpr, string $expectedExpr): void
+    {
+        $this->assertSame($expectedExpr, $this->printWrappedExpr($expr, $wrapExpr));
+    }
+
+    /**
+     * @return Iterator<string, array{string, callable(Expr $expr): Expr, string}>
+     */
+    public static function provideDataForReusedExpr(): Iterator
+    {
+        $variable = new Variable('x');
+
+        $wrapToLeft = static fn (Expr $expr): Expr => new Identical($expr, $variable);
+        $wrapToRight = static fn (Expr $expr): Expr => new Identical($variable, $expr);
+
+        yield 'include' => ['include $file', $wrapToLeft, '(include $file) === $x'];
+        yield 'nested include' => ['@include $file', $wrapToLeft, '(@include $file) === $x'];
+        yield 'nested include in parentheses' => ['@(include $file)', $wrapToLeft, '@(include $file) === $x'];
+        yield 'last include' => ['@include $file', $wrapToRight, '$x === @include $file'];
+        yield 'print' => ['print $a', $wrapToLeft, '(print $a) === $x'];
+        yield 'yield' => ['yield $a', $wrapToLeft, '(yield $a) === $x'];
+        yield 'yield from' => ['yield from $a', $wrapToLeft, '(yield from $a) === $x'];
+        yield 'assign' => ['$a = $b', $wrapToLeft, '($a = $b) === $x'];
+        yield 'assign op' => ['$a ??= $b', $wrapToLeft, '($a ??= $b) === $x'];
+        yield 'assign in instanceof' => [
+            '$a = $b',
+            static fn (Expr $expr): Expr => new Instanceof_($expr, new Name('SomeClass')),
+            '($a = $b) instanceof SomeClass',
+        ];
+        yield 'arrow function' => ['fn () => $a', $wrapToLeft, '(fn () => $a) === $x'];
+        yield 'instanceof' => ['$a instanceof $b', $wrapToLeft, '$a instanceof $b === $x'];
+        yield 'instanceof in unary minus' => [
+            '$a instanceof $b',
+            static fn (Expr $expr): Expr => new UnaryMinus($expr),
+            '-($a instanceof $b)',
+        ];
+        yield 'assign in cast' => [
+            '$a = $b',
+            static fn (Expr $expr): Expr => new Identical(new Bool_($expr), $variable),
+            '(bool) ($a = $b) === $x',
+        ];
+        yield 'method call' => ['$a->b()', $wrapToLeft, '$a->b() === $x'];
     }
 
     public function testReusedTernaryMovedToExistingNode(): void
@@ -322,6 +355,33 @@ PHP
 
         // used by NodeComparator to compare nodes
         $this->assertSame('!($a ? $b : $c)', $this->betterStandardPrinter->print(new BooleanNot($ternary)));
+    }
+
+    /**
+     * @param callable(Expr $expr): Expr $wrapExpr
+     */
+    private function printWrappedExpr(string $expr, callable $wrapExpr): string
+    {
+        $rectorParser = $this->make(RectorParser::class);
+        $stmtsAndTokens = $rectorParser->parseFileContentToStmtsAndTokens('<?php return ' . $expr . ';');
+
+        $oldStmts = $stmtsAndTokens->getStmts();
+        $nodeTraverser = new NodeTraverser(new CloningVisitor());
+        $newStmts = $nodeTraverser->traverse($oldStmts);
+
+        $return = (new NodeFinder())->findFirstInstanceOf($newStmts, Return_::class);
+        $this->assertInstanceOf(Return_::class, $return);
+        $this->assertInstanceOf(Expr::class, $return->expr);
+
+        $return->expr = $wrapExpr($return->expr);
+
+        $printed = $this->betterStandardPrinter->printFormatPreserving(
+            $newStmts,
+            $oldStmts,
+            $stmtsAndTokens->getTokens()
+        );
+
+        return substr($printed, strlen('<?php return '), -1);
     }
 
     private function printWithRemovedImplements(string $fileContent): string

@@ -14,19 +14,13 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\AssignOp;
-use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
-use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
-use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Yield_;
-use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\InterpolatedString;
@@ -158,7 +152,7 @@ final class BetterStandardPrinter extends Standard
             $this->wrapBinaryOpWithBrackets($node);
         }
 
-        if ($this->isReusedTernaryInTighterContext($node, $precedence)) {
+        if ($this->isReusedInTighterContext($node, $precedence, $lhsPrecedence)) {
             return '(' . parent::p($node) . ')';
         }
 
@@ -464,26 +458,14 @@ final class BetterStandardPrinter extends Standard
         return [$this->origTokens->skipLeftWhitespace($firstStartPos - 1), $closeParenthesisPos];
     }
 
-    /**
-     * Do not add "()" on Expressions
-     * @see https://github.com/rectorphp/rector/pull/401#discussion_r181487199
-     */
     protected function pExpr_Yield(Yield_ $yield, int $precedence, int $lhsPrecedence): string
     {
-        if (! $yield->value instanceof Expr) {
-            return 'yield';
+        // keep brackets in case of assign, @see https://www.php.net/manual/en/language.generators.syntax.php
+        if ($yield->value instanceof Expr && $yield->getAttribute(AttributeKey::IS_ASSIGNED_TO)) {
+            return '(' . parent::pExpr_Yield($yield, self::MAX_PRECEDENCE, self::MAX_PRECEDENCE) . ')';
         }
 
-        // brackets are needed only in case of assign, @see https://www.php.net/manual/en/language.generators.syntax.php
-        $shouldAddBrackets = (bool) $yield->getAttribute(AttributeKey::IS_ASSIGNED_TO);
-
-        return sprintf(
-            '%syield %s%s%s',
-            $shouldAddBrackets ? '(' : '',
-            $yield->key instanceof Expr ? $this->p($yield->key) . ' => ' : '',
-            $this->p($yield->value),
-            $shouldAddBrackets ? ')' : ''
-        );
+        return parent::pExpr_Yield($yield, $precedence, $lhsPrecedence);
     }
 
     /**
@@ -629,24 +611,6 @@ final class BetterStandardPrinter extends Standard
         return $printedCall . '(' . $printedArgs . ')';
     }
 
-    protected function pInfixOp(
-        string $class,
-        Node $leftNode,
-        string $operatorString,
-        Node $rightNode,
-        int $precedence,
-        int $lhsPrecedence
-    ): string {
-        $this->wrapAssign($leftNode, $rightNode);
-        return parent::pInfixOp($class, $leftNode, $operatorString, $rightNode, $precedence, $lhsPrecedence);
-    }
-
-    protected function pExpr_Instanceof(Instanceof_ $instanceof, int $precedence, int $lhsPrecedence): string
-    {
-        $this->wrapAssign($instanceof->expr, $instanceof->class);
-        return parent::pExpr_Instanceof($instanceof, $precedence, $lhsPrecedence);
-    }
-
     /**
      * @todo remove once https://github.com/nikic/PHP-Parser/pull/1125 is merged and released
      */
@@ -715,14 +679,6 @@ final class BetterStandardPrinter extends Standard
             $node->right->setAttribute(AttributeKey::ORIGINAL_NODE, null);
         }
 
-        // boolean operators (&&, ||) bind tighter than the logical ones (and, or); when
-        // LogicalToBooleanRector swaps them, operands with lower precedence must be reprinted
-        // so the pretty-printer re-adds the parentheses that keep the original semantics
-        if ($node instanceof BooleanAnd || $node instanceof BooleanOr) {
-            $this->reprintLowerPrecedenceOperand($node->left);
-            $this->reprintLowerPrecedenceOperand($node->right);
-        }
-
         if ($node->left instanceof BinaryOp &&
             $node->left->getAttribute(AttributeKey::ORIGINAL_NODE) instanceof Node) {
             $this->keepTernaryOperandParentheses($node->left);
@@ -737,11 +693,14 @@ final class BetterStandardPrinter extends Standard
     }
 
     /**
-     * A reused ternary is printed with its original tokens, so php-parser skips the parentheses its new parent needs
+     * A reused node is printed with its original tokens, so php-parser skips the parentheses its new parent needs
+     *
+     * @todo remove once https://github.com/nikic/PHP-Parser/pull/1181 is merged and released
      */
-    private function isReusedTernaryInTighterContext(Node $node, int $precedence): bool
+    private function isReusedInTighterContext(Node $node, int $precedence, int $lhsPrecedence): bool
     {
-        if (! $node instanceof Ternary || ! $this->origTokens instanceof TokenStream) {
+        $nodePrecedence = $this->precedenceMap[$node::class][0] ?? null;
+        if ($nodePrecedence === null || ! $this->origTokens instanceof TokenStream) {
             return false;
         }
 
@@ -754,7 +713,27 @@ final class BetterStandardPrinter extends Standard
             return false;
         }
 
-        return $this->precedenceMap[Ternary::class][0] >= $precedence;
+        // prefix operators, e.g. "include" or "!", can only take over what follows them
+        $isPrefixOperator = ! $node instanceof BinaryOp && ! $node instanceof Ternary && ! $node instanceof Instanceof_;
+        if ($nodePrecedence >= ($isPrefixOperator ? $lhsPrecedence : $precedence)) {
+            return true;
+        }
+
+        if ($lhsPrecedence === self::MAX_PRECEDENCE) {
+            return false;
+        }
+
+        // so can the last operand, e.g. "@include $file"
+        foreach ($node->getSubNodeNames() as $subNodeName) {
+            $subNode = $node->{$subNodeName};
+            if ($subNode instanceof Expr
+                && $subNode->getEndTokenPos() === $node->getEndTokenPos()
+                && $this->isReusedInTighterContext($subNode, self::MAX_PRECEDENCE, $lhsPrecedence)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -787,42 +766,12 @@ final class BetterStandardPrinter extends Standard
     }
 
     /**
-     * @see https://github.com/rectorphp/rector/issues/9800
-     */
-    private function reprintLowerPrecedenceOperand(Node $node): void
-    {
-        if (! $node instanceof AssignRef
-            && ! $node instanceof AssignOp
-            && ! $node instanceof Ternary
-            && ! $node instanceof Print_
-            && ! $node instanceof Yield_
-            && ! $node instanceof YieldFrom) {
-            return;
-        }
-
-        $node->setAttribute(AttributeKey::ORIGINAL_NODE, null);
-
-        // the format-preserving printer keeps yield's precedence parentheses only for the
-        // "yield from" and empty "yield" forms; "yield <value>" needs them added explicitly
-        if ($node instanceof Yield_ && $node->value instanceof Expr) {
-            $node->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-        }
-    }
-
-    /**
      * ensure left side is assign and right side is just created
      *
      * @see https://github.com/rectorphp/rector-src/pull/6668
      * @see https://github.com/rectorphp/rector/issues/8980
      * @see https://github.com/rectorphp/rector-src/pull/6653
      */
-    private function wrapAssign(Node $leftNode, Node $rightNode): void
-    {
-        if (($leftNode instanceof Assign || $leftNode instanceof AssignOp) && $leftNode->getStartTokenPos() > 0 && $rightNode->getStartTokenPos() < 0) {
-            $leftNode->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-        }
-    }
-
     /**
      * Remove only the indentation added by the printer, leading whitespace inside the string is part of its value
      */
