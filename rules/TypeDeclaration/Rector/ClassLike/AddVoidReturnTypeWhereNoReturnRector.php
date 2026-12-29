@@ -86,10 +86,6 @@ CODE_SAMPLE
             return null;
         }
 
-        if ($classReflection->isAnonymous()) {
-            return null;
-        }
-
         if ($this->shouldSkipClassMethod($node, $classReflection)) {
             return null;
         }
