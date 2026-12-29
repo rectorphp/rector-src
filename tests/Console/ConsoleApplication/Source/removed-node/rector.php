@@ -7,8 +7,6 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 
 return static function (RectorConfig $rectorConfig): void {
-    $rectorConfig->disableParallel();
-
     $rectorConfig->paths([
         __DIR__ . '/src',
     ]);

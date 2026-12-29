@@ -167,6 +167,22 @@ final class ConsoleApplicationTest extends AbstractLazyTestCase
         ], Json::decode($output, forceArrays: true));
     }
 
+    public function testPolyfillPackageFromComposerJsonEnablesRule(): void
+    {
+        $rectorConfig = $this->createProjectContainer('polyfill-php80');
+
+        [$exitCode, $output] = $this->runApplication($rectorConfig, ['process', '--dry-run', '--output-format=json']);
+
+        $this->assertSame(ExitCode::CHANGED_CODE, $exitCode);
+
+        $result = Json::decode($output, forceArrays: true);
+        $this->assertSame(['src/SomeStartWith.php'], $result['changed_files']);
+        $this->assertSame(
+            ['Rector\Php80\Rector\Identical\StrStartsWithRector'],
+            $result['file_diffs'][0]['applied_rectors']
+        );
+    }
+
     private function createProjectContainer(string $projectName): RectorConfig
     {
         chdir(__DIR__ . '/Source/' . $projectName);
@@ -174,6 +190,8 @@ final class ConsoleApplicationTest extends AbstractLazyTestCase
         $rectorConfig = new LazyContainerFactory()
             ->create();
         $rectorConfig->import(getcwd() . '/rector.php');
+        // the workers would be started with the PHPUnit binary, the parallel run is covered by RectorTest
+        $rectorConfig->disableParallel();
         // own cache directory, so no file is skipped as already processed
         $rectorConfig->cacheDirectory(sys_get_temp_dir() . '/rector_console_application_test_' . getmypid());
         $rectorConfig->boot();
