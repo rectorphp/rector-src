@@ -1,0 +1,6 @@
+{
+    "require": {
+        "php": "^7.4",
+        "symfony/polyfill-php80": "*"
+    }
+}

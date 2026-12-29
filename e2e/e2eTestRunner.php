@@ -20,10 +20,6 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 $e2eCommand = 'php '. $rectorBin .' process --dry-run --no-ansi -a '. $autoloadFile . ' --clear-cache';
 
-if (isset($argv[1]) && $argv[1] === '-c') {
-    $e2eCommand .= ' -c ' . $argv[2];
-}
-
 if (isset($argv[1]) && $argv[1] === '--config') {
     $e2eCommand .= ' --config ' . $argv[2];
 }
@@ -31,23 +27,6 @@ if (isset($argv[1]) && $argv[1] === '--config') {
 if (isset($argv[1]) && $argv[1] === '-a') {
     $e2eCommand .= ' -a ' . $argv[2];
 }
-
-if (isset($argv[1]) && $argv[1] === '--no-diffs') {
-    $e2eCommand .= ' --no-diffs';
-}
-
-if (isset($argv[2]) && $argv[2] === '--output-format=json') {
-    $e2eCommand .= ' --output-format=json';
-}
-
-// allow running the same fixture with another set of CLI options, e.g. various quoting of the same option
-$cliOptionsIndex = array_search('--cli-options', $argv, true);
-$cliOptions = $cliOptionsIndex === false ? 'cli-options.txt' : $argv[$cliOptionsIndex + 1];
-
-if (file_exists($cliOptions)) {
-    $e2eCommand .= ' ' . trim((string) file_get_contents($cliOptions));
-}
-
 
 exec($e2eCommand, $output, $exitCode);
 $output = trim(implode("\n", $output));

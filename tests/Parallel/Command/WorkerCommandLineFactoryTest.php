@@ -133,6 +133,18 @@ final class WorkerCommandLineFactoryTest extends AbstractLazyTestCase
             new Configuration(paths: ['src']),
             "--port 2000 --identifier 'identifier' --output-format 'json' --no-ansi --config 'some config/rector.php' 'src'",
         ];
+
+        yield 'short explicit config' => [
+            [...$defaultArgv, '-c', 'custom/config/rector.php'],
+            new Configuration(paths: ['src']),
+            "--port 2000 --identifier 'identifier' --output-format 'json' --no-ansi --config 'custom/config/rector.php' 'src'",
+        ];
+
+        yield 'path with space' => [
+            $defaultArgv,
+            new Configuration(paths: ['some project/src']),
+            "--port 2000 --identifier 'identifier' --output-format 'json' --no-ansi 'some project/src'",
+        ];
     }
 
     /**
