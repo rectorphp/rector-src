@@ -7,11 +7,13 @@ namespace Rector\DeadCode\Rector\Class_;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\TraitUseAdaptation\Alias;
 use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocChildNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocTagNode;
 use PHPStan\Reflection\ClassReflection;
@@ -107,6 +109,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // without the override, the trait method would be used instead of the parent one
+            if ($this->hasTraitMethod($node, $classReflection, $stmt->name->toString())) {
+                continue;
+            }
+
             unset($node->stmts[$key]);
             $hasChanged = true;
         }
@@ -158,6 +165,26 @@ CODE_SAMPLE
         }
 
         return $this->isSignatureMatching($classMethod, $parentMethodReflection);
+    }
+
+    private function hasTraitMethod(Class_ $class, ClassReflection $classReflection, string $methodName): bool
+    {
+        // e.g. use SomeTrait { otherMethod as someMethod; }
+        foreach ($class->getTraitUses() as $traitUse) {
+            foreach ($traitUse->adaptations as $adaptation) {
+                if ($adaptation instanceof Alias && $adaptation->newName instanceof Identifier && $this->isName(
+                    $adaptation->newName,
+                    $methodName
+                )) {
+                    return true;
+                }
+            }
+        }
+
+        return array_any(
+            $classReflection->getTraits(),
+            static fn (ClassReflection $traitReflection): bool => $traitReflection->hasNativeMethod($methodName)
+        );
     }
 
     private function hasRefiningDocblock(ClassMethod $classMethod): bool
