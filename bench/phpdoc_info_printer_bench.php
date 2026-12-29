@@ -30,8 +30,9 @@ use Rector\DependencyInjection\LazyContainerFactory;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const ITERATIONS = 300;
-const REPEAT = 7;
+const ITERATIONS = 100;
+const LARGE_ITERATIONS = 10; // for the docblocks with 10+ tags, as each takes longer
+const REPEAT = 5;
 
 $createDocWithTags = static function (int $count): string {
     $lines = ['/**', ' * Large docblock.', ' *'];
@@ -96,14 +97,14 @@ $change = static function (PhpDocInfo $phpDocInfo, string $case): void {
 /**
  * @return float µs per docblock
  */
-$measure = static function (string $doc, string $case) use (
+$measure = static function (string $doc, string $case, int $iterations) use (
     $createPhpDocInfo,
     $change,
     $phpDocInfoPrinter,
     $cpuSeconds
 ): float {
     $phpDocInfos = [];
-    for ($i = 0; $i < ITERATIONS; ++$i) {
+    for ($i = 0; $i < $iterations; ++$i) {
         $phpDocInfos[] = $case === 'parse' ? null : $createPhpDocInfo($doc);
     }
 
@@ -122,20 +123,22 @@ $measure = static function (string $doc, string $case) use (
         }
     }
 
-    return ($cpuSeconds() - $start) / ITERATIONS * 1_000_000;
+    return ($cpuSeconds() - $start) / $iterations * 1_000_000;
 };
 
 printf("%-12s %10s %15s %15s\n", 'docblock', 'parse', 'print @return', 'print add tag');
 
 foreach ($docs as $name => $doc) {
+    $iterations = str_ends_with($name, 'tags') ? LARGE_ITERATIONS : ITERATIONS;
+
     $results = [];
     foreach (['parse', 'print @return', 'print add tag'] as $case) {
         // warmup
-        $measure($doc, $case);
+        $measure($doc, $case, $iterations);
 
         $times = [];
         for ($repeat = 0; $repeat < REPEAT; ++$repeat) {
-            $times[] = $measure($doc, $case);
+            $times[] = $measure($doc, $case, $iterations);
         }
 
         sort($times);
