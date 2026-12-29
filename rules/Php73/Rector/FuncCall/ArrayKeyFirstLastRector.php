@@ -11,6 +11,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PHPStan\Reflection\ReflectionProvider;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -152,6 +153,11 @@ CODE_SAMPLE
             $keyFuncCall->name = new Name($newName);
 
             $this->changeNextKeyCall($stmtsAware, $key + 2, $resetOrEndFuncCall, $keyFuncCall->name);
+
+            // keep the comments of the removed stmt
+            if ($stmt->getComments() !== []) {
+                $nextStmt->setAttribute(AttributeKey::COMMENTS, [...$stmt->getComments(), ...$nextStmt->getComments()]);
+            }
 
             unset($stmtsAware->stmts[$key]);
 
