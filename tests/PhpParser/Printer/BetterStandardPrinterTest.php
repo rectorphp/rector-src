@@ -16,12 +16,14 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\Cast\Bool_;
+use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -293,7 +295,13 @@ PHP
         yield 'print' => ['print $a', $wrapToLeft, '(print $a) === $x'];
         yield 'yield' => ['yield $a', $wrapToLeft, '(yield $a) === $x'];
         yield 'yield from' => ['yield from $a', $wrapToLeft, '(yield from $a) === $x'];
+        yield 'assign' => ['$a = $b', $wrapToLeft, '($a = $b) === $x'];
         yield 'assign op' => ['$a ??= $b', $wrapToLeft, '($a ??= $b) === $x'];
+        yield 'assign in instanceof' => [
+            '$a = $b',
+            static fn (Expr $expr): Expr => new Instanceof_($expr, new Name('SomeClass')),
+            '($a = $b) instanceof SomeClass',
+        ];
         yield 'arrow function' => ['fn () => $a', $wrapToLeft, '(fn () => $a) === $x'];
         yield 'instanceof' => ['$a instanceof $b', $wrapToLeft, '$a instanceof $b === $x'];
         yield 'instanceof in unary minus' => [

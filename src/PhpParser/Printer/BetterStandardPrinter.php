@@ -14,7 +14,6 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\CallLike;
@@ -612,24 +611,6 @@ final class BetterStandardPrinter extends Standard
         return $printedCall . '(' . $printedArgs . ')';
     }
 
-    protected function pInfixOp(
-        string $class,
-        Node $leftNode,
-        string $operatorString,
-        Node $rightNode,
-        int $precedence,
-        int $lhsPrecedence
-    ): string {
-        $this->wrapAssign($leftNode, $rightNode);
-        return parent::pInfixOp($class, $leftNode, $operatorString, $rightNode, $precedence, $lhsPrecedence);
-    }
-
-    protected function pExpr_Instanceof(Instanceof_ $instanceof, int $precedence, int $lhsPrecedence): string
-    {
-        $this->wrapAssign($instanceof->expr, $instanceof->class);
-        return parent::pExpr_Instanceof($instanceof, $precedence, $lhsPrecedence);
-    }
-
     /**
      * @todo remove once https://github.com/nikic/PHP-Parser/pull/1125 is merged and released
      */
@@ -791,13 +772,6 @@ final class BetterStandardPrinter extends Standard
      * @see https://github.com/rectorphp/rector/issues/8980
      * @see https://github.com/rectorphp/rector-src/pull/6653
      */
-    private function wrapAssign(Node $leftNode, Node $rightNode): void
-    {
-        if (($leftNode instanceof Assign || $leftNode instanceof AssignOp) && $leftNode->getStartTokenPos() > 0 && $rightNode->getStartTokenPos() < 0) {
-            $leftNode->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
-        }
-    }
-
     /**
      * Remove only the indentation added by the printer, leading whitespace inside the string is part of its value
      */
