@@ -9,9 +9,13 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Greater;
+use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BinaryOp\Smaller;
+use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\If_;
@@ -19,6 +23,7 @@ use PhpParser\Node\Stmt\Return_;
 use Rector\BetterPhpDocParser\Comment\CommentsMerger;
 use Rector\CodeQuality\NodeManipulator\ExprBoolCaster;
 use Rector\PhpParser\Enum\NodeGroup;
+use Rector\PhpParser\Node\AssignAndBinaryMap;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\PhpParser\Printer\BetterStandardPrinter;
 use Rector\Rector\AbstractRector;
@@ -34,7 +39,8 @@ final class SimplifyIfReturnBoolRector extends AbstractRector
         private readonly CommentsMerger $commentsMerger,
         private readonly ExprBoolCaster $exprBoolCaster,
         private readonly BetterStandardPrinter $betterStandardPrinter,
-        private readonly ValueResolver $valueResolver
+        private readonly ValueResolver $valueResolver,
+        private readonly AssignAndBinaryMap $assignAndBinaryMap
     ) {
     }
 
@@ -160,6 +166,11 @@ CODE_SAMPLE
             return true;
         }
 
+        // !($a < $b) is harder to read than the early return, and $a >= $b is the same only for integers
+        if ($this->isOrdering($if->cond) && ! $this->isIntegerOrdering($if->cond)) {
+            return true;
+        }
+
         $condString = $this->betterStandardPrinter->print($if->cond);
         if (! \str_contains($condString, '!=')) {
             return ! $this->valueResolver->isTrueOrFalse($return->expr);
@@ -201,11 +212,40 @@ CODE_SAMPLE
             return null;
         }
 
+        if ($this->isOrdering($if->cond)) {
+            $inversedClass = $this->assignAndBinaryMap->getInversed($if->cond);
+            if ($inversedClass === null) {
+                return null;
+            }
+
+            return new Return_(new $inversedClass($if->cond->left, $if->cond->right));
+        }
+
         if ($if->cond instanceof BooleanNot) {
             return new Return_($this->exprBoolCaster->boolCastOrNullCompareIfNeeded($if->cond->expr));
         }
 
         return new Return_($this->exprBoolCaster->boolCastOrNullCompareIfNeeded(new BooleanNot($if->cond)));
+    }
+
+    /**
+     * @phpstan-assert-if-true Greater|GreaterOrEqual|Smaller|SmallerOrEqual $expr
+     */
+    private function isOrdering(Expr $expr): bool
+    {
+        return $expr instanceof Greater
+            || $expr instanceof GreaterOrEqual
+            || $expr instanceof Smaller
+            || $expr instanceof SmallerOrEqual;
+    }
+
+    private function isIntegerOrdering(Greater|GreaterOrEqual|Smaller|SmallerOrEqual $expr): bool
+    {
+        return $this->nodeTypeResolver->getNativeType($expr->left)
+            ->isInteger()
+            ->yes() && $this->nodeTypeResolver->getNativeType($expr->right)
+            ->isInteger()
+            ->yes();
     }
 
     private function isIfWithSingleReturnExpr(If_ $if): bool
