@@ -88,13 +88,13 @@ CODE_SAMPLE
                 continue;
             }
 
-            // a trait's abstract method requires the same signature
-            if ($this->isRequiredByAbstractTraitMethod($classMethod)) {
+            $unusedParameters = $this->unusedParameterResolver->resolve($classMethod);
+            if ($unusedParameters === []) {
                 continue;
             }
 
-            $unusedParameters = $this->unusedParameterResolver->resolve($classMethod);
-            if ($unusedParameters === []) {
+            // a trait's abstract method requires the same signature
+            if ($this->isRequiredByAbstractTraitMethod($classMethod)) {
                 continue;
             }
 
@@ -117,8 +117,6 @@ CODE_SAMPLE
             return false;
         }
 
-        $methodName = $classMethod->name->toString();
-
         foreach ($this->astResolver->parseClassReflectionTraits($classReflection) as $trait) {
             if (! $trait instanceof Trait_) {
                 continue;
@@ -129,7 +127,7 @@ CODE_SAMPLE
                     continue;
                 }
 
-                if ($traitClassMethod->name->toString() === $methodName) {
+                if ($this->isName($traitClassMethod, $classMethod->name->toString())) {
                     return true;
                 }
             }
