@@ -8,12 +8,12 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Nop;
 use PHPStan\Reflection\ClassReflection;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\TypeDeclaration\TypeInferer\SilentVoidResolver;
@@ -29,6 +29,7 @@ final class AddVoidReturnTypeWhereNoReturnRector extends AbstractRector implemen
     public function __construct(
         private readonly SilentVoidResolver $silentVoidResolver,
         private readonly ClassMethodReturnVendorLockResolver $classMethodReturnVendorLockResolver,
+        private readonly ReflectionResolver $reflectionResolver,
     ) {
     }
 
@@ -67,49 +68,43 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [ClassLike::class];
+        return [ClassMethod::class];
     }
 
     /**
-     * @param ClassLike $node
+     * @param ClassMethod $node
      */
     public function refactor(Node $node): ?Node
     {
-        $classReflection = $this->fetchClassLikeReflection($node);
+        // already has return type → skip
+        if ($node->returnType instanceof Node) {
+            return null;
+        }
+
+        $classReflection = $this->reflectionResolver->resolveClassReflection($node);
         if (! $classReflection instanceof ClassReflection) {
             return null;
         }
 
-        $isFinalClass = $classReflection->isFinalByKeyword();
-
-        $hasChanged = false;
-        foreach ($node->getMethods() as $classMethod) {
-            // already has return type → skip
-            if ($classMethod->returnType instanceof Node) {
-                continue;
-            }
-
-            if ($this->shouldSkipClassMethod($classMethod, $classReflection, $isFinalClass)) {
-                continue;
-            }
-
-            if (! $this->silentVoidResolver->hasExclusiveVoid($classMethod)) {
-                continue;
-            }
-
-            if ($this->classMethodReturnVendorLockResolver->isVendorLocked($classMethod)) {
-                continue;
-            }
-
-            $classMethod->returnType = new Identifier('void');
-            $hasChanged = true;
+        if ($classReflection->isAnonymous()) {
+            return null;
         }
 
-        if ($hasChanged) {
-            return $node;
+        if ($this->shouldSkipClassMethod($node, $classReflection)) {
+            return null;
         }
 
-        return null;
+        if (! $this->silentVoidResolver->hasExclusiveVoid($node)) {
+            return null;
+        }
+
+        if ($this->classMethodReturnVendorLockResolver->isVendorLocked($node)) {
+            return null;
+        }
+
+        $node->returnType = new Identifier('void');
+
+        return $node;
     }
 
     public function provideMinPhpVersion(): int
@@ -117,17 +112,14 @@ CODE_SAMPLE
         return PhpVersion::PHP_71;
     }
 
-    private function shouldSkipClassMethod(
-        ClassMethod $classMethod,
-        ClassReflection $classReflection,
-        bool $isFinalClass
-    ): bool {
+    private function shouldSkipClassMethod(ClassMethod $classMethod, ClassReflection $classReflection): bool
+    {
         if ($classMethod->isAbstract()) {
             return true;
         }
 
         // final method cannot be overridden by child
-        $canBeOverridden = ! $isFinalClass && ! $classMethod->isFinal();
+        $canBeOverridden = ! $classReflection->isFinalByKeyword() && ! $classMethod->isFinal();
 
         // is not final and has only exception? possibly implemented by child
         if ($canBeOverridden && $this->hasExceptionOnly($classMethod)) {
