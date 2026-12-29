@@ -6,6 +6,7 @@ namespace Rector\TypeDeclaration\Rector\ClassMethod;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
@@ -147,6 +148,11 @@ CODE_SAMPLE
             // void return
             if (! $return->expr instanceof Expr) {
                 return false;
+            }
+
+            // concat is always string, even if PHPStan gives an error type for a possible array operand
+            if ($return->expr instanceof Concat) {
+                continue;
             }
 
             $exprType = $this->nodeTypeResolver->getNativeType($return->expr);
