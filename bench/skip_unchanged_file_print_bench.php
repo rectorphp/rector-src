@@ -29,7 +29,7 @@ use Rector\ValueObject\Application\File;
 require __DIR__ . '/../vendor/autoload.php';
 
 const STATEMENTS = 300; // methods in the source file, sizes the print cost
-const REPEAT = 200;     // files processed
+const REPEAT = 40;      // files processed
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();
