@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PHPStan\Type\Constant\ConstantIntegerType;
+use Rector\FileSystem\FilePathHelper;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -32,7 +33,8 @@ final class RandomFunctionRector extends AbstractRector implements MinPhpVersion
     ];
 
     public function __construct(
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly FilePathHelper $filePathHelper
     ) {
     }
 
@@ -87,6 +89,11 @@ final class RandomFunctionRector extends AbstractRector implements MinPhpVersion
      */
     private function refactorRandArgs(FuncCall $funcCall): bool
     {
+        // secure randomness is not relevant in tests
+        if ($this->isTestFile()) {
+            return false;
+        }
+
         if ($this->isSeededFile()) {
             return false;
         }
@@ -115,6 +122,20 @@ final class RandomFunctionRector extends AbstractRector implements MinPhpVersion
         }
 
         return true;
+    }
+
+    /**
+     * Matched by path, as Pest tests have no class
+     */
+    private function isTestFile(): bool
+    {
+        $relativeFilePath = $this->filePathHelper->relativePath($this->getFile()->getFilePath());
+        if (str_ends_with($relativeFilePath, 'Test.php') || str_ends_with($relativeFilePath, 'TestCase.php')) {
+            return true;
+        }
+
+        $directories = explode('/', strtolower(dirname($relativeFilePath)));
+        return array_intersect($directories, ['test', 'tests']) !== [];
     }
 
     private function isSeededFile(): bool
