@@ -8,6 +8,7 @@ use Iterator;
 use Nette\Utils\FileSystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Rector\Console\ExitCode;
 use Rector\Tests\Bin\Fixture\CacheWritingRector;
 use Symfony\Component\Process\Process;
 
@@ -101,6 +102,35 @@ final class RectorTest extends TestCase
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(count($expectedMessages), $result['totals']['errors']);
         $this->assertSame($expectedMessages, array_column($result['errors'], 'message'));
+    }
+
+    /**
+     * The workers report the changed files to the main process, also when there are no diffs to print
+     */
+    public function testNoDiffsInParallelCountsFilesWithRemovedNodes(): void
+    {
+        $process = $this->runInParallelProject('removed-node', ['--no-diffs']);
+
+        $this->assertSame(
+            '[OK] 2 files would have been changed (dry-run) by Rector',
+            trim($process->getOutput()),
+            $process->getErrorOutput()
+        );
+        $this->assertSame(ExitCode::CHANGED_CODE, $process->getExitCode());
+    }
+
+    public function testNoDiffsInParallelJsonListsOnlyChangedFiles(): void
+    {
+        $process = $this->runInParallelProject('unchanged-files', ['--no-diffs', '--output-format=json']);
+
+        $this->assertSame([
+            'totals' => [
+                'changed_files' => 1,
+                'errors' => 0,
+            ],
+            'changed_files' => ['src/RemoveAlwaysElse.php'],
+        ], json_decode($process->getOutput(), true), $process->getErrorOutput());
+        $this->assertSame(ExitCode::CHANGED_CODE, $process->getExitCode());
     }
 
     public function testWorkerStopsWhenMainProcessIsGoneBeforeAcceptingItsConnection(): void
@@ -197,5 +227,22 @@ final class RectorTest extends TestCase
         } finally {
             FileSystem::delete($cacheDirectory);
         }
+    }
+
+    /**
+     * Runs bin/rector in a project of ConsoleApplicationTest, with its rector.php and the parallel workers
+     *
+     * @param string[] $options
+     */
+    private function runInParallelProject(string $projectName, array $options): Process
+    {
+        $process = new Process(
+            [PHP_BINARY, __DIR__ . '/../../bin/rector', 'process', '--dry-run', '--clear-cache', '--no-progress-bar', ...$options],
+            __DIR__ . '/../Console/ConsoleApplication/Source/' . $projectName,
+        );
+        $process->setTimeout(60);
+        $process->run();
+
+        return $process;
     }
 }
