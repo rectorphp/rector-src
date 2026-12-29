@@ -33,15 +33,21 @@ jobs:
                     php-version: 8.4
                     coverage: none
 
-            -   run: composer install --no-progress --ansi --working-dir=base
-            -   run: composer install --no-progress --ansi --working-dir=head
+            -   name: Install both sides in parallel
+                run: |
+                    composer install --no-progress --ansi --working-dir=base & base_pid=$!
+                    composer install --no-progress --ansi --working-dir=head
+                    wait $base_pid
 
-            # GNU time gives the CPU time and peak memory
-            -   run: sudo apt-get install -y time
+            # both sides process the same code: a copy of the rules/ directory of the pull request, outside of both checkouts
+            -   run: cp -r head/rules project
 
-            # both sides process the same code: the rules/ directory of the pull request
-            -   run: php head/scripts/rector-ab-benchmark.php --bin=base/bin/rector --project=head/rules --runs=5 --save=base.json
-            -   run: php head/scripts/rector-ab-benchmark.php --bin=head/bin/rector --project=head/rules --runs=5 --baseline=base.json | tee results.txt
+            # only the cold phase, the warm one just reads the result cache in 0.3 s
+            -   run: php head/scripts/rector-ab-benchmark.php --bin=base/bin/rector --project=project --runs=5 --cold-only --save=base.json
+
+            # bash shell sets pipefail, so a failed benchmark is not hidden by tee
+            -   run: php head/scripts/rector-ab-benchmark.php --bin=head/bin/rector --project=project --runs=5 --cold-only --baseline=base.json | tee results.txt
+                shell: bash
 
             -   run: cat results.txt >> "$GITHUB_STEP_SUMMARY"
                 if: always()

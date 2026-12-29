@@ -21,6 +21,7 @@ declare(strict_types=1);
  *     --save=FILE       write this run's numbers as JSON
  *     --baseline=FILE   print an A/B table against a previously saved JSON
  *     --bin=PATH        rector binary (default: bin/rector in this checkout)
+ *     --cold-only       skip the warm phase
  *
  * What it reports, for a cold phase (cache cleared before every run) and a warm phase
  * (cache primed once, then reused):
@@ -40,6 +41,7 @@ final readonly class AbBenchmark
         private string $projectDirectory,
         private string $rectorBinary,
         private int $runs,
+        private bool $coldOnly,
     ) {
     }
 
@@ -67,17 +69,19 @@ final readonly class AbBenchmark
             $this->runs
         );
 
-        $cold = $this->measurePhase('cold', $configPath, $cacheDirectory, true);
-        $warm = $this->measurePhase('warm', $configPath, $cacheDirectory, false);
+        $result = [
+            'php' => PHP_VERSION,
+            'runs' => $this->runs,
+            'cold' => $this->measurePhase('cold', $configPath, $cacheDirectory, true),
+        ];
+
+        if (! $this->coldOnly) {
+            $result['warm'] = $this->measurePhase('warm', $configPath, $cacheDirectory, false);
+        }
 
         $this->removeDirectory($workingDirectory);
 
-        return [
-            'php' => PHP_VERSION,
-            'runs' => $this->runs,
-            'cold' => $cold,
-            'warm' => $warm,
-        ];
+        return $result;
     }
 
     /**
@@ -89,6 +93,10 @@ final readonly class AbBenchmark
         echo "\n";
 
         foreach (['cold', 'warm'] as $phase) {
+            if (! isset($result[$phase])) {
+                continue;
+            }
+
             /** @var array<string, mixed> $current */
             $current = $result[$phase];
             $this->printPhase($phase, $current, is_array($baseline) ? $baseline[$phase] ?? null : null);
@@ -166,7 +174,12 @@ final readonly class AbBenchmark
         $cpuSeconds = $usesGnuTime ? $this->parseCpuSeconds($timeOutputPath) : 0.0;
         @unlink($timeOutputPath);
 
-        $changedFiles = $this->parseChangedFiles(is_string($jsonOutput) ? $jsonOutput : '');
+        // a crashed run is short and changes no files, so it would look like a fast one
+        if (! is_string($jsonOutput) || ! is_array(json_decode($jsonOutput, true))) {
+            throw new RuntimeException('Rector did not finish, run it to see the error: ' . $rectorCommand);
+        }
+
+        $changedFiles = $this->parseChangedFiles($jsonOutput);
 
         return [
             'seconds' => $seconds,
@@ -419,7 +432,7 @@ final readonly class AbBenchmark
 
 // ---------------------------------------------------------------------------------------
 
-$options = getopt('', ['project::', 'runs::', 'save::', 'baseline::', 'bin::']);
+$options = getopt('', ['project::', 'runs::', 'save::', 'baseline::', 'bin::', 'cold-only']);
 
 $repositoryRoot = dirname(__DIR__);
 
@@ -432,7 +445,7 @@ if ($rectorBinary === false) {
 $runs = max(1, (int) ($options['runs'] ?? 3));
 $projectDirectory = AbBenchmark::resolveProject(isset($options['project']) ? (string) $options['project'] : null);
 
-$benchmark = new AbBenchmark($projectDirectory, $rectorBinary, $runs);
+$benchmark = new AbBenchmark($projectDirectory, $rectorBinary, $runs, isset($options['cold-only']));
 $result = $benchmark->run();
 
 $baseline = null;
