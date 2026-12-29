@@ -6,11 +6,16 @@ namespace Rector\DeadCode\Rector\ClassMethod;
 
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Trait_;
+use PHPStan\Reflection\ClassReflection;
 use Rector\DeadCode\NodeCollector\UnusedParameterResolver;
 use Rector\DeadCode\NodeManipulator\PrivateMethodParamRemover;
 use Rector\Enum\ClassName;
 use Rector\Php80\NodeAnalyzer\PhpAttributeAnalyzer;
+use Rector\PhpParser\AstResolver;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 
@@ -23,6 +28,8 @@ final class RemoveUnusedPrivateMethodParameterRector extends AbstractRector
         private readonly UnusedParameterResolver $unusedParameterResolver,
         private readonly PrivateMethodParamRemover $privateMethodParamRemover,
         private readonly PhpAttributeAnalyzer $phpAttributeAnalyzer,
+        private readonly AstResolver $astResolver,
+        private readonly ReflectionResolver $reflectionResolver,
     ) {
     }
 
@@ -86,6 +93,11 @@ CODE_SAMPLE
                 continue;
             }
 
+            // a trait's abstract method requires the same signature
+            if ($this->isRequiredByAbstractTraitMethod($classMethod)) {
+                continue;
+            }
+
             if ($this->privateMethodParamRemover->removeParams($node, $classMethod, $unusedParameters)) {
                 $hasChanged = true;
             }
@@ -96,5 +108,31 @@ CODE_SAMPLE
         }
 
         return null;
+    }
+
+    private function isRequiredByAbstractTraitMethod(ClassMethod $classMethod): bool
+    {
+        $classReflection = $this->reflectionResolver->resolveClassReflection($classMethod);
+        if (! $classReflection instanceof ClassReflection) {
+            return false;
+        }
+
+        foreach ($this->astResolver->parseClassReflectionTraits($classReflection) as $trait) {
+            if (! $trait instanceof Trait_) {
+                continue;
+            }
+
+            foreach ($trait->getMethods() as $traitClassMethod) {
+                if (! $traitClassMethod->isAbstract()) {
+                    continue;
+                }
+
+                if ($this->isName($traitClassMethod, $classMethod->name->toString())) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
