@@ -7,6 +7,9 @@ namespace Rector\Bootstrap;
 use Rector\ValueObject\Bootstrap\BootstrapConfigs;
 use Webmozart\Assert\Assert;
 
+/**
+ * @see \Rector\Tests\Bootstrap\RectorConfigsResolverTest
+ */
 final class RectorConfigsResolver
 {
     public const string DEFAULT_CONFIG_FILE = 'rector.php';
