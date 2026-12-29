@@ -10,7 +10,6 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/src'
     ])
-    ->withoutParallel()
     ->withRules([
         StringClassNameToClassConstantRector::class,
         RemovePhpVersionIdCheckRector::class,
