@@ -23,6 +23,13 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class ExplicitAttributeNamedArgsRector extends AbstractRector implements MinPhpVersionInterface
 {
+    /**
+     * PHP's own attributes with arguments, clear enough without names
+     *
+     * @var string[]
+     */
+    private const array NATIVE_ATTRIBUTES = ['Attribute', 'Deprecated', 'NoDiscard'];
+
     public function __construct(
         private readonly ReflectionResolver $reflectionResolver
     ) {
@@ -67,6 +74,10 @@ CODE_SAMPLE
     {
         // no arguments to name
         if ($node->args === []) {
+            return null;
+        }
+
+        if ($this->isNames($node->name, self::NATIVE_ATTRIBUTES)) {
             return null;
         }
 
