@@ -18,6 +18,11 @@ env:
     # see https://github.com/composer/composer/issues/9368#issuecomment-718112361
     COMPOSER_ROOT_VERSION: "dev-main"
 
+# a new push to a pull request cancels the previous run, every commit on main runs to the end
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
     end_to_end:
         runs-on: ubuntu-latest
