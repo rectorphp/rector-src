@@ -28,13 +28,6 @@ jobs:
                     - rectorphp/rector-doctrine
                     - rectorphp/rector-downgrade-php
                     - driftingly/rector-laravel
-                actions:
-                    -
-                        name: 'Unit Tests'
-                        run: vendor/bin/phpunit
-                    -
-                        name: 'PHPStan'
-                        run: vendor/bin/phpstan
 
         steps:
             # see https://github.com/actions/checkout#usage
@@ -59,4 +52,11 @@ jobs:
 
             -   run: composer install --ansi
 
-            -   run: ${{ matrix.actions.run }}
+            -
+                parallel:
+                    -
+                        name: 'Unit Tests'
+                        run: vendor/bin/phpunit
+                    -
+                        name: 'PHPStan'
+                        run: vendor/bin/phpstan
