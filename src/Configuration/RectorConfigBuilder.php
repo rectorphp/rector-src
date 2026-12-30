@@ -733,6 +733,7 @@ final class RectorConfigBuilder
         bool $behat = false,
         bool $codeception = false,
         bool $livewire = false,
+        bool $carbon = false,
     ): self {
         if (func_num_args() === 0) {
             return $this->withComposerBased(...$this->resolveInstalledComposerBasedPackages());
@@ -783,6 +784,11 @@ final class RectorConfigBuilder
         if ($livewire) {
             // also part of the Laravel set, this one is for upgrading Livewire alone
             $this->sets[] = LivewireSetList::COMPOSER_BASED;
+        }
+
+        if ($carbon || $laravel) {
+            // Laravel always installs Carbon; every rule inside is bound to the installed Carbon version on its own
+            $this->sets[] = SetList::CARBON_COMPOSER_BASED;
         }
 
         // deprecated, no longer applied - it only added named args to 2 methods of a single package

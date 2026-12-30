@@ -121,5 +121,8 @@ final class ComposerBasedTriggerPackages
         'livewire' => [
             'livewire/livewire',
         ],
+        'carbon' => [
+            'nesbot/carbon',
+        ],
     ];
 }

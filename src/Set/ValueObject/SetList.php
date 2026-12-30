@@ -27,6 +27,8 @@ final class SetList
 
     public const string CARBON = __DIR__ . '/../../../config/set/datetime-to-carbon.php';
 
+    public const string CARBON_COMPOSER_BASED = __DIR__ . '/../../../config/set/carbon/composer-based.php';
+
     public const string BEHAT_ANNOTATIONS_TO_ATTRIBUTES = __DIR__ . '/../../../config/set/behat-annotations-to-attributes.php';
 
     public const string BEHAT_COMPOSER_BASED = __DIR__ . '/../../../config/set/behat-composer-based.php';

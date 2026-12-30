@@ -33,6 +33,7 @@ $composerBasedSetFiles = [
     'behat' => SetList::BEHAT_COMPOSER_BASED,
     'codeception' => CodeceptionSetList::COMPOSER_BASED,
     'livewire' => LivewireSetList::COMPOSER_BASED,
+    'carbon' => SetList::CARBON_COMPOSER_BASED,
 ];
 
 // drupal-rector is not required here, so its set cannot be read
