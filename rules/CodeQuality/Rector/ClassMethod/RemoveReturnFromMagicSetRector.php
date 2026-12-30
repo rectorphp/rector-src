@@ -89,7 +89,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $lastStmt = $node->stmts[array_key_last($node->stmts)];
+        $lastStmt = array_last($node->stmts);
         $isLastStmtReturnedExpr = $lastStmt instanceof Return_ && $lastStmt->expr instanceof Expr;
 
         if (! $this->removeReturnedExprs($node)) {

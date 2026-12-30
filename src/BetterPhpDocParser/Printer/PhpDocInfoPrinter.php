@@ -128,7 +128,7 @@ final readonly class PhpDocInfoPrinter
                 : null;
 
             $followsRemovedNode = $position !== null && $position > $previousPosition + 1;
-            $followsEmptyLineOrOpener = $children === [] || $this->isEmptyLine($children[array_key_last($children)]);
+            $followsEmptyLineOrOpener = $children === [] || $this->isEmptyLine(array_last($children));
             if ($followsRemovedNode && $followsEmptyLineOrOpener && $this->isEmptyLine($phpDocChildNode)) {
                 $previousPosition = $position;
                 continue;
@@ -154,13 +154,13 @@ final readonly class PhpDocInfoPrinter
     private function removeTrailingEmptyLines(PhpDocNode $phpDocNode, PhpDocNode $originalPhpDocNode): PhpDocNode
     {
         $originalChildren = $originalPhpDocNode->children;
-        $lastOriginalChildNode = $originalChildren === [] ? null : $originalChildren[array_key_last($originalChildren)];
+        $lastOriginalChildNode = $originalChildren === [] ? null : array_last($originalChildren);
         if ($this->isEmptyLine($lastOriginalChildNode)) {
             return $phpDocNode;
         }
 
         $children = $phpDocNode->children;
-        while ($children !== [] && $this->isEmptyLine($children[array_key_last($children)])) {
+        while ($children !== [] && $this->isEmptyLine(array_last($children))) {
             array_pop($children);
         }
 

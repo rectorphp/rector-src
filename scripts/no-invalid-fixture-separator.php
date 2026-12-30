@@ -64,7 +64,7 @@ final readonly class InvalidFixtureSeparatorDetector
     }
 }
 
-$testDirectories = array_slice($argv, 1);
+$testDirectories = array_slice($_SERVER['argv'], 1);
 if ($testDirectories === []) {
     $testDirectories = [__DIR__ . '/../tests', __DIR__ . '/../rules-tests'];
 }

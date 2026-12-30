@@ -160,15 +160,17 @@ final readonly class StaticTypeMapper
 
         $genericTypeNodes = array_map($this->styleTypeNode(...), $typeNode->genericTypes);
         if ($typeNode->type instanceof IdentifierTypeNode && $typeNode->type->name === 'array' && $this->isArrayOfItemsOnly($genericTypeNodes)) {
-            $itemTypeNode = $genericTypeNodes[array_key_last($genericTypeNodes)];
-            if (! $itemTypeNode instanceof UnionTypeNode) {
-                return new ArrayTypeNode($itemTypeNode);
+            $itemTypeNode = array_last($genericTypeNodes);
+            if ($itemTypeNode instanceof UnionTypeNode) {
+                return new UnionTypeNode(array_map(
+                    static fn (TypeNode $unionedTypeNode): ArrayTypeNode => new ArrayTypeNode($unionedTypeNode),
+                    $itemTypeNode->types
+                ));
             }
 
-            return new UnionTypeNode(array_map(
-                static fn (TypeNode $unionedTypeNode): ArrayTypeNode => new ArrayTypeNode($unionedTypeNode),
-                $itemTypeNode->types
-            ));
+            if ($itemTypeNode instanceof TypeNode) {
+                return new ArrayTypeNode($itemTypeNode);
+            }
         }
 
         $typeNode->genericTypes = $genericTypeNodes;
@@ -187,7 +189,7 @@ final readonly class StaticTypeMapper
             return false;
         }
 
-        $itemTypeNode = $genericTypeNodes[array_key_last($genericTypeNodes)];
+        $itemTypeNode = array_last($genericTypeNodes);
         $itemTypeNodes = $itemTypeNode instanceof UnionTypeNode ? $itemTypeNode->types : [$itemTypeNode];
 
         foreach ($itemTypeNodes as $singleItemTypeNode) {

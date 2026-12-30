@@ -164,8 +164,9 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
                 }
 
                 $variableName = $this->resolveBaseVariableName($arg->value);
-                if ($variableName !== null) {
-                    $this->dynamicCallArgNamesStack[array_key_last($this->dynamicCallArgNamesStack)][] = $variableName;
+                $lastStackKey = array_key_last($this->dynamicCallArgNamesStack);
+                if ($variableName !== null && $lastStackKey !== null) {
+                    $this->dynamicCallArgNamesStack[$lastStackKey][] = $variableName;
                 }
             }
         }
@@ -192,11 +193,12 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
     private function rememberByRefVariable(Expr $expr): void
     {
         $variableName = $this->resolveBaseVariableName($expr);
-        if ($variableName === null) {
+        $lastStackKey = array_key_last($this->byRefVariableNamesStack);
+        if ($variableName === null || $lastStackKey === null) {
             return;
         }
 
-        $this->byRefVariableNamesStack[array_key_last($this->byRefVariableNamesStack)][] = $variableName;
+        $this->byRefVariableNamesStack[$lastStackKey][] = $variableName;
     }
 
     private function resolveBaseVariableName(Expr $expr): ?string
