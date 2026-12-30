@@ -7,10 +7,13 @@ namespace Rector\Php80\Rector\Catch_;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\NodeVisitor;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
+use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
@@ -26,7 +29,8 @@ final class RemoveUnusedVariableInCatchRector extends AbstractRector implements 
 {
     public function __construct(
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer
+        private readonly ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer,
+        private readonly SimpleCallableNodeTraverser $simpleCallableNodeTraverser
     ) {
     }
 
@@ -85,7 +89,7 @@ CODE_SAMPLE
         );
 
         $caughtVars = [];
-        foreach ($catches as $catch) {
+        foreach ($this->betterNodeFinder->findInstancesOf($node->stmts, [Catch_::class]) as $catch) {
             if ($catch->var instanceof Variable) {
                 $caughtVars[] = $catch->var;
             }
@@ -99,14 +103,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            // any use in the scope counts, as try/catch can be in a loop or nested in other stmts
-            $isUsed = (bool) $this->betterNodeFinder->findFirst(
-                $node->stmts,
-                fn (Node $subNode): bool => ! in_array($subNode, $caughtVars, true)
-                    && $this->exprUsedInNodeAnalyzer->isUsed($subNode, $caughtVar)
-            );
-
-            if ($isUsed) {
+            if ($this->isCaughtVarUsed($node->stmts, $catch, $caughtVar, $caughtVars)) {
                 continue;
             }
 
@@ -124,5 +121,58 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_80;
+    }
+
+    /**
+     * Any use in the scope counts, as try/catch can be in a loop or nested in other stmts
+     *
+     * @param Stmt[] $stmts
+     * @param Variable[] $caughtVars
+     */
+    private function isCaughtVarUsed(array $stmts, Catch_ $catch, Variable $caughtVar, array $caughtVars): bool
+    {
+        $isUsed = false;
+
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable(
+            $stmts,
+            function (Node $subNode) use ($catch, $caughtVar, $caughtVars, &$isUsed): ?int {
+                if ($subNode instanceof Catch_ && $this->isOverridingCatch($subNode, $catch, $caughtVar)) {
+                    return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+                }
+
+                if (in_array($subNode, $caughtVars, true)) {
+                    return null;
+                }
+
+                if (! $this->exprUsedInNodeAnalyzer->isUsed($subNode, $caughtVar)) {
+                    return null;
+                }
+
+                $isUsed = true;
+                return NodeVisitor::STOP_TRAVERSAL;
+            }
+        );
+
+        return $isUsed;
+    }
+
+    /**
+     * Another catch sets the same variable to its own exception, so uses inside never get the current one
+     */
+    private function isOverridingCatch(Catch_ $otherCatch, Catch_ $catch, Variable $caughtVar): bool
+    {
+        if (! $otherCatch->var instanceof Variable) {
+            return false;
+        }
+
+        if (! $this->nodeComparator->areNodesEqual($otherCatch->var, $caughtVar)) {
+            return false;
+        }
+
+        // the current catch or its parent one
+        return ! $this->betterNodeFinder->findFirst(
+            $otherCatch,
+            static fn (Node $subNode): bool => $subNode === $catch
+        ) instanceof Node;
     }
 }
