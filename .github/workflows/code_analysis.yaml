@@ -11,11 +11,26 @@ env:
     COMPOSER_ROOT_VERSION: "dev-main"
 
 jobs:
-    code_analysis:
-        strategy:
-            fail-fast: false
-            matrix:
-                actions:
+    code_checks:
+        name: Code Checks
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+
+        steps:
+            -   uses: actions/checkout@v5
+
+            # see https://github.com/shivammathur/setup-php
+            -
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: 8.4
+                    coverage: none
+
+            -   uses: "ramsey/composer-install@v4"
+
+            # read-only checks, safe to run at the same time
+            -
+                parallel:
                     -
                         name: 'Composer Validate'
                         run: composer validate --ansi
@@ -29,10 +44,6 @@ jobs:
                         run: php preload.php
 
                     -
-                        name: 'PHPStan'
-                        run: vendor/bin/phpstan analyse --ansi
-
-                    -
                         name: 'Avoid duplicate short class names'
                         run: php scripts/unique-rector-short-class-name.php
 
@@ -42,7 +53,7 @@ jobs:
 
                     -
                         name: 'Help and Version'
-                        run:
+                        run: |
                             bin/rector --help
                             bin/rector --version
 
@@ -62,12 +73,6 @@ jobs:
                     -
                         name: 'Finalize classes'
                         run: vendor/bin/swiss-knife finalize-classes src tests rules --dry-run --skip-file="src/PhpParser/Node/FileNode.php"
-
-                    -
-                        name: 'Composer-based trigger packages are up to date'
-                        run: |
-                            php scripts/generate-composer-based-trigger-packages.php
-                            git diff --exit-code src/Configuration/ComposerBasedTriggerPackages.php
 
                     -
                         name: 'Attributes sets are covered by composer-based sets'
@@ -97,12 +102,19 @@ jobs:
                             exit $status
 
                     -
-                        name: "PHP Linter"
-                        run: |
-                            composer require php-parallel-lint/php-parallel-lint --ansi
-                            vendor/bin/parallel-lint src bin/rector config tests rules --colors
+                        name: 'PHP Linter'
+                        run: vendor/bin/parallel-lint src bin/rector config tests rules --colors
 
-        name: ${{ matrix.actions.name }}
+            # writes to src, so it must run after the checks that read it
+            -
+                name: 'Composer-based trigger packages are up to date'
+                if: ${{ !cancelled() }}
+                run: |
+                    php scripts/generate-composer-based-trigger-packages.php
+                    git diff --exit-code src/Configuration/ComposerBasedTriggerPackages.php
+
+    phpstan:
+        name: PHPStan
         runs-on: ubuntu-latest
         timeout-minutes: 10
 
@@ -118,4 +130,4 @@ jobs:
 
             -   uses: "ramsey/composer-install@v4"
 
-            -   run: ${{ matrix.actions.run }}
+            -   run: vendor/bin/phpstan analyse --ansi
