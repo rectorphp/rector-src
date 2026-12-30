@@ -75,7 +75,7 @@ final readonly class RegexMatcher
             return null;
         }
 
-        $lastPart = $interpolatedString->parts[array_key_last($interpolatedString->parts)];
+        $lastPart = array_last($interpolatedString->parts);
         if (! $lastPart instanceof InterpolatedStringPart) {
             return null;
         }

@@ -874,7 +874,7 @@ final class BetterStandardPrinter extends Standard
             return null;
         }
 
-        $lastOrigParam = $origParams[array_key_last($origParams)] ?? null;
+        $lastOrigParam = array_last($origParams) ?? null;
         if (! $lastOrigParam instanceof Param) {
             return null;
         }

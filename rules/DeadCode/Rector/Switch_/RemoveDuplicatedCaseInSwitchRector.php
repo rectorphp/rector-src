@@ -125,7 +125,7 @@ CODE_SAMPLE
         $fallThroughCasesKeys = $this->resolveFallThroughCasesKeys($switch);
 
         // cases after the default are not seen as cases between, once a group moved to the default
-        $isDefaultLast = ! $switch->cases[array_key_last($switch->cases)]->cond instanceof Expr;
+        $isDefaultLast = ! array_last($switch->cases)?->cond instanceof Expr;
 
         /** @var int[] $emptyCasesKeys cases without stmts right above the outer case, they run its stmts */
         $emptyCasesKeys = [];
@@ -224,7 +224,7 @@ CODE_SAMPLE
 
             $this->hasChanged = true;
 
-            $equalCases[array_key_last($equalCases)]->stmts = $outerCase->stmts;
+            array_last($equalCases)->stmts = $outerCase->stmts;
             $outerCase->stmts = [];
 
             if ($anchorKey === $outerCaseKey) {
@@ -292,7 +292,7 @@ CODE_SAMPLE
                 $fallThroughCasesKeys[] = $key;
             }
 
-            $isPreviousFallingThrough = ! $this->isTerminatingStmt($case->stmts[array_key_last($case->stmts)]);
+            $isPreviousFallingThrough = ! $this->isTerminatingStmt(array_last($case->stmts));
         }
 
         return $fallThroughCasesKeys;

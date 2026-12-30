@@ -28,8 +28,8 @@ jobs:
             -
                 uses: shivammathur/setup-php@v2
                 with:
-                    # PHP 8.4 is required, so Rector's code is PHP 8.4 compatible even after refactoring
-                    php-version: 8.4
+                    # PHP 8.5 is required, so Rector's code is PHP 8.5 compatible even after refactoring
+                    php-version: 8.5
                     coverage: none
 
             -   run: composer install --no-progress --ansi

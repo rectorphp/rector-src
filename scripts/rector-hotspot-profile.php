@@ -298,7 +298,7 @@ function option(array $argv, string $name, ?string $default): ?string
     return $default;
 }
 
-$projectDirectory = option($argv, 'project', null);
+$projectDirectory = option($_SERVER['argv'], 'project', null);
 if ($projectDirectory === null || ! is_dir($projectDirectory)) {
     fwrite(STDERR, "--project=PATH is required and must be a directory\n");
     exit(1);
@@ -311,10 +311,10 @@ if (phpversion('xdebug') === false) {
 
 $profiler = new HotspotProfiler(
     rtrim($projectDirectory, '/'),
-    (string) option($argv, 'bin', __DIR__ . '/../bin/rector'),
-    (int) option($argv, 'top', '30'),
-    (string) option($argv, 'filter', '^Rector\\\\'),
-    option($argv, 'keep', null) !== null,
+    (string) option($_SERVER['argv'], 'bin', __DIR__ . '/../bin/rector'),
+    (int) option($_SERVER['argv'], 'top', '30'),
+    (string) option($_SERVER['argv'], 'filter', '^Rector\\\\'),
+    option($_SERVER['argv'], 'keep', null) !== null,
 );
 
 $profiler->run();

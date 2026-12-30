@@ -243,7 +243,7 @@ final class EregToPcreTransformer
                         break;
                     }
 
-                    if (ord($a) > ord($b)) {
+                    if (ord($a[0]) > ord($b[0])) {
                         $errorMessage = sprintf('an invalid character range %d-%d"', (int) $a, (int) $b);
                         throw new InvalidEregException($errorMessage);
                     }

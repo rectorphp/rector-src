@@ -169,11 +169,12 @@ CODE_SAMPLE
                 continue;
             }
 
-            if (! isset(self::PREVIOUS_TO_NEW_FUNCTIONS[$this->getName($stmt->expr)])) {
+            $functionName = $this->getName($stmt->expr);
+            if ($functionName === null || ! isset(self::PREVIOUS_TO_NEW_FUNCTIONS[$functionName])) {
                 continue;
             }
 
-            $newName = self::PREVIOUS_TO_NEW_FUNCTIONS[$this->getName($stmt->expr)];
+            $newName = self::PREVIOUS_TO_NEW_FUNCTIONS[$functionName];
             $keyFuncCall->name = new Name($newName);
 
             $this->changeNextKeyCall($stmtsAware, $key + 2, $resetOrEndFuncCall, $keyFuncCall->name);
