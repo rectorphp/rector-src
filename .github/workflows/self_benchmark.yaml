@@ -1,9 +1,10 @@
 # Runs scripts/rector-ab-benchmark.php on Rector's own rules/ with the base branch and with the pull request,
-# and puts the A/B table in the job summary
+# and puts the A/B table in the job summary. Add the "benchmark" label to a pull request to run it
 name: Self Benchmark
 
 on:
     pull_request:
+        types: [opened, synchronize, reopened, labeled]
         branches:
             - main
 
@@ -12,6 +13,7 @@ env:
 
 jobs:
     self_benchmark:
+        if: contains(github.event.pull_request.labels.*.name, 'benchmark')
         runs-on: ubuntu-latest
         timeout-minutes: 40
 
