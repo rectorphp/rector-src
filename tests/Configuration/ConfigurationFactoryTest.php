@@ -119,6 +119,49 @@ final class ConfigurationFactoryTest extends AbstractLazyTestCase
         $this->assertNotSame($firstOrderHash, SimpleParameterProvider::hashForCacheInvalidation());
     }
 
+    public function testObjectsSharedInConfigurationAreHashedOnce(): void
+    {
+        // every level doubles the number of paths to the first object, so walking all of them would never finish
+        $sharedObject = new stdClass();
+        $sharedObject->name = 'first';
+        $rootObject = $sharedObject;
+        for ($i = 0; $i < 50; ++$i) {
+            $parentObject = new stdClass();
+            $parentObject->left = $rootObject;
+            $parentObject->right = $rootObject;
+            $rootObject = $parentObject;
+        }
+
+        SimpleParameterProvider::setParameter(Option::RULE_CONFIGURATIONS, [
+            'SomeRector' => [$rootObject],
+        ]);
+        $originalHash = SimpleParameterProvider::hashForCacheInvalidation();
+        $this->assertSame($originalHash, SimpleParameterProvider::hashForCacheInvalidation());
+
+        $sharedObject->name = 'second';
+        $this->assertNotSame($originalHash, SimpleParameterProvider::hashForCacheInvalidation());
+    }
+
+    public function testRepeatedObjectsOfSameClassAreToldApartInHash(): void
+    {
+        $firstObject = new stdClass();
+        $firstObject->name = 'first';
+
+        $secondObject = new stdClass();
+        $secondObject->name = 'second';
+
+        SimpleParameterProvider::setParameter(Option::RULE_CONFIGURATIONS, [
+            'SomeRector' => [$firstObject, $secondObject, $firstObject],
+        ]);
+        $firstRepeatedHash = SimpleParameterProvider::hashForCacheInvalidation();
+
+        SimpleParameterProvider::setParameter(Option::RULE_CONFIGURATIONS, [
+            'SomeRector' => [$firstObject, $secondObject, $secondObject],
+        ]);
+
+        $this->assertNotSame($firstRepeatedHash, SimpleParameterProvider::hashForCacheInvalidation());
+    }
+
     /**
      * @param string[] $paths
      */
