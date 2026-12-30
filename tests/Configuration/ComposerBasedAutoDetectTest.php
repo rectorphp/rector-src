@@ -13,6 +13,7 @@ use Rector\Set\ValueObject\CodeceptionSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Set\TwigSetList;
+use RectorLaravel\Set\LaravelSetList;
 use RectorLaravel\Set\Packages\Livewire\LivewireSetList;
 use ReflectionClass;
 use ReflectionMethod;
@@ -48,6 +49,7 @@ final class ComposerBasedAutoDetectTest extends TestCase
                 SymfonySetList::COMPOSER_BASED,
                 SetList::BEHAT_COMPOSER_BASED,
                 CodeceptionSetList::COMPOSER_BASED,
+                SetList::CARBON_COMPOSER_BASED,
             ],
             $this->readSets($rectorConfigBuilder)
         );
@@ -77,6 +79,25 @@ final class ComposerBasedAutoDetectTest extends TestCase
             ->withComposerBased(livewire: true);
 
         $this->assertSame([LivewireSetList::COMPOSER_BASED], $this->readSets($rectorConfigBuilder));
+    }
+
+    public function testCarbonArgumentLoadsOnlyCarbonSet(): void
+    {
+        $rectorConfigBuilder = new RectorConfigBuilder()
+            ->withComposerBased(carbon: true);
+
+        $this->assertSame([SetList::CARBON_COMPOSER_BASED], $this->readSets($rectorConfigBuilder));
+    }
+
+    public function testLaravelArgumentLoadsCarbonSet(): void
+    {
+        $rectorConfigBuilder = new RectorConfigBuilder()
+            ->withComposerBased(laravel: true);
+
+        $this->assertSame(
+            [LaravelSetList::COMPOSER_BASED, SetList::CARBON_COMPOSER_BASED],
+            $this->readSets($rectorConfigBuilder)
+        );
     }
 
     public function testExplicitFalseArgumentSkipsDetection(): void
