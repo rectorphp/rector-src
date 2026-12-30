@@ -8,11 +8,14 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Cast\Object_;
 use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\List_;
@@ -42,6 +45,10 @@ final class SplitDoubleAssignRector extends AbstractRector
     private const array SIDE_EFFECT_NODE_TYPES = [
         CallLike::class,
         Clone_::class,
+        // each run creates a new object
+        Object_::class,
+        Closure::class,
+        ArrowFunction::class,
         Assign::class,
         AssignOp::class,
         AssignRef::class,
