@@ -29,7 +29,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const CLASSES = 20;                 // classes in the parsed file
 const PROPERTY_COUNTS = [5, 20, 60]; // properties assigned in each constructor
-const REPEAT = 10;                  // outer repeats over the whole set
+const REPEAT = 4;                   // outer repeats over the whole set
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();

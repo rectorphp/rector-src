@@ -27,7 +27,7 @@ use Rector\Testing\TestingParser\TestingParser;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const METHODS = 150; // methods in the parsed class
+const METHODS = 50;  // methods in the parsed class
 const REPEAT = 40;   // outer repeats over the whole set
 
 $rectorConfig = (new LazyContainerFactory())->create();

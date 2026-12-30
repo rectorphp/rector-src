@@ -35,7 +35,7 @@ use Rector\Testing\TestingParser\TestingParser;
 require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 60;   // methods with dim fetch reads and writes
-const REPEAT = 200;   // outer repeats over the whole file
+const REPEAT = 60;    // outer repeats over the whole file
 
 $rectorConfig = new LazyContainerFactory()->create();
 $rectorConfig->boot();

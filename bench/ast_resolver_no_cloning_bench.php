@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Benchmark for AstResolver parsing of reflected class files.
  *
- * Resolves every class under src/ through AstResolver::resolveClassFromName(), which parses
+ * Resolves every class under src/PhpParser/Node through AstResolver::resolveClassFromName(), which parses
  * and scope-decorates each file once and caches the stmts. The cache is reset between repeats
  * so every repeat re-parses. Measures CPU (user+sys) and the memory retained by the cache.
  *
@@ -27,7 +27,7 @@ $rectorConfig->boot();
 $astResolver = $rectorConfig->make(AstResolver::class);
 
 $classNames = [];
-$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../src/PhpParser'));
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../src/PhpParser/Node'));
 foreach ($iterator as $fileInfo) {
     if ($fileInfo->getExtension() !== 'php') {
         continue;
