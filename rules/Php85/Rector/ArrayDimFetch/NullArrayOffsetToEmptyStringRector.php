@@ -116,6 +116,11 @@ CODE_SAMPLE
             return null;
         }
 
+        // docblock can narrow null away, e.g. by conditional @return
+        if (! TypeCombinator::containsNull($this->getType($expr))) {
+            return null;
+        }
+
         return new Coalesce($expr, new String_(''));
     }
 }
