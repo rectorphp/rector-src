@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
 use PHPStan\Reflection\AttributeReflection;
+use PHPStan\Reflection\Callables\CallableParametersAcceptor;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\NodeNameResolver\NodeNameResolver;
 use Rector\NodeTypeResolver\NodeTypeResolver;
@@ -28,6 +29,10 @@ final readonly class NoDiscardCallAnalyzer
     public function isNoDiscardCall(Expr $expr): bool
     {
         if ($expr instanceof FuncCall) {
+            if ($expr->name instanceof Expr) {
+                return $this->isNoDiscardCallable($expr->name);
+            }
+
             $name = $this->nodeNameResolver->getName($expr);
             if ($name === null) {
                 return false;
@@ -78,6 +83,23 @@ final readonly class NoDiscardCallAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * Covers invokable objects, closures and first-class callables
+     */
+    private function isNoDiscardCallable(Expr $expr): bool
+    {
+        $callableType = $this->nodeTypeResolver->getType($expr);
+        if ($callableType->isCallable()->no()) {
+            return false;
+        }
+
+        return array_any(
+            $callableType->getCallableParametersAcceptors(ScopeFetcher::fetch($expr)),
+            fn (CallableParametersAcceptor $callableParametersAcceptor): bool => $callableParametersAcceptor->mustUseReturnValue()
+                ->yes()
+        );
     }
 
     /**
