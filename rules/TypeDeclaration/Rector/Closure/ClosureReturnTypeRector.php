@@ -105,7 +105,7 @@ CODE_SAMPLE
                 return NodeVisitor::DONT_TRAVERSE_CHILDREN;
             }
 
-            if ($node instanceof Variable && $this->variableAnalyzer->isUsedByReference($node)) {
+            if ($node instanceof Variable && $this->variableAnalyzer->isBoundByReference($node)) {
                 $hasByRefVariable = true;
                 return NodeVisitor::STOP_TRAVERSAL;
             }

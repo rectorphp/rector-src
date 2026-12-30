@@ -95,6 +95,11 @@ final class AttributeKey
 
     public const string IS_BYREF_VAR = 'is_byref_var';
 
+    /**
+     * The variable was passed before to a call by a dynamic name, that can accept it by reference
+     */
+    public const string IS_DYNAMIC_CALL_ARG_VAR = 'is_dynamic_call_arg_var';
+
     public const string IS_BEING_ASSIGNED = 'is_being_assigned';
 
     public const string IS_ASSIGN_OP_VAR = 'is_assign_op_var';

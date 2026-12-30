@@ -255,7 +255,7 @@ CODE_SAMPLE
     {
         return (bool) $this->betterNodeFinder->findFirst(
             $returnStatements,
-            fn (Node $node): bool => $node instanceof Variable && $this->variableAnalyzer->isUsedByReference($node)
+            fn (Node $node): bool => $node instanceof Variable && $this->variableAnalyzer->isBoundByReference($node)
         );
     }
 
