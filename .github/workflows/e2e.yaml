@@ -2,7 +2,7 @@
 # checkout to process "fixture" projects in e2e/ directory
 # to see if those can be processed successfully
 #
-# Every directory is a standalone job, so add only tests that need real parallel workers here.
+# Add only tests that need real parallel workers here.
 # Anything else belongs to PHPUnit, e.g. tests/Console/ConsoleApplication
 name: End to End tests
 
@@ -22,41 +22,43 @@ jobs:
     end_to_end:
         runs-on: ubuntu-latest
         timeout-minutes: 3
-        strategy:
-            fail-fast: false
-            matrix:
-                php_version: ['8.4']
-                directory:
-                    - 'e2e/parallel-unused-skips'
-                    - 'e2e/parallel-reflection-resolver'
-                    - 'e2e/parallel-worker-respawn'
-                    - 'e2e/parallel-unfinished-jobs'
-                    - 'e2e/parallel-system-errors-limit'
 
-        name: End to end test - ${{ matrix.directory }}
+        name: End to end tests
 
         steps:
             -   uses: actions/checkout@v5
 
             -   uses: shivammathur/setup-php@v2
                 with:
-                    php-version: ${{ matrix.php_version }}
+                    php-version: 8.4
                     coverage: none
 
-            # run in root rector-src
-            -   run: composer install --ansi
+            -   uses: "ramsey/composer-install@v4"
 
-            # run in e2e subdir
-            -
-                run: composer install --ansi
-                working-directory: ${{ matrix.directory }}
+            # "!cancelled()" runs every test, even if a previous one failed
 
             # tests parallel aggregation of used skips for ->reportUnusedSkips()
             -   run: php ../e2eTestRunner.php --config custom/config/rector.php
-                working-directory: ${{ matrix.directory }}
-                if: ${{ matrix.directory == 'e2e/parallel-unused-skips' }}
+                name: parallel-unused-skips
+                if: ${{ !cancelled() }}
+                working-directory: e2e/parallel-unused-skips
 
-            # run e2e test
             -   run: php ../e2eTestRunner.php
-                working-directory: ${{ matrix.directory }}
-                if: ${{ matrix.directory != 'e2e/parallel-unused-skips' }}
+                name: parallel-reflection-resolver
+                if: ${{ !cancelled() }}
+                working-directory: e2e/parallel-reflection-resolver
+
+            -   run: php ../e2eTestRunner.php
+                name: parallel-worker-respawn
+                if: ${{ !cancelled() }}
+                working-directory: e2e/parallel-worker-respawn
+
+            -   run: php ../e2eTestRunner.php
+                name: parallel-unfinished-jobs
+                if: ${{ !cancelled() }}
+                working-directory: e2e/parallel-unfinished-jobs
+
+            -   run: php ../e2eTestRunner.php
+                name: parallel-system-errors-limit
+                if: ${{ !cancelled() }}
+                working-directory: e2e/parallel-system-errors-limit
