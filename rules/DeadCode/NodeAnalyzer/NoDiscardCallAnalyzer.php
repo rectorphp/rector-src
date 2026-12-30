@@ -28,11 +28,11 @@ final readonly class NoDiscardCallAnalyzer
 
     public function isNoDiscardCall(Expr $expr): bool
     {
-        if ($expr instanceof FuncCall && $expr->name instanceof Expr) {
-            return $this->isNoDiscardCallable($expr->name);
-        }
-
         if ($expr instanceof FuncCall) {
+            if ($expr->name instanceof Expr) {
+                return $this->isNoDiscardCallable($expr->name);
+            }
+
             $name = $this->nodeNameResolver->getName($expr);
             if ($name === null) {
                 return false;
