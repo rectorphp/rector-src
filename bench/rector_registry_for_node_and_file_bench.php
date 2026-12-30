@@ -41,7 +41,7 @@ use Rector\VersionBonding\PhpVersionedFilter;
 require __DIR__ . '/../vendor/autoload.php';
 
 const PASSES = 3;   // fixpoint passes over the same file
-const REPEAT = 20;  // outer repeats, each with a fresh file
+const REPEAT = 6;   // outer repeats, each with a fresh file
 
 $rectorConfig = new LazyContainerFactory()->create();
 $rectorConfig->boot();

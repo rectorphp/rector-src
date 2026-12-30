@@ -24,7 +24,7 @@ use Rector\Testing\TestingParser\TestingParser;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const REPEAT = 200;
+const REPEAT = 50;
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();

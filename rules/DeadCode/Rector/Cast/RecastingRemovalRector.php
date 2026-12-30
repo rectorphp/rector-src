@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rector\DeadCode\Rector\Cast;
 
+use PhpParser\Node\VariadicPlaceholder;
+use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -231,14 +233,7 @@ CODE_SAMPLE
         if (! $scope->getNativeType($funcCall) instanceof MixedType) {
             return false;
         }
-
-        foreach ($funcCall->args as $arg) {
-            if ($arg instanceof Arg && ! $scope->getType($arg->value)->equals($scope->getNativeType($arg->value))) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($funcCall->args, fn(Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg && ! $scope->getType($arg->value)->equals($scope->getNativeType($arg->value)));
     }
 
     private function shouldSkip(Expr $expr): bool

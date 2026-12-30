@@ -28,7 +28,7 @@ use Rector\PhpParser\Comparing\NodeComparator;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const REPEAT = 200000;
+const REPEAT = 50000;
 
 $rectorConfig = (new LazyContainerFactory())->create();
 

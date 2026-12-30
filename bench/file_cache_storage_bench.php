@@ -20,8 +20,8 @@ use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const ENTRIES = 5000;
-const REPEAT = 10;
+const ENTRIES = 1000;
+const REPEAT = 3;
 
 $cpuSeconds = static function (): float {
     $usage = getrusage();

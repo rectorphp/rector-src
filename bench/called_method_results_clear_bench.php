@@ -33,7 +33,7 @@ use Rector\Testing\TestingParser\TestingParser;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-const FILES = 20;   // files per repeat, each with its own class names
+const FILES = 10;   // files per repeat, each with its own class names
 const METHODS = 15; // methods of the trait and of the refreshed class
 const REPEAT = 5;   // outer repeats over the whole set
 

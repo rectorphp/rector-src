@@ -33,7 +33,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 100; // class methods per file, the tag is resolved once for each
 const USES = 30;     // extra use imports in the "imported" file
-const REPEAT = 100;  // outer repeats over the whole set
+const REPEAT = 25;   // outer repeats over the whole set
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();

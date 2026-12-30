@@ -33,7 +33,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 50;   // methods in the parsed file
 const LOOPS = 2;      // loops in each else, each one reading what the former stmts assign
-const REPEAT = 10;    // outer repeats over the whole set
+const REPEAT = 4;     // outer repeats over the whole set
 
 $rectorConfig = (new LazyContainerFactory())->create();
 $rectorConfig->boot();
