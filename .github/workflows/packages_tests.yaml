@@ -57,6 +57,14 @@ jobs:
                 run: composer require rector/rector-src dev-main#${{github.event.pull_request.head.sha}} --no-update
                 if: ${{ github.event_name == 'pull_request' }}
 
-            -   run: composer install --ansi
+            -
+                id: week
+                run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
+            # the pull request commit in composer.json would create a new cache on every push, so use a weekly key
+            -
+                uses: "ramsey/composer-install@v4"
+                with:
+                    custom-cache-key: packages-tests-${{ matrix.repository_name }}-${{ steps.week.outputs.week }}
 
             -   run: ${{ matrix.actions.run }}

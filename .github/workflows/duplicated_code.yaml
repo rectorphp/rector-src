@@ -23,7 +23,7 @@ jobs:
                     php-version: 8.4
                     coverage: none
 
-            -   run: composer install --no-progress --ansi
+            -   uses: "ramsey/composer-install@v4"
 
             # fails when a large copy-pasted block (>= 150 tokens) is added
             -   run: composer duplicated-code
