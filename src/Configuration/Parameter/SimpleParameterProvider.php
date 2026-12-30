@@ -7,6 +7,7 @@ namespace Rector\Configuration\Parameter;
 use Rector\Configuration\Option;
 use Rector\Exception\ShouldNotHappenException;
 use Rector\Skipper\FileSystem\PathNormalizer;
+use SplObjectStorage;
 use Webmozart\Assert\Assert;
 
 final class SimpleParameterProvider
@@ -177,7 +178,7 @@ final class SimpleParameterProvider
 
         ksort($strictParameters);
 
-        return sha1(serialize(self::canonicalizeObjects($strictParameters, [])));
+        return sha1(serialize(self::canonicalizeObjects($strictParameters, new SplObjectStorage())));
     }
 
     /**
@@ -239,33 +240,36 @@ final class SimpleParameterProvider
      * declaring its properties in another order. The main process and the Turbo workers would then
      * hash the same configuration differently and keep clearing each other's cache.
      *
-     * @param array<int, true> $visitedObjectIds
+     * Each object is expanded only once, then referred to by its position. Rule configuration can hold PHPStan types
+     * with a large graph of shared objects, expanding them on every path would never finish.
+     *
+     * @param SplObjectStorage<object, int> $visitedObjects
      */
-    private static function canonicalizeObjects(mixed $value, array $visitedObjectIds): mixed
+    private static function canonicalizeObjects(mixed $value, SplObjectStorage $visitedObjects): mixed
     {
         if (is_array($value)) {
-            return array_map(
-                static fn (mixed $item): mixed => self::canonicalizeObjects($item, $visitedObjectIds),
-                $value
-            );
+            foreach ($value as $key => $item) {
+                $value[$key] = self::canonicalizeObjects($item, $visitedObjects);
+            }
+
+            return $value;
         }
 
         if (! is_object($value)) {
             return $value;
         }
 
-        $objectId = spl_object_id($value);
-        if (isset($visitedObjectIds[$objectId])) {
-            return $value::class;
+        if ($visitedObjects->offsetExists($value)) {
+            return $value::class . '#' . $visitedObjects[$value];
         }
 
-        $visitedObjectIds[$objectId] = true;
+        $visitedObjects[$value] = $visitedObjects->count();
 
         $properties = (array) $value;
         ksort($properties);
 
         return [
-            $value::class => self::canonicalizeObjects($properties, $visitedObjectIds),
+            $value::class => self::canonicalizeObjects($properties, $visitedObjects),
         ];
     }
 
