@@ -32,7 +32,7 @@ use Rector\PhpParser\NodeVisitor\ContextNodeVisitor;
 require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 60;        // methods, each with nested loops, switch, try/catch
-const REPEAT = 200;        // outer repeats over the whole file
+const REPEAT = 80;         // outer repeats over the whole file
 
 $rectorConfig = new LazyContainerFactory()->create();
 $rectorConfig->boot();

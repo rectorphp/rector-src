@@ -31,7 +31,7 @@ use Rector\Testing\TestingParser\TestingParser;
 require __DIR__ . '/../vendor/autoload.php';
 
 const METHODS = 30;
-const REPEAT = 20;
+const REPEAT = 10;
 const ROUNDS = 5;         // timed rounds, the fastest is reported to filter out load noise
 
 $rectorConfig = (new LazyContainerFactory())->create();
