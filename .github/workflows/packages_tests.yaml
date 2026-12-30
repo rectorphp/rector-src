@@ -52,11 +52,12 @@ jobs:
 
             -   run: composer install --ansi
 
+            # not in parallel, the tests create temporary PHP files that PHPStan would scan
             -
-                parallel:
-                    -
-                        name: 'Unit Tests'
-                        run: vendor/bin/phpunit
-                    -
-                        name: 'PHPStan'
-                        run: vendor/bin/phpstan
+                name: 'PHPStan'
+                run: vendor/bin/phpstan
+
+            -
+                name: 'Unit Tests'
+                if: ${{ !cancelled() }}
+                run: vendor/bin/phpunit
