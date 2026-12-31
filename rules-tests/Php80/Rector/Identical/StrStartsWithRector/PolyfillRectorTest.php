@@ -18,7 +18,7 @@ final class PolyfillRectorTest extends AbstractRectorTestCase
 
     public static function provideData(): Iterator
     {
-        return self::yieldFilesFromDirectory(__DIR__ . '/Fixture');
+        return self::yieldFilesFromDirectory(__DIR__ . '/FixturePolyfill');
     }
 
     public function provideConfigFilePath(): string
