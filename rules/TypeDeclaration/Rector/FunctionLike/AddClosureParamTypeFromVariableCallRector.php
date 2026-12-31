@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rector\TypeDeclaration\Rector\FunctionLike;
 
+use PhpParser\Node\ClosureUse;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
@@ -264,13 +265,7 @@ CODE_SAMPLE
     private function isVariableInherited(FunctionLike $functionLike, string $variableName): bool
     {
         if ($functionLike instanceof Closure) {
-            foreach ($functionLike->uses as $closureUse) {
-                if ($this->isName($closureUse->var, $variableName)) {
-                    return true;
-                }
-            }
-
-            return false;
+            return array_any($functionLike->uses, fn(ClosureUse $closureUse): bool => $this->isName($closureUse->var, $variableName));
         }
 
         if (! $functionLike instanceof ArrowFunction) {
