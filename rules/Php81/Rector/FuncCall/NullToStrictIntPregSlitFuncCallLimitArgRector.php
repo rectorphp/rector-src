@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Rector\Php81\Rector\FuncCall;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Scalar\Int_;
 use Rector\NodeAnalyzer\ArgsAnalyzer;
+use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -21,7 +23,8 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 final class NullToStrictIntPregSlitFuncCallLimitArgRector extends AbstractRector implements MinPhpVersionInterface
 {
     public function __construct(
-        private readonly ArgsAnalyzer $argsAnalyzer
+        private readonly ArgsAnalyzer $argsAnalyzer,
+        private readonly ValueResolver $valueResolver
     ) {
     }
 
@@ -84,7 +87,10 @@ CODE_SAMPLE
             return null;
         }
 
-        $activeArg->value = new Int_(0);
+        // the value can still be changed in a way PHPStan does not see, e.g. by another closure or method call
+        $activeArg->value = $this->valueResolver->isNull($activeArg->value)
+            ? new Int_(0)
+            : new Coalesce($activeArg->value, new Int_(0));
 
         return $node;
     }

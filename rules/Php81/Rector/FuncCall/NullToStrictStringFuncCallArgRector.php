@@ -6,6 +6,7 @@ namespace Rector\Php81\Rector\FuncCall;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
@@ -14,6 +15,7 @@ use PHPStan\Reflection\Native\NativeFunctionReflection;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\NodeTypeResolver\PHPStan\ParametersAcceptorSelectorVariantsWrapper;
 use Rector\Php81\Enum\NameNullToStrictNullFunctionMap;
+use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -27,7 +29,8 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
 final class NullToStrictStringFuncCallArgRector extends AbstractRector implements MinPhpVersionInterface
 {
     public function __construct(
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly ValueResolver $valueResolver
     ) {
     }
 
@@ -102,7 +105,10 @@ CODE_SAMPLE
                 continue;
             }
 
-            $activeArg->value = new String_('');
+            // the value can still be changed in a way PHPStan does not see, e.g. by another closure or method call
+            $activeArg->value = $this->valueResolver->isNull($activeArg->value)
+                ? new String_('')
+                : new Coalesce($activeArg->value, new String_(''));
             $isChanged = true;
         }
 
