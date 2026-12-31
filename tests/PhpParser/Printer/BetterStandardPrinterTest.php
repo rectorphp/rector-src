@@ -213,14 +213,15 @@ PHP;
 
         $printed = $this->betterStandardPrinter->printFormatPreserving($newStmts, $oldStmts, $stmtsAndTokens->getTokens());
 
-        $this->assertSame(<<<'PHP'
+        $expected = <<<'PHP'
 <?php
 
 $response
     ->assertMovedPermanently()
     ->assertSee('foo');
-PHP
-            , str_replace("\r\n", "\n", $printed));
+PHP;
+
+        $this->assertSame(str_replace("\r\n", "\n", $expected), str_replace("\r\n", "\n", $printed));
     }
 
     /**
