@@ -7,6 +7,7 @@ namespace Rector\Php70\Rector\Ternary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Identical;
@@ -14,9 +15,14 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Isset_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -30,8 +36,22 @@ use Rector\VersionBonding\Contract\MinPhpVersionInterface;
  */
 final class TernaryToNullCoalescingRector extends AbstractRector implements MinPhpVersionInterface
 {
+    /**
+     * Change the value on each run, the ternary runs them twice and ?? only once
+     *
+     * @var array<class-string<Node>>
+     */
+    private const array REPEATED_CHANGE_NODE_TYPES = [
+        AssignOp::class,
+        PreInc::class,
+        PostInc::class,
+        PreDec::class,
+        PostDec::class,
+    ];
+
     public function __construct(
-        private readonly ValueResolver $valueResolver
+        private readonly ValueResolver $valueResolver,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -235,8 +255,12 @@ final class TernaryToNullCoalescingRector extends AbstractRector implements MinP
         return $this->nodeComparator->areNodesEqual($firstNode, $secondNode);
     }
 
-    private function createCoalesce(Expr $checkedExpr, Expr $fallbackExpr): Coalesce
+    private function createCoalesce(Expr $checkedExpr, Expr $fallbackExpr): ?Coalesce
     {
+        if ($this->betterNodeFinder->hasInstancesOf($checkedExpr, self::REPEATED_CHANGE_NODE_TYPES)) {
+            return null;
+        }
+
         if ($this->isExprParenthesized($this->getFile(), $checkedExpr)) {
             $checkedExpr->setAttribute(AttributeKey::WRAPPED_IN_PARENTHESES, true);
         }

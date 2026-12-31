@@ -12,6 +12,9 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Property;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\TypeNode;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -20,6 +23,7 @@ use PHPStan\Type\UnionType;
 use Rector\DeadCode\PhpDoc\Guard\TemplateTypeRemovalGuard;
 use Rector\NodeTypeResolver\TypeComparator\TypeComparator;
 use Rector\PHPStan\ScopeFetcher;
+use Rector\Reflection\ReflectionResolver;
 use Rector\StaticTypeMapper\StaticTypeMapper;
 
 final readonly class DeadVarTagValueNodeAnalyzer
@@ -28,6 +32,7 @@ final readonly class DeadVarTagValueNodeAnalyzer
         private TypeComparator $typeComparator,
         private StaticTypeMapper $staticTypeMapper,
         private TemplateTypeRemovalGuard $templateTypeRemovalGuard,
+        private ReflectionResolver $reflectionResolver,
     ) {
     }
 
@@ -85,7 +90,7 @@ final readonly class DeadVarTagValueNodeAnalyzer
                 return false;
             }
 
-            return ! $docType instanceof IntersectionType;
+            return ! $docType instanceof IntersectionType && ! $this->isTypeAlias($varTagValueNode->type, $node);
         }
 
         if ($propertyType instanceof ObjectType && $docType instanceof ObjectType) {
@@ -110,6 +115,20 @@ final readonly class DeadVarTagValueNodeAnalyzer
             TypeCombinator::removeNull($docType),
             $propertyType
         );
+    }
+
+    /**
+     * Name defined by @phpstan-type or @phpstan-import-type is mapped as unknown class
+     */
+    private function isTypeAlias(TypeNode $typeNode, Node $node): bool
+    {
+        if (! $typeNode instanceof IdentifierTypeNode) {
+            return false;
+        }
+
+        $classReflection = $this->reflectionResolver->resolveClassReflection($node);
+        return $classReflection instanceof ClassReflection
+            && array_key_exists($typeNode->name, $classReflection->getTypeAliases());
     }
 
     private function isDocTypeMoreSpecific(Type $docType, Type $nativeType): bool
