@@ -8,7 +8,7 @@ class NoNamedArgumentsConstructorAttribute
     /**
      * @no-named-arguments
      */
-    public function __construct($methodName)
+    public function __construct($methodName, $other = null)
     {
     }
 }

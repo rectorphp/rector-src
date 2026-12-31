@@ -8,7 +8,7 @@ namespace Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRe
 #[\Attribute]
 class NoNamedArgumentsAttribute
 {
-    public function __construct($methodName)
+    public function __construct($methodName, $other = null)
     {
     }
 }

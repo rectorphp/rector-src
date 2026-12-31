@@ -4,7 +4,7 @@ namespace Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRe
 
 use Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector\Source\NoNamedArgumentsAttribute;
 
-#[NoNamedArgumentsAttribute('provideData')]
+#[NoNamedArgumentsAttribute('provideData', 'other')]
 class SkipNoNamedArguments
 {
 }
