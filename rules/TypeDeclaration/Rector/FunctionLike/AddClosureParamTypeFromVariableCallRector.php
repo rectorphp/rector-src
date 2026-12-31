@@ -17,6 +17,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
 use PHPStan\Type\ObjectType;
+use Rector\NodeAnalyzer\CompactFuncCallAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
@@ -31,7 +32,8 @@ final class AddClosureParamTypeFromVariableCallRector extends AbstractRector
 {
     public function __construct(
         private readonly StaticTypeMapper $staticTypeMapper,
-        private readonly BetterNodeFinder $betterNodeFinder
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly CompactFuncCallAnalyzer $compactFuncCallAnalyzer
     ) {
     }
 
@@ -199,6 +201,12 @@ CODE_SAMPLE
                 return null;
             }
 
+            // e.g. compact('closure'), where the closure gets out by its name
+            if ($this->isPassedByName($node, $variableName)) {
+                $isPassedOn = true;
+                return NodeVisitor::STOP_TRAVERSAL;
+            }
+
             if (! $node->name instanceof Variable || ! $this->isName($node->name, $variableName)) {
                 return null;
             }
@@ -239,6 +247,15 @@ CODE_SAMPLE
         }
 
         return $objectTypesByPosition;
+    }
+
+    private function isPassedByName(FuncCall $funcCall, string $variableName): bool
+    {
+        if ($this->isName($funcCall, 'get_defined_vars')) {
+            return true;
+        }
+
+        return $this->compactFuncCallAnalyzer->isInCompact($funcCall, new Variable($variableName));
     }
 
     /**
