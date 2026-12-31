@@ -6,13 +6,14 @@ namespace Rector\TypeDeclaration\Rector\Class_;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\NodeFinder;
+use PhpParser\Node\Stmt\Return_;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ExtendsTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\ArrayTypeNode;
@@ -21,9 +22,12 @@ use PHPStan\Type\ObjectType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\PhpParser\Node\BetterNodeFinder;
+use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
+use Rector\TypeDeclaration\NodeAnalyzer\ReturnAnalyzer;
 
 /**
  * @see \Rector\Tests\TypeDeclaration\Rector\Class_\ChildDoctrineRepositoryClassTypeRector\ChildDoctrineRepositoryClassTypeRectorTest
@@ -32,7 +36,9 @@ final class ChildDoctrineRepositoryClassTypeRector extends AbstractRector
 {
     public function __construct(
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
-        private readonly NodeFinder $nodeFinder,
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ReturnAnalyzer $returnAnalyzer,
+        private readonly ValueResolver $valueResolver,
         private readonly DocBlockUpdater $docBlockUpdater
     ) {
     }
@@ -116,13 +122,15 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->containsMethodCallNamed($classMethod, 'getOneOrNullResult')) {
-                $classMethod->returnType = $this->createNullableType($entityClassName);
-            } elseif ($this->containsMethodCallNamed($classMethod, 'findOneBy')) {
-                $classMethod->returnType = $this->createNullableType($entityClassName);
+            $returnedExprs = $this->resolveReturnedExprs($classMethod);
+            if ($returnedExprs === []) {
+                continue;
             }
 
-            if ($this->containsMethodCallNamed($classMethod, 'findBy')) {
+            if ($this->isAlwaysEntityOrNull($returnedExprs)) {
+                $classMethod->returnType = $this->createNullableType($entityClassName);
+                $hasChanged = true;
+            } elseif ($this->isAlwaysEntityArray($returnedExprs)) {
                 $classMethod->returnType = new Identifier('array');
                 // add docblock with type
 
@@ -132,10 +140,8 @@ CODE_SAMPLE
                 $classMethodPhpDocInfo->addTagValueNode(new ReturnTagValueNode($arrayTypeNode, ''));
 
                 $this->docBlockUpdater->updateRefactoredNodeWithPhpDocInfo($classMethod);
+                $hasChanged = true;
             }
-
-            $hasChanged = true;
-            // try to figure out the return type
         }
 
         if ($hasChanged) {
@@ -183,22 +189,69 @@ CODE_SAMPLE
         return $entityGenericType->name;
     }
 
-    private function containsMethodCallNamed(ClassMethod $classMethod, string $desiredMethodName): bool
+    /**
+     * @return Expr[]
+     */
+    private function resolveReturnedExprs(ClassMethod $classMethod): array
     {
-        return (bool) $this->nodeFinder->findFirst((array) $classMethod->stmts, static function (Node $node) use (
-            $desiredMethodName
-        ): bool {
-            if (! $node instanceof MethodCall) {
-                return false;
-            }
+        $returns = $this->betterNodeFinder->findReturnsScoped($classMethod);
+        if (! $this->returnAnalyzer->hasOnlyReturnWithExpr($classMethod, $returns)) {
+            return [];
+        }
 
-            if (! $node->name instanceof Identifier) {
-                return false;
-            }
+        return array_filter(array_map(static fn (Return_ $return): ?Expr => $return->expr, $returns));
+    }
 
-            $currentMethodCallName = $node->name->toString();
-            return $currentMethodCallName === $desiredMethodName;
-        });
+    /**
+     * @param Expr[] $returnedExprs
+     */
+    private function isAlwaysEntityOrNull(array $returnedExprs): bool
+    {
+        $entityExprs = array_filter(
+            $returnedExprs,
+            fn (Expr $expr): bool => ! $this->valueResolver->isNull($expr)
+        );
+
+        return $entityExprs !== [] && array_all(
+            $entityExprs,
+            fn (Expr $expr): bool => $this->isLocalMethodCall($expr, 'findOneBy') || $this->isObjectQueryResult($expr)
+        );
+    }
+
+    /**
+     * @param Expr[] $returnedExprs
+     */
+    private function isAlwaysEntityArray(array $returnedExprs): bool
+    {
+        $entityArrayExprs = array_filter(
+            $returnedExprs,
+            fn (Expr $expr): bool => ! $this->valueResolver->isValue($expr, [])
+        );
+
+        return $entityArrayExprs !== [] && array_all(
+            $entityArrayExprs,
+            fn (Expr $expr): bool => $this->isLocalMethodCall($expr, 'findBy')
+        );
+    }
+
+    /**
+     * Another repository returns another entity
+     */
+    private function isLocalMethodCall(Expr $expr, string $methodName): bool
+    {
+        return $expr instanceof MethodCall
+            && $this->isName($expr->var, 'this')
+            && $this->isName($expr->name, $methodName);
+    }
+
+    /**
+     * The argument is a hydration mode, e.g. to get an array
+     */
+    private function isObjectQueryResult(Expr $expr): bool
+    {
+        return $expr instanceof MethodCall
+            && $this->isName($expr->name, 'getOneOrNullResult')
+            && $expr->getRawArgs() === [];
     }
 
     private function shouldSkipClassMethod(ClassMethod $classMethod): bool
