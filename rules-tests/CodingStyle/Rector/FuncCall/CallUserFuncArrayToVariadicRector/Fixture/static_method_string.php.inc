@@ -9,6 +9,7 @@ class StaticMethodString
         call_user_func_array('App\SomeClass::someMethod', $items);
         call_user_func_array('DateTime::createFromFormat', $items);
         call_user_func_array('self::someMethod', $items);
+        call_user_func_array('Static::someMethod', $items);
     }
 }
 
@@ -25,6 +26,7 @@ class StaticMethodString
         \App\SomeClass::someMethod(...$items);
         \DateTime::createFromFormat(...$items);
         self::someMethod(...$items);
+        static::someMethod(...$items);
     }
 }
 
