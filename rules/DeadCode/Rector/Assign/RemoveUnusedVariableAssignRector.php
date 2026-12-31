@@ -10,6 +10,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
@@ -148,6 +149,7 @@ CODE_SAMPLE
         }
 
         $hasChanged = false;
+        $callLikes = null;
 
         foreach ($assignedVariableNamesByStmtPosition as $stmtPosition => $variableName) {
             if ($this->stmtsManipulator->isVariableUsedInNextStmt($node, $stmtPosition + 1, $variableName)) {
@@ -168,7 +170,9 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->byRefArgAnalyzer->isPassedByReference((array) $node->stmts, $variableName)) {
+            // collected once, calls in inner closures and functions have their own variables
+            $callLikes ??= $this->betterNodeFinder->findInstancesOfScoped($stmts, CallLike::class);
+            if ($this->byRefArgAnalyzer->isPassedByReference($callLikes, $variableName)) {
                 continue;
             }
 

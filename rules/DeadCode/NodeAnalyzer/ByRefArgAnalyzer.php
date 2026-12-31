@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Rector\DeadCode\NodeAnalyzer;
 
-use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
@@ -12,8 +11,6 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Stmt;
-use PhpParser\NodeFinder;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParameterReflection;
@@ -30,7 +27,6 @@ use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
 final readonly class ByRefArgAnalyzer
 {
     public function __construct(
-        private NodeFinder $nodeFinder,
         private NodeNameResolver $nodeNameResolver,
         private NodeTypeResolver $nodeTypeResolver,
         private ReflectionResolver $reflectionResolver
@@ -40,14 +36,14 @@ final readonly class ByRefArgAnalyzer
     /**
      * The callee can keep the reference and read the variable later, e.g. $statement->bindParam(':id', $id)
      *
-     * @param Stmt[] $stmts
+     * @param CallLike[] $callLikes
      */
-    public function isPassedByReference(array $stmts, string $variableName): bool
+    public function isPassedByReference(array $callLikes, string $variableName): bool
     {
-        return $this->nodeFinder->findFirst(
-            $stmts,
-            fn (Node $node): bool => $node instanceof CallLike && $this->isByRefArgOfCall($node, $variableName)
-        ) instanceof Node;
+        return array_any(
+            $callLikes,
+            fn (CallLike $callLike): bool => $this->isByRefArgOfCall($callLike, $variableName)
+        );
     }
 
     private function isByRefArgOfCall(CallLike $callLike, string $variableName): bool

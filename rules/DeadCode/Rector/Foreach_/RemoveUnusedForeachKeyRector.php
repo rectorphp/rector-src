@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Foreach_;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -166,6 +167,8 @@ CODE_SAMPLE
             return true;
         }
 
-        return $this->byRefArgAnalyzer->isPassedByReference((array) $scopeNode->stmts, $keyVarName);
+        $callLikes = $this->nodeFinder->findInstanceOf((array) $scopeNode->stmts, CallLike::class);
+
+        return $this->byRefArgAnalyzer->isPassedByReference($callLikes, $keyVarName);
     }
 }
