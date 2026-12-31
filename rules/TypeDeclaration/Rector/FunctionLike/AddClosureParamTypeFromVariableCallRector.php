@@ -16,6 +16,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
 use PHPStan\Type\ObjectType;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStanStaticTypeMapper\Enum\TypeKind;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -28,7 +29,8 @@ use Rector\StaticTypeMapper\StaticTypeMapper;
 final class AddClosureParamTypeFromVariableCallRector extends AbstractRector
 {
     public function __construct(
-        private readonly StaticTypeMapper $staticTypeMapper
+        private readonly StaticTypeMapper $staticTypeMapper,
+        private readonly BetterNodeFinder $betterNodeFinder
     ) {
     }
 
@@ -83,7 +85,7 @@ CODE_SAMPLE
         $hasChanged = false;
 
         foreach ($closuresByVariableName as $variableName => $closure) {
-            $argumentTypesByPosition = $this->collectCallArgumentTypes($node->stmts, $variableName);
+            $argumentTypesByPosition = $this->collectCallArgumentTypes($node->stmts, $variableName, $closure);
 
             foreach ($closure->getParams() as $position => $param) {
                 if (! isset($argumentTypesByPosition[$position])) {
@@ -145,19 +147,51 @@ CODE_SAMPLE
      * @param Node\Stmt[] $stmts
      * @return array<int, ObjectType>
      */
-    private function collectCallArgumentTypes(array $stmts, string $variableName): array
+    private function collectCallArgumentTypes(array $stmts, string $variableName, Closure $closure): array
     {
         $objectTypesByPosition = [];
         $blockedPositions = [];
+        $isPassedOn = false;
+
+        /** @var array<int, true> $knownVariableIds */
+        $knownVariableIds = [];
 
         $this->traverseNodesWithCallable($stmts, function (Node $node) use (
             $variableName,
+            $closure,
             &$objectTypesByPosition,
-            &$blockedPositions
+            &$blockedPositions,
+            &$isPassedOn,
+            &$knownVariableIds
         ): int|null {
             // do not descend into nested scopes, e.g. recursive self-calls
-            if ($node instanceof Class_ || $node instanceof FunctionLike) {
+            if ($node instanceof Class_ || $node === $closure) {
                 return NodeVisitor::DONT_TRAVERSE_CHILDREN;
+            }
+
+            // e.g. fn ($item) => $closure($item)
+            if ($node instanceof FunctionLike) {
+                if ($this->betterNodeFinder->findVariableOfName($node, $variableName) instanceof Variable) {
+                    $isPassedOn = true;
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+
+                return NodeVisitor::DONT_TRAVERSE_CHILDREN;
+            }
+
+            if ($node instanceof Assign && $node->expr instanceof Closure) {
+                $knownVariableIds[spl_object_id($node->var)] = true;
+                return null;
+            }
+
+            // e.g. $connection->pipeline($closure), where it is called with unknown args
+            if ($node instanceof Variable) {
+                if ($this->isName($node, $variableName) && ! isset($knownVariableIds[spl_object_id($node)])) {
+                    $isPassedOn = true;
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+
+                return null;
             }
 
             if (! $node instanceof FuncCall || $node->isPartialFunctionApplication()) {
@@ -167,6 +201,8 @@ CODE_SAMPLE
             if (! $node->name instanceof Variable || ! $this->isName($node->name, $variableName)) {
                 return null;
             }
+
+            $knownVariableIds[spl_object_id($node->name)] = true;
 
             foreach ($node->getArgs() as $position => $arg) {
                 if ($arg->unpack) {
@@ -192,6 +228,10 @@ CODE_SAMPLE
 
             return null;
         });
+
+        if ($isPassedOn) {
+            return [];
+        }
 
         foreach (array_keys($blockedPositions) as $position) {
             unset($objectTypesByPosition[$position]);
