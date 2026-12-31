@@ -8,7 +8,9 @@ use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
@@ -129,7 +131,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($this->isAlwaysEntityOrNull($returnedExprs)) {
+            if ($this->isAlwaysEntityOrNull($returnedExprs, $classMethod)) {
                 $classMethod->returnType = $this->createNullableType($entityClassName);
                 $hasChanged = true;
             } elseif ($this->isAlwaysEntityArray($returnedExprs)) {
@@ -201,13 +203,18 @@ CODE_SAMPLE
             return [];
         }
 
-        return array_filter(array_map(static fn (Return_ $return): ?Expr => $return->expr, $returns));
+        $returnedExprs = array_filter(array_map(static fn (Return_ $return): ?Expr => $return->expr, $returns));
+
+        return array_map(
+            fn (Expr $expr): Expr => $this->resolveAssignedExpr($classMethod, $expr),
+            $returnedExprs
+        );
     }
 
     /**
      * @param Expr[] $returnedExprs
      */
-    private function isAlwaysEntityOrNull(array $returnedExprs): bool
+    private function isAlwaysEntityOrNull(array $returnedExprs, ClassMethod $classMethod): bool
     {
         $entityExprs = array_filter(
             $returnedExprs,
@@ -216,7 +223,10 @@ CODE_SAMPLE
 
         return $entityExprs !== [] && array_all(
             $entityExprs,
-            fn (Expr $expr): bool => $this->isLocalMethodCall($expr, 'findOneBy') || $this->isObjectQueryResult($expr)
+            fn (Expr $expr): bool => $this->isLocalMethodCall($expr, 'findOneBy') || $this->isObjectQueryResult(
+                $expr,
+                $classMethod
+            )
         );
     }
 
@@ -249,7 +259,7 @@ CODE_SAMPLE
     /**
      * The argument is a hydration mode, e.g. to get an array
      */
-    private function isObjectQueryResult(Expr $expr): bool
+    private function isObjectQueryResult(Expr $expr, ClassMethod $classMethod): bool
     {
         if (! $expr instanceof MethodCall || ! $this->isName($expr->name, 'getOneOrNullResult')) {
             return false;
@@ -265,10 +275,57 @@ CODE_SAMPLE
                 return false;
             }
 
-            $expr = $expr->var;
+            $expr = $this->resolveAssignedExpr($classMethod, $expr->var);
         }
 
         return true;
+    }
+
+    /**
+     * Resolves a variable assigned once and only read by method calls or returns,
+     * e.g. $qb = $this->createQueryBuilder('p'); ... return $qb->getQuery()->getOneOrNullResult();
+     */
+    private function resolveAssignedExpr(ClassMethod $classMethod, Expr $expr): Expr
+    {
+        if (! $expr instanceof Variable || ! is_string($expr->name)) {
+            return $expr;
+        }
+
+        $stmts = (array) $classMethod->stmts;
+        $variableName = $expr->name;
+        $isVariable = static fn (?Node $node): bool => $node instanceof Variable && $node->name === $variableName;
+
+        $assigns = $this->betterNodeFinder->find(
+            $stmts,
+            static fn (Node $node): bool => $node instanceof Assign && $isVariable($node->var)
+        );
+        if (count($assigns) !== 1) {
+            return $expr;
+        }
+
+        /** @var Assign $assign */
+        $assign = $assigns[0];
+        if ($this->betterNodeFinder->findFirst($assign->expr, $isVariable) instanceof Node) {
+            return $expr;
+        }
+
+        $readCount = count($this->betterNodeFinder->find(
+            $stmts,
+            static fn (Node $node): bool => ($node instanceof MethodCall && $isVariable($node->var))
+                || ($node instanceof Return_ && $isVariable($node->expr))
+        ));
+
+        // any other use can change it, e.g. passed by reference or select() in another statement
+        if (count($this->betterNodeFinder->find($stmts, $isVariable)) !== $readCount + 1) {
+            return $expr;
+        }
+
+        $hasValueSelect = (bool) $this->betterNodeFinder->findFirst(
+            $stmts,
+            fn (Node $node): bool => $node instanceof MethodCall && $this->isValueSelect($node)
+        );
+
+        return $hasValueSelect ? $expr : $assign->expr;
     }
 
     /**
