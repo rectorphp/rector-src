@@ -13,9 +13,12 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
 use Rector\CodingStyle\NodeFactory\ArrayCallableToMethodCallFactory;
 use Rector\Enum\ObjectReference;
 use Rector\PhpParser\Node\Value\ValueResolver;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
@@ -35,6 +38,7 @@ final class CallUserFuncArrayToVariadicRector extends AbstractRector implements 
     public function __construct(
         private readonly ArrayCallableToMethodCallFactory $arrayCallableToMethodCallFactory,
         private readonly ValueResolver $valueResolver,
+        private readonly ReflectionProvider $reflectionProvider,
     ) {
     }
 
@@ -105,7 +109,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            return $this->createCallFromString($secondArgValue, $functionName);
+            return $this->createCallFromString($secondArgValue, $functionName, ScopeFetcher::fetch($node));
         }
 
         // method call
@@ -130,7 +134,7 @@ CODE_SAMPLE
     /**
      * A string callable is always resolved from the global namespace
      */
-    private function createCallFromString(Expr $expr, string $callableName): FuncCall|StaticCall
+    private function createCallFromString(Expr $expr, string $callableName, Scope $scope): FuncCall|StaticCall
     {
         $args = [$this->createUnpackedArg($expr)];
 
@@ -145,6 +149,15 @@ CODE_SAMPLE
 
         if (str_contains($callableName, '\\')) {
             return new FuncCall(new FullyQualified(ltrim($callableName, '\\')), $args);
+        }
+
+        // function of the same name in the current namespace would be called instead
+        $namespace = $scope->getNamespace();
+        if ($namespace !== null && $this->reflectionProvider->hasFunction(
+            new FullyQualified($namespace . '\\' . $callableName),
+            null
+        )) {
+            return new FuncCall(new FullyQualified($callableName), $args);
         }
 
         return $this->nodeFactory->createFuncCall($callableName, $args);
