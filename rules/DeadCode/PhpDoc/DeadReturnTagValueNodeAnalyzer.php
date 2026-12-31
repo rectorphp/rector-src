@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Rector\DeadCode\PhpDoc;
 
 use PhpParser\Node;
+use PhpParser\Node\ComplexType;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\NullableType;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\UnionType as UnionTypeNative;
 use PHPStan\Analyser\Scope;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\ConditionalTypeForParameterNode;
@@ -94,6 +98,11 @@ final readonly class DeadReturnTagValueNodeAnalyzer
             return false;
         }
 
+        // tells the same object is returned, not only the same class
+        if ($returnTagValueNode->type instanceof ThisTypeNode) {
+            return false;
+        }
+
         if (! $returnTagValueNode->type instanceof UnionTypeNode) {
             return $this->standaloneTypeRemovalGuard->isLegal($returnTagValueNode->type, $returnType);
         }
@@ -106,7 +115,41 @@ final readonly class DeadReturnTagValueNodeAnalyzer
             return false;
         }
 
+        if ($this->hasClassMissingInNativeType($returnTagValueNode->type, $returnType, $functionLike)) {
+            return false;
+        }
+
         return ! $this->hasTrueFalsePseudoType($returnTagValueNode->type);
+    }
+
+    /**
+     * E.g. "Base|Child" over native "Base" tells the child can be returned
+     */
+    private function hasClassMissingInNativeType(
+        UnionTypeNode $unionTypeNode,
+        ComplexType|Identifier|Name $returnType,
+        ClassMethod|Function_ $functionLike
+    ): bool {
+        if ($returnType instanceof NullableType) {
+            $returnType = $returnType->type;
+        }
+
+        $nativeTypeNodes = $returnType instanceof UnionTypeNative ? $returnType->types : [$returnType];
+
+        $nativeClassNames = [];
+        foreach ($nativeTypeNodes as $nativeTypeNode) {
+            $nativeType = $this->staticTypeMapper->mapPhpParserNodePHPStanType($nativeTypeNode);
+            $nativeClassNames = [...$nativeClassNames, ...$nativeType->getObjectClassNames()];
+        }
+
+        foreach ($unionTypeNode->types as $unionedTypeNode) {
+            $docType = $this->staticTypeMapper->mapPHPStanPhpDocTypeNodeToPHPStanType($unionedTypeNode, $functionLike);
+            if (array_diff($docType->getObjectClassNames(), $nativeClassNames) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

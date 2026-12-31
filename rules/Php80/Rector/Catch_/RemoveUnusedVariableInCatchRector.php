@@ -6,6 +6,8 @@ namespace Rector\Php80\Rector\Catch_;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Eval_;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
@@ -144,7 +146,10 @@ CODE_SAMPLE
                     return null;
                 }
 
-                if (! $this->exprUsedInNodeAnalyzer->isUsed($subNode, $caughtVar)) {
+                if (! $this->isReadByRuntimeName($subNode) && ! $this->exprUsedInNodeAnalyzer->isUsed(
+                    $subNode,
+                    $caughtVar
+                )) {
                     return null;
                 }
 
@@ -154,6 +159,15 @@ CODE_SAMPLE
         );
 
         return $isUsed;
+    }
+
+    private function isReadByRuntimeName(Node $node): bool
+    {
+        if ($node instanceof Eval_) {
+            return true;
+        }
+
+        return $node instanceof FuncCall && $this->isName($node, 'get_defined_vars');
     }
 
     /**
