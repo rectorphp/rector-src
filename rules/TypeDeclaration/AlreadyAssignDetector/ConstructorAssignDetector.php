@@ -49,6 +49,15 @@ final readonly class ConstructorAssignDetector
     public function isPropertyAssigned(ClassLike $classLike, string $propertyName, bool $allowConditional = false): bool
     {
         $initializeClassMethods = $this->matchInitializeClassMethod($classLike);
+
+        // static property can be read before any object is created, so only a static method can initialize it
+        if ($classLike->getProperty($propertyName)?->isStatic() === true) {
+            $initializeClassMethods = array_filter(
+                $initializeClassMethods,
+                static fn (ClassMethod $classMethod): bool => $classMethod->isStatic()
+            );
+        }
+
         if ($initializeClassMethods === []) {
             return false;
         }
