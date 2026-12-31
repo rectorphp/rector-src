@@ -15,6 +15,17 @@ final class GetOneOrNull extends EntityRepository
         return $this->createQueryBuilder()
             ->getOneOrNullResult();
     }
+
+    public function findWithCategory($id)
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('category')
+            ->leftJoin('p.category', 'category')
+            ->where('p.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }
 
 ?>
@@ -34,6 +45,17 @@ final class GetOneOrNull extends EntityRepository
     public function findSome(): ?SomeObject
     {
         return $this->createQueryBuilder()
+            ->getOneOrNullResult();
+    }
+
+    public function findWithCategory($id): ?SomeObject
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('category')
+            ->leftJoin('p.category', 'category')
+            ->where('p.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
             ->getOneOrNullResult();
     }
 }
