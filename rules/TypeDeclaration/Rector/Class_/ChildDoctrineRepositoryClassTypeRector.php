@@ -6,11 +6,13 @@ namespace Rector\TypeDeclaration\Rector\Class_;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
@@ -249,9 +251,42 @@ CODE_SAMPLE
      */
     private function isObjectQueryResult(Expr $expr): bool
     {
-        return $expr instanceof MethodCall
-            && $this->isName($expr->name, 'getOneOrNullResult')
-            && $expr->getRawArgs() === [];
+        if (! $expr instanceof MethodCall || ! $this->isName($expr->name, 'getOneOrNullResult')) {
+            return false;
+        }
+
+        if ($expr->getRawArgs() !== []) {
+            return false;
+        }
+
+        // any other query can select a different entity
+        while (! $this->isLocalMethodCall($expr, 'createQueryBuilder')) {
+            if (! $expr instanceof MethodCall || $this->isValueSelect($expr)) {
+                return false;
+            }
+
+            $expr = $expr->var;
+        }
+
+        return true;
+    }
+
+    /**
+     * The result is an array with e.g. select('COUNT(p.id)'), but not with addSelect('category')
+     */
+    private function isValueSelect(MethodCall $methodCall): bool
+    {
+        if (! $this->isNames($methodCall->name, ['select', 'addSelect'])) {
+            return false;
+        }
+
+        return array_any(
+            $methodCall->getArgs(),
+            static fn (Arg $arg): bool => ! $arg->value instanceof String_ || preg_match(
+                '#^\w+$#',
+                $arg->value->value
+            ) !== 1
+        );
     }
 
     private function shouldSkipClassMethod(ClassMethod $classMethod): bool

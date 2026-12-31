@@ -17,6 +17,24 @@ final class SkipAnotherResultType extends EntityRepository
             ->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
     }
 
+    public function getTotals($year)
+    {
+        return $this->createQueryBuilder('p')
+            ->select('SUM(p.amount) AS amount', 'COUNT(p.id) AS payments')
+            ->where('p.year = :year')
+            ->setParameter('year', $year)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    public function findCustomer($id)
+    {
+        return $this->getEntityManager()
+            ->createQuery('SELECT c FROM Customer c WHERE c.id = :id')
+            ->setParameter('id', $id)
+            ->getOneOrNullResult();
+    }
+
     public function findOwner($id)
     {
         return $this->getEntityManager()->getRepository('Owner')->findOneBy(['id' => $id]);
