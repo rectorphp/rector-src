@@ -15,6 +15,11 @@ use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
 
 final readonly class ArrayCallableToMethodCallFactory
 {
+    /**
+     * PHP accepts more in an array callable, e.g. "parent::run" or any string handled by __call()
+     */
+    private const string METHOD_NAME_REGEX = '#^[a-zA-Z_\\x80-\\xff][\\w\\x80-\\xff]*$#D';
+
     public function __construct(
         private NodeTypeResolver $nodeTypeResolver
     ) {
@@ -54,6 +59,10 @@ final readonly class ArrayCallableToMethodCallFactory
 
         $string = $secondItem->value;
         $methodName = $string->value;
+
+        if (preg_match(self::METHOD_NAME_REGEX, $methodName) !== 1) {
+            return null;
+        }
 
         return new MethodCall($firstItem->value, $methodName);
     }
