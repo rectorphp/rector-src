@@ -5,7 +5,7 @@ namespace Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRe
 #[\Attribute]
 class MiddlewareWithVariadic
 {
-    public function __construct($middleware = null, ...$groups)
+    public function __construct($middleware = null, $only = null, ...$groups)
     {
     }
 }

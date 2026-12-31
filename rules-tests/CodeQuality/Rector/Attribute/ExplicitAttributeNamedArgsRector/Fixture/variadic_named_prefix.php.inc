@@ -5,7 +5,7 @@ namespace Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRe
 use Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector\Source\MiddlewareWithVariadic;
 use Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector\Source\RequireToken;
 
-#[MiddlewareWithVariadic(RequireToken::class)]
+#[MiddlewareWithVariadic(RequireToken::class, ['home'])]
 class VariadicNamedPrefix
 {
 }
@@ -19,7 +19,7 @@ namespace Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRe
 use Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector\Source\MiddlewareWithVariadic;
 use Rector\Tests\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector\Source\RequireToken;
 
-#[MiddlewareWithVariadic(middleware: RequireToken::class)]
+#[MiddlewareWithVariadic(middleware: RequireToken::class, only: ['home'])]
 class VariadicNamedPrefix
 {
 }
