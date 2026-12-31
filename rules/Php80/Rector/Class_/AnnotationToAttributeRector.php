@@ -7,6 +7,7 @@ namespace Rector\Php80\Rector\Class_;
 use Nette\Utils\Strings;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Attribute;
 use PhpParser\Node\AttributeGroup;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
@@ -36,6 +37,7 @@ use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\Exception\Configuration\InvalidConfigurationException;
 use Rector\Naming\Naming\UseImportsResolver;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Php80\NodeAnalyzer\PhpAttributeAnalyzer;
 use Rector\Php80\NodeFactory\AttrGroupsFactory;
 use Rector\Php80\NodeManipulator\AttributeGroupNamedArgumentManipulator;
@@ -187,7 +189,12 @@ CODE_SAMPLE
         $this->docBlockUpdater->updateRefactoredNodeWithPhpDocInfo($node);
 
         $this->attributeGroupNamedArgumentManipulator->decorate($attributeGroups);
-        $node->attrGroups = array_merge($node->attrGroups, $attributeGroups);
+
+        $newAttributeGroups = array_filter(
+            $attributeGroups,
+            fn (AttributeGroup $attributeGroup): bool => ! $this->hasEqualAttribute($node, $attributeGroup->attrs[0])
+        );
+        $node->attrGroups = array_merge($node->attrGroups, $newAttributeGroups);
 
         return $node;
     }
@@ -227,6 +234,35 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_80;
+    }
+
+    /**
+     * The same attribute with the same arguments is already there, next to the annotation
+     */
+    private function hasEqualAttribute(
+        Class_|Property|Param|ClassMethod|Function_|Closure|ArrowFunction|Interface_ $node,
+        Attribute $newAttribute
+    ): bool {
+        // the new name can be a short one, not resolved yet
+        $newAttributeClass = $newAttribute->name->getAttribute(
+            AttributeKey::PHP_ATTRIBUTE_NAME
+        ) ?? $newAttribute->name->toString();
+
+        foreach ($node->attrGroups as $attrGroup) {
+            foreach ($attrGroup->attrs as $attribute) {
+                if (! $this->isName($attribute->name, $newAttributeClass)) {
+                    continue;
+                }
+
+                // compare only arguments, the names are the same
+                $comparedAttribute = new Attribute($newAttribute->name, $attribute->args);
+                if ($this->nodeComparator->areNodesEqual($comparedAttribute, $newAttribute)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
