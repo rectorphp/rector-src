@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\TypeDeclaration\Rector\FunctionLike;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
@@ -171,7 +172,7 @@ CODE_SAMPLE
 
             // e.g. fn ($item) => $closure($item)
             if ($node instanceof FunctionLike) {
-                if ($this->betterNodeFinder->findVariableOfName($node, $variableName) instanceof Variable) {
+                if ($this->isVariableInherited($node, $variableName)) {
                     $isPassedOn = true;
                     return NodeVisitor::STOP_TRAVERSAL;
                 }
@@ -238,6 +239,34 @@ CODE_SAMPLE
         }
 
         return $objectTypesByPosition;
+    }
+
+    /**
+     * Only a closure "use" or an arrow function reaches the variable of the outer scope
+     */
+    private function isVariableInherited(FunctionLike $functionLike, string $variableName): bool
+    {
+        if ($functionLike instanceof Closure) {
+            foreach ($functionLike->uses as $closureUse) {
+                if ($this->isName($closureUse->var, $variableName)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (! $functionLike instanceof ArrowFunction) {
+            return false;
+        }
+
+        foreach ($functionLike->params as $param) {
+            if ($this->isName($param->var, $variableName)) {
+                return false;
+            }
+        }
+
+        return $this->betterNodeFinder->findVariableOfName($functionLike->expr, $variableName) instanceof Variable;
     }
 
     private function refactorClosureParam(Param $param, ObjectType $objectType): bool
