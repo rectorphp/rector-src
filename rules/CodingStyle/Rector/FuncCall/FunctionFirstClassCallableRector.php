@@ -7,6 +7,7 @@ namespace Rector\CodingStyle\Rector\FuncCall;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
@@ -111,25 +112,42 @@ CODE_SAMPLE
                 continue;
             }
 
-            $isFullyQualified = str_starts_with($arg->value->value, '\\');
-            $callableName = ltrim($arg->value->value, '\\');
-
             $node->args[$key] = new Arg(
-                new FuncCall(
-                    $isFullyQualified || str_contains($callableName, '\\') || $this->isShadowedFunction(
-                        $node,
-                        $callableName
-                    )
-                        ? new FullyQualified($callableName)
-                        : new Name($callableName),
-                    [new VariadicPlaceholder()]
-                ),
+                $this->createFirstClassCallable($node, $arg->value->value),
                 name: $arg->name
             );
             $hasChanged = true;
         }
 
         return $hasChanged ? $node : null;
+    }
+
+    /**
+     * A string callable is always resolved from the global namespace
+     */
+    private function createFirstClassCallable(FuncCall $funcCall, string $callable): FuncCall|StaticCall
+    {
+        $callableName = ltrim($callable, '\\');
+
+        if (str_contains($callableName, '::')) {
+            [$className, $methodName] = explode('::', $callableName, 2);
+            $classNameNode = new Name($className);
+
+            return new StaticCall(
+                $classNameNode->isSpecialClassName() ? $classNameNode : new FullyQualified($className),
+                $methodName,
+                [new VariadicPlaceholder()]
+            );
+        }
+
+        $isFullyQualified = $callableName !== $callable
+            || str_contains($callableName, '\\')
+            || $this->isShadowedFunction($funcCall, $callableName);
+
+        return new FuncCall(
+            $isFullyQualified ? new FullyQualified($callableName) : new Name($callableName),
+            [new VariadicPlaceholder()]
+        );
     }
 
     /**
