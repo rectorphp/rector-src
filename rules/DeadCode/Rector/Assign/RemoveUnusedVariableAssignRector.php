@@ -40,6 +40,7 @@ use PHPStan\Type\ObjectType;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\DeadCode\NodeAnalyzer\ByRefArgAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\NoDiscardCallAnalyzer;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeAnalyzer\VariableAnalyzer;
@@ -88,6 +89,7 @@ final class RemoveUnusedVariableAssignRector extends AbstractRector
         private readonly ValueResolver $valueResolver,
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
         private readonly DocBlockUpdater $docBlockUpdater,
+        private readonly ByRefArgAnalyzer $byRefArgAnalyzer,
     ) {
     }
 
@@ -163,6 +165,10 @@ CODE_SAMPLE
             }
 
             if ($this->isNullResetOfInternalObject($assign)) {
+                continue;
+            }
+
+            if ($this->byRefArgAnalyzer->isPassedByReference((array) $node->stmts, $variableName)) {
                 continue;
             }
 

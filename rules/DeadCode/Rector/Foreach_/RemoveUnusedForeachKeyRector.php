@@ -5,26 +5,23 @@ declare(strict_types=1);
 namespace Rector\DeadCode\Rector\Foreach_;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
-use PHPStan\Reflection\ParametersAcceptorSelector;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfo;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Comments\NodeDocBlock\DocBlockUpdater;
+use Rector\DeadCode\NodeAnalyzer\ByRefArgAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\ExprUsedInNodeAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\NodeManipulator\StmtsManipulator;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
-use Rector\Reflection\ReflectionResolver;
 use Rector\RuleDoc\CodeSample\CodeSample;
 use Rector\RuleDoc\RuleDefinition;
 
@@ -40,7 +37,7 @@ final class RemoveUnusedForeachKeyRector extends AbstractRector
         private readonly DocBlockUpdater $docBlockUpdater,
         private readonly ExprUsedInNodeAnalyzer $exprUsedInNodeAnalyzer,
         private readonly VariableAnalyzer $variableAnalyzer,
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ByRefArgAnalyzer $byRefArgAnalyzer
     ) {
     }
 
@@ -169,42 +166,6 @@ CODE_SAMPLE
             return true;
         }
 
-        return $this->nodeFinder->findFirst(
-            (array) $scopeNode->stmts,
-            fn (Node $node): bool => $node instanceof CallLike && $this->isPassedByReference($node, $keyVarName)
-        ) instanceof Node;
-    }
-
-    private function isPassedByReference(CallLike $callLike, string $variableName): bool
-    {
-        if ($callLike->isPartialFunctionApplication()) {
-            return false;
-        }
-
-        foreach ($callLike->getArgs() as $position => $arg) {
-            if (! $arg->value instanceof Variable || ! $this->isName($arg->value, $variableName)) {
-                continue;
-            }
-
-            $functionLikeReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($callLike);
-            if ($functionLikeReflection === null) {
-                return false;
-            }
-
-            $parameterReflections = ParametersAcceptorSelector::combineAcceptors($functionLikeReflection->getVariants())
-                ->getParameters();
-
-            foreach ($parameterReflections as $parameterPosition => $parameterReflection) {
-                $isSameParameter = $arg->name instanceof Identifier
-                    ? $parameterReflection->getName() === $arg->name->toString()
-                    : $parameterPosition === $position;
-
-                if ($isSameParameter && $parameterReflection->passedByReference()->yes()) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return $this->byRefArgAnalyzer->isPassedByReference((array) $scopeNode->stmts, $keyVarName);
     }
 }

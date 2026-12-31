@@ -87,13 +87,15 @@ final class ByRefNodeVisitor extends NodeVisitorAbstract implements NodeTypeDeco
             return null;
         }
 
-        // only array dim fetch chains below, a by-ref variable is tracked per function-like
+        // the loop value and the array item are bound to the same value from now on
         if ($node instanceof Foreach_ && $node->byRef) {
+            $this->rememberByRefVariable($node->valueVar);
             $this->markArrayDimFetchChain($node->expr, AttributeKey::IS_BYREF_VAR);
             return null;
         }
 
         if ($node instanceof ArrayItem && $node->byRef) {
+            $this->rememberByRefVariable($node->value);
             $this->markArrayDimFetchChain($node->value, AttributeKey::IS_BYREF_VAR);
             return null;
         }
