@@ -13,8 +13,11 @@ use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PHPStan\Type\Type;
 use Rector\CodeQuality\ValueObject\ComparedExprAndValueExpr;
 use Rector\NodeAnalyzer\ExprAnalyzer;
+use Rector\NodeTypeResolver\NodeTypeResolver;
 use Rector\PhpParser\Comparing\NodeComparator;
 use Rector\PhpParser\Node\NodeFactory;
 
@@ -23,7 +26,8 @@ final readonly class InArrayFromRepeatedCompareFactory
     public function __construct(
         private NodeComparator $nodeComparator,
         private NodeFactory $nodeFactory,
-        private ExprAnalyzer $exprAnalyzer
+        private ExprAnalyzer $exprAnalyzer,
+        private NodeTypeResolver $nodeTypeResolver
     ) {
     }
 
@@ -31,7 +35,8 @@ final readonly class InArrayFromRepeatedCompareFactory
      * Builds the "$value, [...]" args of an in_array() call from a repeated compare chain,
      * once all compared expressions are confirmed equal. Returns null when the chain is too
      * short, the compared expressions differ, a value expression is not safe to evaluate eagerly,
-     * or the compared expression contains a call, as in_array() evaluates it only once.
+     * one of the values is an empty string, the values are of different types, or the compared
+     * expression contains a call, as in_array() evaluates it only once.
      *
      * @param ComparedExprAndValueExpr[] $comparedExprAndValueExprs
      * @return Arg[]|null
@@ -75,9 +80,57 @@ final readonly class InArrayFromRepeatedCompareFactory
             return null;
         }
 
+        if ($this->hasEmptyString($valueExprs) || $this->hasDifferentValueTypes($valueExprs)) {
+            return null;
+        }
+
         $array = $this->nodeFactory->createArray($valueExprs);
 
         return $this->nodeFactory->createArgs([$comparedExpr, $array]);
+    }
+
+    /**
+     * @param Expr[] $valueExprs
+     */
+    private function hasEmptyString(array $valueExprs): bool
+    {
+        return array_any(
+            $valueExprs,
+            static fn (Expr $valueExpr): bool => $valueExpr instanceof String_ && $valueExpr->value === ''
+        );
+    }
+
+    /**
+     * Mixed types are easier to read as a compare chain, e.g. $value === 1 || $value === '1' || $value === true.
+     * Values of unknown type are ignored.
+     *
+     * @param Expr[] $valueExprs
+     */
+    private function hasDifferentValueTypes(array $valueExprs): bool
+    {
+        $typeNames = [];
+        foreach ($valueExprs as $valueExpr) {
+            $typeName = $this->matchTypeName($this->nodeTypeResolver->getType($valueExpr));
+            if ($typeName !== null) {
+                $typeNames[$typeName] = true;
+            }
+        }
+
+        return count($typeNames) > 1;
+    }
+
+    private function matchTypeName(Type $type): ?string
+    {
+        return match (true) {
+            $type->isString()->yes() => 'string',
+            $type->isInteger()->yes() => 'int',
+            $type->isFloat()->yes() => 'float',
+            $type->isBoolean()->yes() => 'bool',
+            $type->isNull()->yes() => 'null',
+            $type->isArray()->yes() => 'array',
+            $type->isObject()->yes() => 'object',
+            default => null,
+        };
     }
 
     /**
