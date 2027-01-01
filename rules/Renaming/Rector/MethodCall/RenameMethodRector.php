@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Trait_;
 use PHPStan\Analyser\Scope;
@@ -78,15 +79,16 @@ CODE_SAMPLE
             Class_::class,
             Trait_::class,
             Interface_::class,
+            Enum_::class,
         ];
     }
 
     /**
-     * @param MethodCall|NullsafeMethodCall|StaticCall|Class_|Interface_|Trait_ $node
+     * @param MethodCall|NullsafeMethodCall|StaticCall|Class_|Interface_|Trait_|Enum_ $node
      */
     public function refactor(Node $node): ?Node
     {
-        if ($node instanceof Class_ || $node instanceof Trait_ || $node instanceof Interface_) {
+        if ($node instanceof Class_ || $node instanceof Trait_ || $node instanceof Interface_ || $node instanceof Enum_) {
             $scope = ScopeFetcher::fetch($node);
             return $this->refactorClass($node, $scope);
         }
@@ -137,7 +139,7 @@ CODE_SAMPLE
     }
 
     private function hasClassNewClassMethod(
-        Class_|Trait_|Interface_ $classOrInterface,
+        Class_|Trait_|Interface_|Enum_ $classOrInterface,
         MethodCallRenameInterface $methodCallRename
     ): bool {
         return (bool) $classOrInterface->getMethod($methodCallRename->getNewMethod());
@@ -163,14 +165,14 @@ CODE_SAMPLE
     }
 
     /**
-     * @template TClassLike of Class_|Trait_|Interface_
+     * @template TClassLike of Class_|Trait_|Interface_|Enum_
      * @param TClassLike $classOrInterface
      * @return TClassLike|null
      */
     private function refactorClass(
-        Class_|Trait_|Interface_ $classOrInterface,
+        Class_|Trait_|Interface_|Enum_ $classOrInterface,
         Scope $scope
-    ): Class_|Trait_|Interface_|null {
+    ): Class_|Trait_|Interface_|Enum_|null {
         $classReflection = $scope->getClassReflection();
 
         $hasChanged = false;
@@ -210,7 +212,7 @@ CODE_SAMPLE
         string $methodName,
         ClassMethod $classMethod,
         MethodCallRenameInterface $methodCallRename,
-        Class_|Trait_|Interface_ $classOrInterface,
+        Class_|Trait_|Interface_|Enum_ $classOrInterface,
         ?ClassReflection $classReflection
     ): bool {
         if (! $this->nodeNameResolver->isStringName($methodName, $methodCallRename->getOldMethod())) {
