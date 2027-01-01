@@ -108,7 +108,10 @@ final readonly class NodeFactory
             $customKey = $key !== $defaultKey ? $key : null;
             $arrayItems[] = $this->createArrayItem($item, $customKey);
 
-            ++$defaultKey;
+            // a string key does not change the next default key
+            if (is_int($key)) {
+                $defaultKey = max($defaultKey, $key + 1);
+            }
         }
 
         return new Array_($arrayItems);
