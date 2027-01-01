@@ -17,7 +17,6 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
-use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassConst;
@@ -589,24 +588,23 @@ final class NodeTypeResolver
             return false;
         }
 
-        // possibly enum
-        $classConstFetch = $call->var;
-
-        if (! $classConstFetch->class instanceof FullyQualified) {
+        $scope = $call->var->getAttribute(AttributeKey::SCOPE);
+        if (! $scope instanceof Scope) {
             return false;
         }
 
-        $className = $classConstFetch->class->toString();
-        if (! $this->reflectionProvider->hasClass($className)) {
+        $enumType = $scope->getType($call->var);
+        if (! $enumType->isEnum()->yes()) {
             return false;
         }
 
-        $classReflection = $this->reflectionProvider->getClass($className);
-        if (! $classReflection->isEnum()) {
-            return false;
+        // covers used traits too
+        if ($enumType instanceof ObjectType) {
+            return $this->resolveObjectType($enumType, $objectType);
         }
 
-        return $classReflection->getName() === $objectType->getClassName();
+        return $objectType->isSuperTypeOf($enumType)
+            ->yes();
     }
 
     /**
