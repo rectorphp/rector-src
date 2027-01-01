@@ -30,6 +30,11 @@ use ReflectionNamedType;
  */
 final class FunctionFirstClassCallableRector extends AbstractRector implements MinPhpVersionInterface
 {
+    /**
+     * Function name or "Class::method", both optionally namespaced, as PHP resolves a string callable
+     */
+    private const string CALLABLE_NAME_REGEX = '#^\\\\?[a-zA-Z_\\x80-\\xff][\\w\\x80-\\xff]*(\\\\[a-zA-Z_\\x80-\\xff][\\w\\x80-\\xff]*)*(::[a-zA-Z_\\x80-\\xff][\\w\\x80-\\xff]*)?$#D';
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
         private readonly UseImportsResolver $useImportsResolver
@@ -109,6 +114,10 @@ CODE_SAMPLE
             }
 
             if (! $arg->value instanceof String_) {
+                continue;
+            }
+
+            if (preg_match(self::CALLABLE_NAME_REGEX, $arg->value->value) !== 1) {
                 continue;
             }
 
