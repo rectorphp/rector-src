@@ -26,7 +26,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector\Source
 
 final class AnonymousClassImplementsInterface
 {
-    public function run(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector\Fixture\AnonymousClassImplementsInterface|\Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector\Source\SomeAnonymousInterface
+    public function run(): AnonymousClassImplementsInterface|SomeAnonymousInterface
     {
         if (rand(0,1)) {
             return new AnonymousClassImplementsInterface();

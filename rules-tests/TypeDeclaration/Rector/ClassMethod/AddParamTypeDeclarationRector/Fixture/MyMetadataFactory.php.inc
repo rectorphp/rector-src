@@ -20,11 +20,12 @@ class MyMetadataFactory extends ClassMetadataFactory
 namespace Rector\Tests\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector\Fixture;
 
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Rector\Tests\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector\Source\ClassMetadataFactory;
 
 class MyMetadataFactory extends ClassMetadataFactory
 {
-    public function setEntityManager(\Doctrine\ORM\EntityManagerInterface $emanager)
+    public function setEntityManager(EntityManagerInterface $emanager)
     {
         $this->em = $emanager;
     }

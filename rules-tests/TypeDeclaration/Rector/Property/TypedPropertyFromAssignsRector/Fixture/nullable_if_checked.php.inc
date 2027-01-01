@@ -34,7 +34,7 @@ use Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector\
 
 final class NullableIfChecked
 {
-    private ?\Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector\Source\SomeConnection $connection = null;
+    private ?SomeConnection $connection = null;
 
     public function __construct()
     {

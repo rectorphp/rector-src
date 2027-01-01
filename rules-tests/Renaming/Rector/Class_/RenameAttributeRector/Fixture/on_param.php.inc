@@ -20,12 +20,13 @@ final class OnParam
 
 namespace Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextParamAttribute;
 use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\SimpleParamAttribute;
 
 final class OnParam
 {
     public function __construct(
-        #[\Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextParamAttribute]
+        #[NextParamAttribute]
         private ServiceA $serviceA,
     )
     {

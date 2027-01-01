@@ -28,7 +28,7 @@ final class AllowFinalClassConstant
 {
     public function run(ClassWithFinalConstant $classWithFinalConstant)
     {
-        return \Rector\Tests\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector\Source\ClassWithFinalConstant::NAME;
+        return ClassWithFinalConstant::NAME;
     }
 }
 

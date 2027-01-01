@@ -19,8 +19,8 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Issues\ImportFullyQualifiedIdentifierDocblock;
 
-use stdClass;
 use DateTime;
+use stdClass;
 
 final class AddPropertyVar3
 {

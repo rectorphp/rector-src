@@ -20,13 +20,14 @@ final class FullyQualifiedClassName
 namespace Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Fixture;
 
 use \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector;
+use Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum;
 
 final class FullyQualifiedClassName
 {
     public function run($value)
     {
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare2 = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $compare = SomeEnum::USED_TO_BE_CONST;
+        $compare2 = SomeEnum::USED_TO_BE_CONST;
     }
 }
 

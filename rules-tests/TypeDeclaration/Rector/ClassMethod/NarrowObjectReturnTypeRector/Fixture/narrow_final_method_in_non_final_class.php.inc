@@ -22,7 +22,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
 
 class NonFinalClassWithFinalMethod
 {
-    final public function create(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConferenceTalk
+    final public function create(): ConferenceTalk
     {
         return new ConferenceTalk();
     }

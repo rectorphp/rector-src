@@ -28,7 +28,7 @@ class DoWhile
     {
         do {
             // do something
-        } while ($someClass instanceof \Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Source\CheckedClass);
+        } while ($someClass instanceof CheckedClass);
     }
 }
 

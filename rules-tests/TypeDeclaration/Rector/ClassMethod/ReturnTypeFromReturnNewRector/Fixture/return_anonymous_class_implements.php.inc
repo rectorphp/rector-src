@@ -26,7 +26,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRecto
 
 final class ReturnAnonymousClassImplements
 {
-    public function action(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRector\Source\SomeResponseInterface
+    public function action(): SomeResponseInterface
     {
         return new class implements SomeResponseInterface {};
     }

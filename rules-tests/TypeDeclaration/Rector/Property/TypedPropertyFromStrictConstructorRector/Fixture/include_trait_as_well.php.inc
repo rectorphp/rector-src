@@ -33,7 +33,7 @@ final class IncludeTraitAsWell
 {
     use TraitUsingEntityManager;
 
-    private \Doctrine\ORM\EntityManagerInterface $entityManager;
+    private EntityManagerInterface $entityManager;
 
     public function __construct(EntityManagerInterface $entityManager)
     {

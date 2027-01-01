@@ -32,12 +32,12 @@ class EnumWithSelfCreation extends Enum
 
     public static function newSelf(): self
     {
-        return \Rector\Tests\Php81\Rector\New_\MyCLabsConstructorCallToEnumFromRector\Fixture\EnumWithSelfCreation::from('value');
+        return EnumWithSelfCreation::from('value');
     }
 
     public static function newStatic(): static
     {
-        return \Rector\Tests\Php81\Rector\New_\MyCLabsConstructorCallToEnumFromRector\Fixture\EnumWithSelfCreation::from('value');
+        return EnumWithSelfCreation::from('value');
     }
 }
 ?>

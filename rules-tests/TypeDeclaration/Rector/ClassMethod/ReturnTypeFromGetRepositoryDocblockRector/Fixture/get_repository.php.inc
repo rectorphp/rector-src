@@ -35,7 +35,7 @@ final class GetRepository
     {
     }
 
-    public function getRepository(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromGetRepositoryDocblockRector\Source\EventRepository
+    public function getRepository(): EventRepository
     {
         return $this->em->getRepository(Event::class);
     }

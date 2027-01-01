@@ -29,7 +29,7 @@ use Behat\Step\When;
 
 final class WithMixedAttributeAndAnnotations
 {
-    #[\Behat\Step\When('/^I have a step using annotations$/')]
+    #[When('/^I have a step using annotations$/')]
     public function hadAnnotations(): void
     {
     }

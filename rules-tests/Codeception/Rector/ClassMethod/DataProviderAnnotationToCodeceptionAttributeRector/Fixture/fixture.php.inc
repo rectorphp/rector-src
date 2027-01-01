@@ -25,11 +25,12 @@ final class SomeTest extends Unit
 
 namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 
 final class SomeTest extends Unit
 {
-    #[\Codeception\Attribute\DataProvider('provideData')]
+    #[DataProvider('provideData')]
     public function test(string $value): void
     {
     }

@@ -40,7 +40,7 @@ final class GetRepositoryViaVariable
     {
     }
 
-    public function getRepository(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromGetRepositoryDocblockRector\Source\EventRepository
+    public function getRepository(): EventRepository
     {
         /** @var EventRepository $repo */
         $repo = $this->em->getRepository(Event::class);

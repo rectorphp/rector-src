@@ -28,8 +28,8 @@ final class UsageOfGetValue
 {
     public function run($value)
     {
-        $value = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->value;
-        $enum = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $value = SomeEnum::USED_TO_BE_CONST->value;
+        $enum = SomeEnum::USED_TO_BE_CONST;
         $value2 = $enum->value;
     }
 }

@@ -15,10 +15,11 @@ final class ChildWithoutConstructor extends SomeParentWithDeepConstructor
 namespace Rector\Tests\Issues\InheritedConstructorFromOtherFile\Fixture;
 
 use Rector\Tests\Issues\InheritedConstructorFromOtherFile\Source\SomeParentWithDeepConstructor;
+use Rector\Tests\Issues\InheritedConstructorFromOtherFile\Source\SomeService;
 
 final class ChildWithoutConstructor extends SomeParentWithDeepConstructor
 {
-    public function __construct(protected string $name, private readonly \Rector\Tests\Issues\InheritedConstructorFromOtherFile\Source\SomeService $someService)
+    public function __construct(protected string $name, private readonly SomeService $someService)
     {
         parent::__construct($name);
     }

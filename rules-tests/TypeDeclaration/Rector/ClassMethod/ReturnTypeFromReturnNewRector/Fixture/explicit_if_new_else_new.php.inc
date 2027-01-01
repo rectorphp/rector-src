@@ -32,7 +32,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRecto
 
 final class ExplicitIfNewElseNew
 {
-    public function action(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRector\Source\FirstResponse|\Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRector\Source\SecondResponse
+    public function action(): FirstResponse|SecondResponse
     {
         if (mt_rand(0, 1)) {
             return new FirstResponse();

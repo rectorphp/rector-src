@@ -64,7 +64,7 @@ use Rector\Tests\PhpParser\Printer\CommentPreserving\Source\LocalEventDispatcher
 
 final class CommentsForTypedProperty
 {
-    private \Rector\Tests\PhpParser\Printer\CommentPreserving\Source\LocalEventDispatcher $eventDispatcher;
+    private LocalEventDispatcher $eventDispatcher;
 
     public function __construct(LocalEventDispatcher $eventDispatcher)
     {

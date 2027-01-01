@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Rector\PostRector\Guard;
 
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Use_;
+use Rector\Configuration\Option;
+use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\PhpParser\Node\FileNode;
 use Rector\ValueObject\Application\File;
 
@@ -21,6 +25,11 @@ final class AddUseStatementGuard
      */
     public function shouldTraverse(array $stmts, File $file): bool
     {
+        if (! SimpleParameterProvider::provideBoolParameter(Option::AUTO_IMPORT_NAMES)
+            && ! $this->isChangedFileWithClassImport($file)) {
+            return false;
+        }
+
         $filePath = $file->getFilePath();
 
         if (isset($this->shouldTraverseOnFiles[$filePath])) {
@@ -47,5 +56,29 @@ final class AddUseStatementGuard
         }
 
         return $this->shouldTraverseOnFiles[$filePath] = ! $file->containsHTML();
+    }
+
+    /**
+     * Without auto import, names added by rules follow the original file: imported only if it imports classes already
+     */
+    private function isChangedFileWithClassImport(File $file): bool
+    {
+        if ($file->getRectorWithLineChanges() === []) {
+            return false;
+        }
+
+        $fileNode = $file->getOldStmts()[0] ?? null;
+        if (! $fileNode instanceof FileNode) {
+            return false;
+        }
+
+        return array_any(
+            $fileNode->getUsesAndGroupUses(),
+            static fn (Use_|GroupUse $use): bool => ! in_array(
+                $use->type,
+                [Use_::TYPE_FUNCTION, Use_::TYPE_CONSTANT],
+                true
+            )
+        );
     }
 }

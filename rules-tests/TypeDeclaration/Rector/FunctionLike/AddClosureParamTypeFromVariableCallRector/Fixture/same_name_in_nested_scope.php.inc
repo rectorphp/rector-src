@@ -39,7 +39,7 @@ final class SameNameInNestedScope
 {
     public function run(Item $item): array
     {
-        $printItem = function (\Rector\Tests\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeFromVariableCallRector\Source\Item $item) {
+        $printItem = function (Item $item) {
             echo $item->name;
         };
 

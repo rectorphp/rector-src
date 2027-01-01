@@ -23,7 +23,7 @@ use Rector\Tests\TypeDeclaration\Rector\Class_\ObjectTypedPropertyFromJMSSeriali
 final class ExactClass
 {
     #[Type(SomeClassInSerializer::class)]
-    private ?\Rector\Tests\TypeDeclaration\Rector\Class_\ObjectTypedPropertyFromJMSSerializerAttributeTypeRector\Source\SomeClassInSerializer $name = null;
+    private ?SomeClassInSerializer $name = null;
 }
 
 ?>

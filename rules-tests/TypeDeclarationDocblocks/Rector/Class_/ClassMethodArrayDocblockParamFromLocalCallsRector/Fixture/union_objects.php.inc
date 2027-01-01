@@ -42,7 +42,7 @@ final class UnionObjects
     }
 
     /**
-     * @param \Rector\Tests\TypeDeclarationDocblocks\Rector\Class_\ClassMethodArrayDocblockParamFromLocalCallsRector\Source\AnotherReturnedObject[]|\Rector\Tests\TypeDeclarationDocblocks\Rector\Class_\ClassMethodArrayDocblockParamFromLocalCallsRector\Source\SomeReturnedObject[] $items
+     * @param AnotherReturnedObject[]|SomeReturnedObject[] $items
      */
     private function run(array $items)
     {

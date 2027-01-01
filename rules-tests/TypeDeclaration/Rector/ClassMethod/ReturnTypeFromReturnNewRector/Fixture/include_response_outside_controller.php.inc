@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 final class IncludeResponseOutsideController
 {
-    public function create(): \Symfony\Component\HttpFoundation\JsonResponse
+    public function create(): JsonResponse
     {
         return new JsonResponse();
     }

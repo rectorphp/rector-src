@@ -29,7 +29,7 @@ use Rector\Tests\TypeDeclaration\Rector\Class_\TypedPropertyFromContainerGetSetU
 
 final class ThisContainerGet extends TestCase
 {
-    private \Rector\Tests\TypeDeclaration\Rector\Class_\TypedPropertyFromContainerGetSetUpRector\Source\SomeService $someService;
+    private SomeService $someService;
 
     protected function setUp(): void
     {

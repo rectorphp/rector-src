@@ -23,12 +23,13 @@ final class IncludeMockDoc extends TestCase
 
 namespace Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector\Fixture;
 
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 final class IncludeMockDoc extends TestCase
 {
-    /** @var \PHPUnit\Framework\MockObject\MockObject&\DateTime */
-    private \PHPUnit\Framework\MockObject\MockObject $value;
+    /** @var MockObject&\DateTime */
+    private MockObject $value;
 
     public function setUp(): void
     {

@@ -20,8 +20,8 @@ final class MoreImports
 
 namespace Rector\Tests\Issues\BlankLineAfterReplacedImports\Fixture;
 
-use PhpParser\NodeTraverser;
 use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
 
 /**
  * Some comment

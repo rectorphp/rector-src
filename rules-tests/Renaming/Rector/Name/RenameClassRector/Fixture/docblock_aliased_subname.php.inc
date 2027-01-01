@@ -13,7 +13,9 @@ $var = get();
 
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
-/** @var \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass $var */
+use Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass;
+
+/** @var NewClass $var */
 $var = get();
 
 ?>

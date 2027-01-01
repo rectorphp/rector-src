@@ -42,7 +42,7 @@ final class IncludeNodeVisitor extends NodeVisitorAbstract
     /**
      * @var Stmt|null
      */
-    private ?\PhpParser\Node $previousStmt = null;
+    private ?Node $previousStmt = null;
 
     public function beforeTraverse(array $nodes): ?array
     {

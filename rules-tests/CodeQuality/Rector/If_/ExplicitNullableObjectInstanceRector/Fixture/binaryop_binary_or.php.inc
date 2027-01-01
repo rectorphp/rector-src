@@ -23,7 +23,7 @@ use Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Sou
 
 function binaryOr(?SomeInstance $someClass)
 {
-    if ($someClass instanceof \Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Source\SomeInstance || $someClass->someMethod()) {
+    if ($someClass instanceof SomeInstance || $someClass->someMethod()) {
         return 'yes';
     }
 

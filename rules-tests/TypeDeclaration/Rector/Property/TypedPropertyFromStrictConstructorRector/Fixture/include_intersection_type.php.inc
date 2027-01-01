@@ -26,7 +26,7 @@ use Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstruc
 
 final class IncludeIntersectionType
 {
-    private \Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstructorRector\Source\FirstType&\Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstructorRector\Source\SecondType $firstAndSecond;
+    private FirstType&SecondType $firstAndSecond;
 
     public function __construct(FirstType&SecondType $firstAndSecond)
     {

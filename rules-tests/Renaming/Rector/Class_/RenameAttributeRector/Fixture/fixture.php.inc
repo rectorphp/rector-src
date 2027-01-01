@@ -18,11 +18,12 @@ final class SomeClass
 
 namespace Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextRoute;
 use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\SimpleRoute;
 
 final class SomeClass
 {
-    #[\Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextRoute()]
+    #[NextRoute()]
     public function subscribe()
     {
     }

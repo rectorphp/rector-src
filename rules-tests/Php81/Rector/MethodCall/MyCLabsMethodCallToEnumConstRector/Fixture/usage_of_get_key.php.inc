@@ -28,8 +28,8 @@ final class UsageOfGetKey
 {
     public function run($value)
     {
-        $name = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST->name;
-        $enum = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $name = SomeEnum::USED_TO_BE_CONST->name;
+        $enum = SomeEnum::USED_TO_BE_CONST;
         $name2 = $enum->name;
     }
 }

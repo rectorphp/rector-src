@@ -19,8 +19,8 @@ final class ImportNames
 
 namespace Rector\Tests\Issues\SkipImportPaths\Fixture;
 
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
 
 final class ImportNames
 {

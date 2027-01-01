@@ -24,7 +24,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
 
 final class TalkFactory
 {
-    public function create(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConcreteConferenceTalk
+    public function create(): ConcreteConferenceTalk
     {
         return new ConcreteConferenceTalk();
     }

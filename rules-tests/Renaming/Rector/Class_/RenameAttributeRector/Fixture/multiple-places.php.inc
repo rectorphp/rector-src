@@ -19,12 +19,13 @@ final class MultiplePlaces
 
 namespace Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextRoute;
 use Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\SimpleRoute;
 
 final class MultiplePlaces
 {
-    #[\Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextRoute()]
-    #[\Rector\Tests\Renaming\Rector\Class_\RenameAttributeRector\Source\NextRoute('another')]
+    #[NextRoute()]
+    #[NextRoute('another')]
     public function subscribe()
     {
     }

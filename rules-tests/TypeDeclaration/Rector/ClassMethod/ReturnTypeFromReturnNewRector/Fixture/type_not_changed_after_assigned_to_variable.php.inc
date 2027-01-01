@@ -29,7 +29,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRecto
 
 final class TypeNotChangedAfterAssignedToVariable
 {
-    public function action(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRector\Source\SomeResponse
+    public function action(): SomeResponse
     {
         $response = new SomeResponse();
         $response->setBody('some message');

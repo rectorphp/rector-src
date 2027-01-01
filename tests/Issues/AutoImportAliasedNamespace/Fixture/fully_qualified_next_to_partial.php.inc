@@ -21,8 +21,8 @@ final class FullyQualifiedNextToPartial
 
 namespace Rector\Tests\Issues\AutoImportAliasedNamespace\Fixture;
 
-use PhpParser\Node\Expr\Variable;
 use PhpParser\Node;
+use PhpParser\Node\Expr\Variable;
 
 final class FullyQualifiedNextToPartial
 {

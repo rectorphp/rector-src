@@ -67,28 +67,28 @@ final class UsageOfEquals
 
     public function run($value)
     {
-        $this->prop = $var = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $this->prop = $var = SomeEnum::USED_TO_BE_CONST;
 
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $var;
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $this->prop;
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === $this->getEnum();
-        $compare = \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST === self::getStaticEnum();
+        $compare = SomeEnum::USED_TO_BE_CONST === SomeEnum::USED_TO_BE_CONST;
+        $compare = SomeEnum::USED_TO_BE_CONST === $var;
+        $compare = SomeEnum::USED_TO_BE_CONST === $this->prop;
+        $compare = SomeEnum::USED_TO_BE_CONST === $this->getEnum();
+        $compare = SomeEnum::USED_TO_BE_CONST === self::getStaticEnum();
         $compare = SomeEnum::create() === self::getStaticEnum();
 
-        $compare = $var === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $compare = $var === SomeEnum::USED_TO_BE_CONST;
         $compare = $var === $var;
         $compare = $var === $this->prop;
 
-        $compare = $this->prop === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $compare = $this->prop === SomeEnum::USED_TO_BE_CONST;
         $compare = $this->prop === $var;
         $compare = $this->prop === $this->prop;
 
-        $compare = $this->getEnum() === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $compare = $this->getEnum() === SomeEnum::USED_TO_BE_CONST;
         $compare = $this->getEnum() === $var;
         $compare = $this->getEnum() === $this->prop;
 
-        $compare = self::getStaticEnum() === \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        $compare = self::getStaticEnum() === SomeEnum::USED_TO_BE_CONST;
         $compare = self::getStaticEnum() === $var;
         $compare = self::getStaticEnum() === $this->prop;
 
@@ -101,12 +101,12 @@ final class UsageOfEquals
 
     public function getEnum(): SomeEnum
     {
-        return \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        return SomeEnum::USED_TO_BE_CONST;
     }
 
     public static function getStaticEnum(): SomeEnum
     {
-        return \Rector\Tests\Php81\Rector\MethodCall\MyCLabsMethodCallToEnumConstRector\Source\SomeEnum::USED_TO_BE_CONST;
+        return SomeEnum::USED_TO_BE_CONST;
     }
 }
 

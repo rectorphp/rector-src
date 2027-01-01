@@ -43,7 +43,7 @@ final class NarrowUnion
         $this->someExpr($string);
     }
 
-    private function someExpr(\PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall|\PhpParser\Node\Scalar\String_ $expr)
+    private function someExpr(MethodCall|StaticCall|String_ $expr)
     {
     }
 }

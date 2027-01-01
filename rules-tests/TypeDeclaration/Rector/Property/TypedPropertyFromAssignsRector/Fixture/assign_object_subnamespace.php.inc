@@ -21,10 +21,11 @@ final class AssignObjectSubnamespace
 namespace Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector\Fixture;
 
 use PhpParser\Node;
+use PhpParser\Node\Scalar\Int_;
 
 final class AssignObjectSubnamespace
 {
-    private \PhpParser\Node\Scalar\Int_ $int;
+    private Int_ $int;
 
     public function __construct()
     {

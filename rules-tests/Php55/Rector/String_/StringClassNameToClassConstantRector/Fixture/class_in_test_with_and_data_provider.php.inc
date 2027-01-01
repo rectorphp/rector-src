@@ -34,10 +34,11 @@ namespace Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass;
 
 final class ClassInTestWithAndDataProvider extends TestCase
 {
-    #[TestWith(['value', \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . ' failed'])]
+    #[TestWith(['value', AnotherClass::class . ' failed'])]
     public function test(string $value, string $message)
     {
     }
@@ -49,8 +50,8 @@ final class ClassInTestWithAndDataProvider extends TestCase
 
     public static function provideData(): \Iterator
     {
-        yield 'first case' => ['Is ' . \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class];
-        yield ['In ' . \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . PHP_EOL];
+        yield 'first case' => ['Is ' . AnotherClass::class];
+        yield ['In ' . AnotherClass::class . PHP_EOL];
     }
 }
 

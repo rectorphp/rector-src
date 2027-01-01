@@ -21,14 +21,16 @@ class FullyQualifiedNameInsensitive
 
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClassWithoutTypo;
+
 class FullyQualifiedNameInsensitive
 {
     /**
-     * @param \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClassWithoutTypo $value
+     * @param NewClassWithoutTypo $value
      */
-    public function run($value): \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClassWithoutTypo
+    public function run($value): NewClassWithoutTypo
     {
-        return new \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClassWithoutTypo();
+        return new NewClassWithoutTypo();
     }
 }
 

@@ -21,7 +21,7 @@ use Rector\Tests\TypeDeclaration\Rector\Class_\ObjectTypedPropertyFromJMSSeriali
 final class HandlePublicAsNullable
 {
     #[\JMS\Serializer\Annotation\Type(SomeClassInSerializer::class)]
-    public ?\Rector\Tests\TypeDeclaration\Rector\Class_\ObjectTypedPropertyFromJMSSerializerAttributeTypeRector\Source\SomeClassInSerializer $name = null;
+    public ?SomeClassInSerializer $name = null;
 }
 
 ?>

@@ -26,7 +26,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
 
 final class ConcreteTalkFactory extends AbstractTalkFactory
 {
-    public function build(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConferenceTalkExtended
+    public function build(): ConferenceTalkExtended
     {
         return new ConferenceTalkExtended();
     }

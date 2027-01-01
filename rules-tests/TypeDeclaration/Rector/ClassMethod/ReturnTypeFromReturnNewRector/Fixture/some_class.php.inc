@@ -26,7 +26,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRecto
 
 final class SomeClass
 {
-    public function action(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnNewRector\Source\SomeResponse
+    public function action(): SomeResponse
     {
         return new SomeResponse();
     }
