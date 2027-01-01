@@ -594,9 +594,16 @@ final class NodeTypeResolver
         }
 
         $enumType = $scope->getType($call->var);
+        if (! $enumType->isEnum()->yes()) {
+            return false;
+        }
 
-        return $enumType->isEnum()
-            ->yes() && $objectType->isSuperTypeOf($enumType)
+        // covers used traits too
+        if ($enumType instanceof ObjectType) {
+            return $this->resolveObjectType($enumType, $objectType);
+        }
+
+        return $objectType->isSuperTypeOf($enumType)
             ->yes();
     }
 
