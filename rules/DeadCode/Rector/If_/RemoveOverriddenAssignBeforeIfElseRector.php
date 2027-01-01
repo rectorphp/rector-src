@@ -19,6 +19,7 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeAnalyzer\VariableAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Php\ReservedKeywordAnalyzer;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
@@ -135,7 +136,7 @@ CODE_SAMPLE
                 continue;
             }
 
-            if ($node instanceof TryCatch && $this->isReadAfterThrow($node, $nextStmt, $variableName)) {
+            if ($this->isReadAfterThrow($node, $nextStmt, $variableName)) {
                 continue;
             }
 
@@ -221,14 +222,25 @@ CODE_SAMPLE
      * A call in the if can throw before the variable is overridden, so the initial value is read
      * in the catch, in the finally or after them
      */
-    private function isReadAfterThrow(TryCatch $tryCatch, If_ $if, string $variableName): bool
+    private function isReadAfterThrow(Node $node, If_ $if, string $variableName): bool
     {
+        if ($if->getAttribute(AttributeKey::IS_IN_TRY_BLOCK) !== true) {
+            return false;
+        }
+
         if (! $this->betterNodeFinder->findFirst(
             $if,
             $this->sideEffectNodeDetector->detectCallExpr(...)
         ) instanceof Node) {
             return false;
         }
+
+        // catch and finally of the try block around are not known here
+        if (! $node instanceof TryCatch || $node->getAttribute(AttributeKey::IS_IN_TRY_BLOCK) === true) {
+            return true;
+        }
+
+        $tryCatch = $node;
 
         if ($tryCatch->finally instanceof Finally_ && $this->isVariableUsedInNode($tryCatch->finally, $variableName)) {
             return true;
