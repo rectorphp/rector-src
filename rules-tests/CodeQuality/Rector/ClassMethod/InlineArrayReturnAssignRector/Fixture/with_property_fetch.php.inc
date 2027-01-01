@@ -36,7 +36,14 @@ final class WithPropertyFetch
 
     public function foo($obj): array
     {
-        return ['name' => $this->name, 'payload' => $this->bar(), 'data' => $obj?->data, 'item' => $obj?->getItem(), 'list' => clone $obj, 'verify' => $obj instanceof \stdClass];
+        return [
+            'name' => $this->name,
+            'payload' => $this->bar(),
+            'data' => $obj?->data,
+            'item' => $obj?->getItem(),
+            'list' => clone $obj,
+            'verify' => $obj instanceof \stdClass,
+        ];
     }
 
     private function bar(): array

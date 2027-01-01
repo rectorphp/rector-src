@@ -23,7 +23,10 @@ final class WithUnary
 {
     public function run()
     {
-        return [['date' => '2025-09-15', 'plus' => +50000], ['minus' => -67500]];
+        return [
+            ['date' => '2025-09-15', 'plus' => +50000],
+            ['minus' => -67500],
+        ];
     }
 }
 

@@ -25,7 +25,10 @@ final class DropVarDocOfFirstAssign
 {
     public function run()
     {
-        return ['name' => 'Timmy', 'surname' => 'Back'];
+        return [
+            'name' => 'Timmy',
+            'surname' => 'Back',
+        ];
     }
 }
 

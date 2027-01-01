@@ -24,7 +24,11 @@ final class AppendAfterNegativeKey
 {
     public function run(): array
     {
-        return [-5 => 'minus five', 0 => 'zero', 'one'];
+        return [
+            -5 => 'minus five',
+            0 => 'zero',
+            'one',
+        ];
     }
 }
 

@@ -24,7 +24,9 @@ final class NestedArrayWithMultipleKeys
 {
     public function run()
     {
-        return ['foo' => ['bar' => ['baz' => ['a' => 1, 'b' => 2]]]];
+        return [
+            'foo' => ['bar' => ['baz' => ['a' => 1, 'b' => 2]]],
+        ];
     }
 }
 

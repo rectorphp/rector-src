@@ -25,7 +25,10 @@ final class IncludeEmptyAssign
 {
     public function run($person2)
     {
-        return ['Timmy', 'surname' => 'Back'];
+        return [
+            'Timmy',
+            'surname' => 'Back',
+        ];
     }
 }
 

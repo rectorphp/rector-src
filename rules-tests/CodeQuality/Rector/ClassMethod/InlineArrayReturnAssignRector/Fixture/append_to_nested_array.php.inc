@@ -35,12 +35,21 @@ final class AppendToNestedArray
 {
     public static function getSubscribedEvents(): array
     {
-        return ['config.save' => [['onConfigSave', 255]], 'config.delete' => [['onConfigDelete', 255], ['onConfigDeleteLate', -10]], 'config.rename' => ['onConfigRename']];
+        return [
+            'config.save' => [['onConfigSave', 255]],
+            'config.delete' => [['onConfigDelete', 255], ['onConfigDeleteLate', -10]],
+            'config.rename' => ['onConfigRename'],
+        ];
     }
 
     public function appendAfterKey(): array
     {
-        return ['name' => 'John', 'first', 5 => 'fifth', 'next'];
+        return [
+            'name' => 'John',
+            'first',
+            5 => 'fifth',
+            'next',
+        ];
     }
 }
 

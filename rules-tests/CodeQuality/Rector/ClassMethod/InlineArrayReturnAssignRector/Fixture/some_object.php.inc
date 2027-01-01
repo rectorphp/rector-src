@@ -23,7 +23,11 @@ class SomeClass
 {
     public function create()
     {
-        return ['name' => 'John', 'surname' => 'Doe', 'age' => 50];
+        return [
+            'name' => 'John',
+            'surname' => 'Doe',
+            'age' => 50,
+        ];
     }
 }
 
