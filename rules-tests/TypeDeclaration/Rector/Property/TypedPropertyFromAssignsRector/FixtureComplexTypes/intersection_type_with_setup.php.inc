@@ -40,7 +40,7 @@ class IntersectionTypeWithSetup extends TestCase
     /**
      * @var DateTime&MockObject
      */
-    private \PHPUnit\Framework\MockObject\MockObject $property;
+    private MockObject $property;
 
     public function setUp(): void
     {

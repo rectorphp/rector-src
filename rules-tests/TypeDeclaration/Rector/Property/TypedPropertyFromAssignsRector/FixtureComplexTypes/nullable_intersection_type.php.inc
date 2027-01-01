@@ -36,7 +36,7 @@ class NullableIntersectionType extends TestCase
     /**
      * @var DateTime&MockObject
      */
-    private ?\PHPUnit\Framework\MockObject\MockObject $property = null;
+    private ?MockObject $property = null;
 
     public function testExample(): void
     {

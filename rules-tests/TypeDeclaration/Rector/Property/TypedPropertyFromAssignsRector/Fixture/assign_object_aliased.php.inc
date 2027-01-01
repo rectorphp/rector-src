@@ -21,10 +21,11 @@ final class AssignObjectAliased
 namespace Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector\Fixture;
 
 use PhpParser\Node as PHPParser;
+use PhpParser\Node\Scalar\Int_;
 
 final class AssignObjectAliased
 {
-    private \PhpParser\Node\Scalar\Int_ $int;
+    private Int_ $int;
 
     public function __construct()
     {

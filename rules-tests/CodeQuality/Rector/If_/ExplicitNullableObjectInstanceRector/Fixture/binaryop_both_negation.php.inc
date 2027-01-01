@@ -25,7 +25,7 @@ use Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Sou
 
 function bothNegation(?SomeInstance $someClass, ?SomeInstance2 $someClass2)
 {
-    if (! $someClass instanceof \Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Source\SomeInstance || ! $someClass2 instanceof \Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Source\SomeInstance2) {
+    if (! $someClass instanceof SomeInstance || ! $someClass2 instanceof SomeInstance2) {
         return 'yes';
     }
 

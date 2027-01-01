@@ -22,7 +22,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCal
 
 final class ReturnStaticDifferentObject
 {
-    public function getData(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector\Source\SomeNamedConstructorClass
+    public function getData(): SomeNamedConstructorClass
     {
         return SomeNamedConstructorClass::from();
     }

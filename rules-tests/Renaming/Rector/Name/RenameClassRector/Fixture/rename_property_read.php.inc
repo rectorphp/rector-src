@@ -19,10 +19,12 @@ class RenamePropertyRead
 
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass;
+
 /**
- * @property \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass $some
- * @property-read \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass $someRead
- * @property-write \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\NewClass $someWrite
+ * @property NewClass $some
+ * @property-read NewClass $someRead
+ * @property-write NewClass $someWrite
  */
 class RenamePropertyRead
 {

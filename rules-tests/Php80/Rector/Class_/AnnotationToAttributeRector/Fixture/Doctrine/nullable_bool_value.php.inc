@@ -21,9 +21,10 @@ class NullableBoolValue
 
 namespace Rector\Tests\Php80\Rector\Class_\AnnotationToAttributeRector\Fixture\Doctrine;
 
+use App\Some\Class;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: \App\Some\Class::class)]
+#[ORM\Entity(repositoryClass: Class::class)]
 class NullableBoolValue
 {
     #[ORM\Column(type: 'bigint', nullable: true)]

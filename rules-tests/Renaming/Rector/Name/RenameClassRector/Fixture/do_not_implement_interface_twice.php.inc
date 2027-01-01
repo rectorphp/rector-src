@@ -15,7 +15,10 @@ final class DoNotImplementInterfaceTwice implements FirstInterface, SecondInterf
 
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
-final class DoNotImplementInterfaceTwice implements \Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\Contract\ThirdInterface
+use Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\Contract\ThirdInterface;
+
+
+final class DoNotImplementInterfaceTwice implements ThirdInterface
 {
 }
 

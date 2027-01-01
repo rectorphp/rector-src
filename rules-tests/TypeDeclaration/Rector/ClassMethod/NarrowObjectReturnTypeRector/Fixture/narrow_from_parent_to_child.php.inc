@@ -24,7 +24,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
 
 final class TalkFactoryExtended
 {
-    public function createConferenceTalk(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConferenceTalkExtended
+    public function createConferenceTalk(): ConferenceTalkExtended
     {
         return new ConferenceTalkExtended();
     }

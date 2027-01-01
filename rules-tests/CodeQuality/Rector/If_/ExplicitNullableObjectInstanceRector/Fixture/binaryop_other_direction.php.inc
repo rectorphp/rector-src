@@ -24,7 +24,7 @@ use Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Sou
 
 function otherDirection(?SomeInstance $someClass)
 {
-    if (mt_rand(0,1) && $someClass instanceof \Rector\Tests\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector\Source\SomeInstance) {
+    if (mt_rand(0,1) && $someClass instanceof SomeInstance) {
         return $someClass->someMethod();
 
     }

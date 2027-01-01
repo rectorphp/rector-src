@@ -218,7 +218,9 @@ final readonly class ClassNameImportSkipper
          * @see https://github.com/rectorphp/rector-src/blob/9929af7c0179929b4fde6915cb7a06c3141dde6c/src/NodeAnalyzer/ScopeAnalyzer.php#L17
          */
         $scope = $node->getAttribute(AttributeKey::SCOPE);
-        $namespace = $scope instanceof Scope ? $scope->getNamespace() : null;
+        $namespace = $scope instanceof Scope
+            ? $scope->getNamespace()
+            : $file->getFileNode()?->getNamespace()?->name?->toString();
         $namespace = strtolower((string) $namespace);
 
         $shortNameLowered = $fullyQualifiedObjectType->getShortNameLowered();

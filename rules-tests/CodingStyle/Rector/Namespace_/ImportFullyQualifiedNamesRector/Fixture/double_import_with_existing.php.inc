@@ -29,9 +29,9 @@ class AlreadyWithDoubleImportWithExisting
 
 namespace Rector\Tests\CodingStyle\Rector\Namespace_\ImportFullyQualifiedNamesRector\Fixture;
 
-use SomeAnother\YetAnotherClass;
 use SomeAnother\AnotherClass;
 use Me\Properly;
+use SomeAnother\YetAnotherClass;
 
 class AlreadyWithDoubleImportWithExisting
 {

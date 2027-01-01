@@ -11,7 +11,10 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\Use_;
 use Rector\CodingStyle\Node\NameImporter;
+use Rector\Configuration\Option;
+use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\Naming\Naming\UseImportsResolver;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PostRector\Guard\AddUseStatementGuard;
 
 final class NameImportingPostRector extends AbstractPostRector
@@ -39,7 +42,18 @@ final class NameImportingPostRector extends AbstractPostRector
 
     public function enterNode(Node $node): Name|null
     {
+        // e.g. class reference in an attribute created from an annotation
+        if ($node instanceof Name && str_starts_with($node->toString(), '\\')) {
+            $node = new FullyQualified(ltrim($node->toString(), '\\'));
+        }
+
         if (! $node instanceof FullyQualified) {
+            return null;
+        }
+
+        if (! SimpleParameterProvider::provideBoolParameter(
+            Option::AUTO_IMPORT_NAMES
+        ) && ! $this->isAddedClassName($node)) {
             return null;
         }
 
@@ -51,6 +65,17 @@ final class NameImportingPostRector extends AbstractPostRector
         $this->addRectorClassWithLine($node);
 
         return $name;
+    }
+
+    /**
+     * Names added by rules have no position in the original file
+     */
+    private function isAddedClassName(FullyQualified $fullyQualified): bool
+    {
+        return $fullyQualified->getStartTokenPos() === -1
+            && count($fullyQualified->getParts()) > 1
+            && $fullyQualified->getAttribute(AttributeKey::IS_FUNCCALL_NAME) !== true
+            && $fullyQualified->getAttribute(AttributeKey::IS_CONSTFETCH_NAME) !== true;
     }
 
     /**

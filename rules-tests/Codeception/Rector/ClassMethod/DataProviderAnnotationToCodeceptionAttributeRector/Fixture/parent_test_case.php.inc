@@ -27,6 +27,7 @@ final class ParentTestCase extends ProjectTestCase
 
 namespace Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Fixture;
 
+use Codeception\Attribute\DataProvider;
 use Rector\Tests\Codeception\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector\Source\ProjectTestCase;
 
 final class ParentTestCase extends ProjectTestCase
@@ -34,8 +35,8 @@ final class ParentTestCase extends ProjectTestCase
     /**
      * @throws \Exception
      */
-    #[\Codeception\Attribute\DataProvider('provideData')]
-    #[\Codeception\Attribute\DataProvider('Tests\Foo\ExternalProvider::barProvider')]
+    #[DataProvider('provideData')]
+    #[DataProvider('Tests\Foo\ExternalProvider::barProvider')]
     public function test(string $value): void
     {
     }

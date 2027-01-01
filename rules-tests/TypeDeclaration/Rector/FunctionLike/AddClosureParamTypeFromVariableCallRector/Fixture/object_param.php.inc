@@ -28,7 +28,7 @@ final class ObjectParam
 {
     public function run(): void
     {
-        $printItem = function (\Rector\Tests\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeFromVariableCallRector\Source\Item $item) {
+        $printItem = function (Item $item) {
             echo $item->name;
         };
 

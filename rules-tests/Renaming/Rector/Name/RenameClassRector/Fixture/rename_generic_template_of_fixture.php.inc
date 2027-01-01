@@ -21,15 +21,17 @@ interface MyServiceInterface
 
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
+use MyNewNamespace\MyNewClass;
+
 /**
- * @template T of \MyNewNamespace\MyNewClass
+ * @template T of MyNewClass
  */
 interface MyServiceInterface
 {
     /**
      * @return T
      */
-    public function get(): \MyNewNamespace\MyNewClass;
+    public function get(): MyNewClass;
 }
 
 ?>

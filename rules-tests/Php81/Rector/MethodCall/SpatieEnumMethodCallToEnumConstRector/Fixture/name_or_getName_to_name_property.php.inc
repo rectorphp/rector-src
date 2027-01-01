@@ -20,13 +20,14 @@ final class NameOrGetNameToNameProperty
 namespace Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Fixture;
 
 use \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector;
+use Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum;
 
 final class NameOrGetNameToNameProperty
 {
     public function run($value)
     {
-        $archivedName = \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum::ARCHIVED->name;
-        $draftName = \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum::DRAFT->name;
+        $archivedName = StatusEnum::ARCHIVED->name;
+        $draftName = StatusEnum::DRAFT->name;
     }
 }
 

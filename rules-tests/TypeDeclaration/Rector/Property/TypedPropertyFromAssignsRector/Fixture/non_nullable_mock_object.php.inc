@@ -20,11 +20,12 @@ final class NonNullableMockObject extends TestCase
 
 namespace Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector\Fixture;
 
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 final class NonNullableMockObject extends TestCase
 {
-    private \PHPUnit\Framework\MockObject\MockObject $someValue;
+    private MockObject $someValue;
 
     protected function setUp(): void
     {

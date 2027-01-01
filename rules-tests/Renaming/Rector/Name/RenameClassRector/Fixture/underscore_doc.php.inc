@@ -19,11 +19,12 @@ final class UnderscoreDoc extends AbstractManualExtension
 namespace Rector\Tests\Renaming\Rector\Name\RenameClassRector\Fixture;
 
 use Rector\Tests\Renaming\Rector\Name\RenameClassRector\Source\AbstractManualExtension;
+use Twig\Extension\SandboxExtension;
 
 final class UnderscoreDoc extends AbstractManualExtension
 {
     /**
-     * @var \Twig\Extension\SandboxExtension
+     * @var SandboxExtension
      */
     public $sandboxExtension;
 }

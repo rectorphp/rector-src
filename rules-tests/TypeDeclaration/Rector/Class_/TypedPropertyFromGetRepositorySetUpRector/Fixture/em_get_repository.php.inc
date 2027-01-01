@@ -31,7 +31,7 @@ use Rector\Tests\TypeDeclaration\Rector\Class_\TypedPropertyFromGetRepositorySet
 
 final class EmGetRepository extends TestCase
 {
-    private \Rector\Tests\TypeDeclaration\Rector\Class_\TypedPropertyFromGetRepositorySetUpRector\Source\SomeEntityRepository $someEntityRepository;
+    private SomeEntityRepository $someEntityRepository;
 
     protected function setUp(): void
     {

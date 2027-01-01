@@ -18,8 +18,8 @@ class IsGrantedController extends AbstractController
 
 namespace Rector\Tests\Issues\AnnotationToAttributeRenameAutoImport\Fixture;
 
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('TEST')]
 class IsGrantedController extends AbstractController

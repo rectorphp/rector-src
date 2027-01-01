@@ -18,8 +18,9 @@ class Statistic
 namespace Rector\Tests\Issues\ClassAttributeStringClassName\Fixture;
 
 use Doctrine\ORM\Mapping as ORM;
+use Rector\Tests\Issues\ClassAttributeStringClassName\Source\Page;
 
-#[ORM\DiscriminatorMap(['page' => \Rector\Tests\Issues\ClassAttributeStringClassName\Source\Page::class])]
+#[ORM\DiscriminatorMap(['page' => Page::class])]
 class Statistic
 {
 }

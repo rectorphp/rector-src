@@ -19,9 +19,10 @@ namespace Rector\Tests\CodingStyle\Rector\FuncCall\ClosureFromCallableToFirstCla
 
 use SomeNamespace\Foo;
 use Closure;
+use Foo\SomeClass;
 
 \SomeClass::staticMethod(...);
-\Foo\SomeClass::staticMethod(...);
+SomeClass::staticMethod(...);
 
 \Rector\Tests\CodingStyle\Rector\FuncCall\ClosureFromCallableToFirstClassCallableRector\Fixture\SomeClass::staticMethod(...);
 \SomeNamespace\Foo\SomeClass::staticMethod(...);

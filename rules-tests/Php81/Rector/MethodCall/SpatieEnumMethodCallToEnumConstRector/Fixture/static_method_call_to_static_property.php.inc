@@ -20,13 +20,14 @@ final class StaticMethodCallToStaticProperty
 namespace Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Fixture;
 
 use \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector;
+use Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum;
 
 final class StaticMethodCallToStaticProperty
 {
     public function run($value)
     {
-        $archived = \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum::ARCHIVED;
-        $published = \Rector\Tests\Php81\Rector\MethodCall\SpatieEnumMethodCallToEnumConstRector\Source\StatusEnum::PUBLISHED;
+        $archived = StatusEnum::ARCHIVED;
+        $published = StatusEnum::PUBLISHED;
     }
 }
 

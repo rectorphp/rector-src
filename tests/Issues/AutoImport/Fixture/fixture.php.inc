@@ -29,8 +29,9 @@ namespace Rector\Tests\Issues\AutoImport\Fixture;
 /**
  * License
  */
-use Foobar\B;
+
 use Foobar\A;
+use Foobar\B;
 
 /**
  * Docblock

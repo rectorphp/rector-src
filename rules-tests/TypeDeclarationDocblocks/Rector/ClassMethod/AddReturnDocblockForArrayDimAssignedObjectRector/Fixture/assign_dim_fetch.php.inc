@@ -28,7 +28,7 @@ use Rector\Tests\TypeDeclarationDocblocks\Rector\ClassMethod\AddReturnDocblockFo
 final class AssignDimFetch
 {
     /**
-     * @return \Rector\Tests\TypeDeclarationDocblocks\Rector\ClassMethod\AddReturnDocblockForArrayDimAssignedObjectRector\Source\SomeItem[]
+     * @return SomeItem[]
      */
     public function provide(array $keys): array
     {

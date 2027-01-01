@@ -22,6 +22,7 @@ class SomeClass
 
 namespace Rector\Tests\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector\Fixture;
 
+use Rector\Tests\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector\Source\DifferentClass;
 use Rector\Tests\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector\Source\LocalFormEvents;
 
 class SomeClass
@@ -31,7 +32,7 @@ class SomeClass
         return [
             LocalFormEvents::PRE_SUBMIT,
             LocalFormEvents::PRE_SUBMIT,
-            \Rector\Tests\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector\Source\DifferentClass::NEW_CONSTANT,
+            DifferentClass::NEW_CONSTANT,
         ];
     }
 }

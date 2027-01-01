@@ -28,7 +28,7 @@ use Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRe
 class WithInterfaceAndItsImplementationNonNullableParamWithNullDefault
 {
     public function __construct(
-        private ?\Rector\Tests\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector\Source\SomeInterfaceImplementation $x = null,
+        private ?SomeInterfaceImplementation $x = null,
     ) {
     }
 }

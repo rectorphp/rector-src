@@ -23,7 +23,7 @@ class RefactorDefaultConstructorCall
 {
     public function someMethod(): SomeEnum
     {
-        return \Rector\Tests\Php81\Rector\New_\MyCLabsConstructorCallToEnumFromRector\Source\SomeEnum::from('value');
+        return SomeEnum::from('value');
     }
 }
 ?>

@@ -30,7 +30,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
  */
 final class ConcreteGenericFactory extends AbstractGenericFactory
 {
-    public function build(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConferenceTalk
+    public function build(): ConferenceTalk
     {
         return new ConferenceTalk();
     }

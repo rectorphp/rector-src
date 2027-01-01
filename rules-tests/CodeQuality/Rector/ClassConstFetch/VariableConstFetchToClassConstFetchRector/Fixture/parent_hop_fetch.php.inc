@@ -28,7 +28,7 @@ final class ParentHopFetch
 {
     public function run(ChildClassNotWithConstant $classWithConstants)
     {
-        return \Rector\Tests\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector\Source\ChildClassNotWithConstant::NAME;
+        return ChildClassNotWithConstant::NAME;
     }
 }
 

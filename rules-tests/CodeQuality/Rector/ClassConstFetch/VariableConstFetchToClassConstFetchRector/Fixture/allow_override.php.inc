@@ -28,7 +28,7 @@ final class AllowOverride
 {
     public function run(ChildClassNotWithConstant $classWithConstants)
     {
-        return \Rector\Tests\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector\Source\ChildClassNotWithConstant::ORIGINAL_VALUE;
+        return ChildClassNotWithConstant::ORIGINAL_VALUE;
     }
 }
 

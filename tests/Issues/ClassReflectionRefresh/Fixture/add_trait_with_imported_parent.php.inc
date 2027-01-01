@@ -19,10 +19,11 @@ final class AddTraitWithImportedParent extends SomeParentClass
 namespace Rector\Tests\Issues\ClassReflectionRefresh\Fixture;
 
 use Rector\Tests\Issues\ClassReflectionRefresh\Source\SomeParentClass;
+use Rector\Tests\Issues\ClassReflectionRefresh\Source\SomeTrait;
 
 final class AddTraitWithImportedParent extends SomeParentClass
 {
-    use \Rector\Tests\Issues\ClassReflectionRefresh\Source\SomeTrait;
+    use SomeTrait;
     public function run(): SomeParentClass
     {
         return $this;

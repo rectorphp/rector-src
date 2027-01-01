@@ -22,11 +22,12 @@ final class IncludeMock extends TestCase
 
 namespace Rector\Tests\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector\Fixture;
 
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 final class IncludeMock extends TestCase
 {
-    private \PHPUnit\Framework\MockObject\MockObject $value;
+    private MockObject $value;
 
     public function setUp(): void
     {

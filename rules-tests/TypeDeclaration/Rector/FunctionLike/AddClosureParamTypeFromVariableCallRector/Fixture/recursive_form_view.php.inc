@@ -29,7 +29,7 @@ final class RecursiveFormView
 {
     public function setFormTheme(FormView $formView): void
     {
-        $findThemes = function (\Rector\Tests\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeFromVariableCallRector\Source\FormView $formView) use (&$findThemes): void {
+        $findThemes = function (FormView $formView) use (&$findThemes): void {
             $child = $formView['child'];
             $findThemes($child);
         };

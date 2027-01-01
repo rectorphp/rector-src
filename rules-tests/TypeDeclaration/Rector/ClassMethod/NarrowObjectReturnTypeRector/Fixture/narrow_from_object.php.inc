@@ -24,7 +24,7 @@ use Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector
 
 final class TalkFactory extends AbstractFactory
 {
-    protected function build(): \Rector\Tests\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector\Source\ConferenceTalk
+    protected function build(): ConferenceTalk
     {
         return new ConferenceTalk();
     }

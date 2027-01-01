@@ -18,8 +18,8 @@ class AlreadyWithUse
 
 namespace Rector\Tests\CodingStyle\Rector\Namespace_\ImportFullyQualifiedNamesRector\Fixture;
 
-use SomeAnother\AnotherClass;
 use Me\Properly;
+use SomeAnother\AnotherClass;
 
 class AlreadyWithUse
 {

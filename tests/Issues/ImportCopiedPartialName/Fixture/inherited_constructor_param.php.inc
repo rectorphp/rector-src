@@ -14,9 +14,9 @@ final class InheritedConstructorParam extends ParentWithPartialName
 
 namespace Rector\Tests\Issues\ImportCopiedPartialName\Fixture;
 
-use Rector\Tests\Issues\ImportCopiedPartialName\Source\Sub\SomeDependency;
 use PhpParser\NodeFinder;
 use Rector\Tests\Issues\ImportCopiedPartialName\Source\ParentWithPartialName;
+use Rector\Tests\Issues\ImportCopiedPartialName\Source\Sub\SomeDependency;
 
 final class InheritedConstructorParam extends ParentWithPartialName
 {

@@ -28,8 +28,8 @@ declare(strict_types=1);
 
 namespace CodeIgniter\HTTP;
 
-use DateTime;
 use Config\App;
+use DateTime;
 
 final class Response
 {

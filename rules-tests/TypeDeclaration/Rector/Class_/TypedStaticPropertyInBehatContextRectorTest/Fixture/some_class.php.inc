@@ -24,7 +24,7 @@ use Rector\Tests\TypeDeclaration\Rector\Class_\TypedStaticPropertyInBehatContext
 
 final class SomeClass implements Context
 {
-    public static ?\Rector\Tests\TypeDeclaration\Rector\Class_\TypedStaticPropertyInBehatContextRectorTest\Source\OptionalBehatProperty $type = null;
+    public static ?OptionalBehatProperty $type = null;
 }
 
 ?>

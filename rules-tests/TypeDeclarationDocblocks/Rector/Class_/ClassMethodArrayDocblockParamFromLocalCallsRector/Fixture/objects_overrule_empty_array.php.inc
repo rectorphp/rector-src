@@ -54,7 +54,7 @@ final class ObjectsOverruleEmptyArray
     }
 
     /**
-     * @param \Rector\Tests\TypeDeclarationDocblocks\Rector\Class_\ClassMethodArrayDocblockParamFromLocalCallsRector\Source\SomeReturnedObject[] $result
+     * @param SomeReturnedObject[] $result
      */
     private function run(array $result)
     {

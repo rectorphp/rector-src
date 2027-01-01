@@ -119,18 +119,18 @@ final class PostFileProcessor implements ResettableInterface
         $postRectors = [];
 
         // sorted by priority, to keep removed imports in order
-        if ($isRenamedClassEnabled && $isNameImportingEnabled) {
+        if ($isRenamedClassEnabled) {
             $postRectors[] = $this->classRenamingPostRector;
         }
 
-        // import names
-        if ($isNameImportingEnabled) {
-            $postRectors[] = $this->nameImportingPostRector;
+        // import names; without auto import, only the names added by rules
+        $postRectors[] = $this->nameImportingPostRector;
 
-            // import docblocks
-            if (SimpleParameterProvider::provideBoolParameter(Option::AUTO_IMPORT_DOC_BLOCK_NAMES)) {
-                $postRectors[] = $this->docblockNameImportingPostRector;
-            }
+        // import docblocks
+        if (! $isNameImportingEnabled || SimpleParameterProvider::provideBoolParameter(
+            Option::AUTO_IMPORT_DOC_BLOCK_NAMES
+        )) {
+            $postRectors[] = $this->docblockNameImportingPostRector;
         }
 
         $postRectors[] = $this->useAddingPostRector;

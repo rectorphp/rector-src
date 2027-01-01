@@ -21,14 +21,15 @@ final class ClassInExpectedMessage extends TestCase
 namespace Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Fixture;
 
 use PHPUnit\Framework\TestCase;
+use Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass;
 
 final class ClassInExpectedMessage extends TestCase
 {
     public function test()
     {
-        $this->expectExceptionMessage('The "' . \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . '::run()" method failed');
-        $this->expectUserDeprecationMessage('Passing "\\' . \Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class . '" to "' . self::class . '" is deprecated');
-        self::expectExceptionMessage(\Rector\Tests\Php55\Rector\String_\StringClassNameToClassConstantRector\Source\AnotherClass::class);
+        $this->expectExceptionMessage('The "' . AnotherClass::class . '::run()" method failed');
+        $this->expectUserDeprecationMessage('Passing "\\' . AnotherClass::class . '" to "' . self::class . '" is deprecated');
+        self::expectExceptionMessage(AnotherClass::class);
     }
 }
 
