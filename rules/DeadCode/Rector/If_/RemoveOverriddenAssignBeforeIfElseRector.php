@@ -7,11 +7,16 @@ namespace Rector\DeadCode\Rector\If_;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\TryCatch;
 use Rector\DeadCode\SideEffect\SideEffectNodeDetector;
 use Rector\NodeAnalyzer\VariableAnalyzer;
 use Rector\Php\ReservedKeywordAnalyzer;
@@ -130,6 +135,10 @@ CODE_SAMPLE
                 continue;
             }
 
+            if ($node instanceof TryCatch && $this->isReadAfterThrow($node, $nextStmt, $variableName)) {
+                continue;
+            }
+
             unset($node->stmts[$key]);
             $hasChanged = true;
         }
@@ -206,6 +215,39 @@ CODE_SAMPLE
         }
 
         return false;
+    }
+
+    /**
+     * A call in the if can throw before the variable is overridden, so the initial value is read
+     * in the catch, in the finally or after them
+     */
+    private function isReadAfterThrow(TryCatch $tryCatch, If_ $if, string $variableName): bool
+    {
+        if (! $this->betterNodeFinder->findFirst(
+            $if,
+            $this->sideEffectNodeDetector->detectCallExpr(...)
+        ) instanceof Node) {
+            return false;
+        }
+
+        if ($tryCatch->finally instanceof Finally_ && $this->isVariableUsedInNode($tryCatch->finally, $variableName)) {
+            return true;
+        }
+
+        return array_any(
+            $tryCatch->catches,
+            fn (Catch_ $catch): bool => $this->isVariableUsedInNode(
+                $catch,
+                $variableName
+            ) || ! $this->isLeavingFunction($catch)
+        );
+    }
+
+    private function isLeavingFunction(Catch_ $catch): bool
+    {
+        $lastStmt = array_last($catch->stmts);
+
+        return $lastStmt instanceof Return_ || ($lastStmt instanceof Expression && $lastStmt->expr instanceof Throw_);
     }
 
     private function shouldSkipIf(If_ $if): bool
