@@ -134,6 +134,11 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
     private array $returnsArrayStack = [];
 
     /**
+     * @var bool[]
+     */
+    private array $returnsCallableStack = [];
+
+    /**
      * @return array<class-string<Node>>
      */
     public function getNodeTypes(): array
@@ -181,6 +186,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
         $this->outerConstExprOwners = [];
         $this->outerLoopAndTryDepths = [];
         $this->returnsArrayStack = [];
+        $this->returnsCallableStack = [];
 
         return null;
     }
@@ -209,7 +215,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
             $this->outerConstExprOwners[] = $this->constExprOwner;
             $this->constExprOwner = null;
 
-            $this->processReturnTypeArray($node);
+            $this->processReturnType($node);
         }
 
         if ($node instanceof ClassMethod) {
@@ -222,6 +228,11 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
 
         if ($node instanceof Return_ && $node->expr instanceof Array_ && end($this->returnsArrayStack)) {
             $node->expr->setAttribute(AttributeKey::IS_RETURN_NOT_ACCEPTING_CLOSURE, true);
+            return null;
+        }
+
+        if ($node instanceof Return_ && $node->expr instanceof Array_ && end($this->returnsCallableStack)) {
+            $node->expr->setAttribute(AttributeKey::IS_RETURN_FOR_CALLABLE_TYPE, true);
             return null;
         }
 
@@ -343,6 +354,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
 
         if ($node instanceof FunctionLike) {
             array_pop($this->returnsArrayStack);
+            array_pop($this->returnsCallableStack);
             $this->constExprOwner = array_pop($this->outerConstExprOwners);
         }
 
@@ -400,7 +412,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
         }
     }
 
-    private function processReturnTypeArray(FunctionLike $functionLike): void
+    private function processReturnType(FunctionLike $functionLike): void
     {
         $returnsArray = $this->isArrayNotAcceptingClosureType($functionLike->getReturnType());
         $this->returnsArrayStack[] = $returnsArray;
@@ -408,6 +420,22 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
         if ($returnsArray && $functionLike instanceof ArrowFunction && $functionLike->expr instanceof Array_) {
             $functionLike->expr->setAttribute(AttributeKey::IS_RETURN_NOT_ACCEPTING_CLOSURE, true);
         }
+
+        $returnsCallable = $this->isCallableType($functionLike->getReturnType());
+        $this->returnsCallableStack[] = $returnsCallable;
+
+        if ($returnsCallable && $functionLike instanceof ArrowFunction && $functionLike->expr instanceof Array_) {
+            $functionLike->expr->setAttribute(AttributeKey::IS_RETURN_FOR_CALLABLE_TYPE, true);
+        }
+    }
+
+    private function isCallableType(Identifier|Name|ComplexType|null $type): bool
+    {
+        if ($type instanceof NullableType) {
+            $type = $type->type;
+        }
+
+        return $type instanceof Identifier && $type->toLowerString() === 'callable';
     }
 
     private function isArrayNotAcceptingClosureType(Identifier|Name|ComplexType|null $type): bool
