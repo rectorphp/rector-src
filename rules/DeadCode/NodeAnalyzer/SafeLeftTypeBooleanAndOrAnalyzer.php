@@ -9,12 +9,8 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
-use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
@@ -35,6 +31,7 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
         private ReflectionResolver $reflectionResolver,
         private NodeTypeResolver $nodeTypeResolver,
         private NodeNameResolver $nodeNameResolver,
+        private RememberedCallAnalyzer $rememberedCallAnalyzer,
     ) {
     }
 
@@ -82,7 +79,7 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
                     return true;
                 }
 
-                return $this->isRememberedResultOfImpureCall($node);
+                return $this->rememberedCallAnalyzer->isRememberedResultOfImpureCall($node);
             }
         );
     }
@@ -100,37 +97,5 @@ final readonly class SafeLeftTypeBooleanAndOrAnalyzer
                 && $node->expr instanceof Variable
                 && $this->nodeNameResolver->isName($node->expr, 'this')
         );
-    }
-
-    /**
-     * PHPStan keeps the narrowed result of an impure call until a void call, so it may be outdated
-     */
-    private function isRememberedResultOfImpureCall(CallLike $callLike): bool
-    {
-        if (! $callLike instanceof MethodCall && ! $callLike instanceof NullsafeMethodCall && ! $callLike instanceof StaticCall && ! $callLike instanceof FuncCall) {
-            return false;
-        }
-
-        $scope = $callLike->getAttribute(AttributeKey::SCOPE);
-        if (! $scope instanceof Scope) {
-            return true;
-        }
-
-        // a fresh call, typed by its return type or a return type extension
-        if (! $scope->hasExpressionType($callLike)->yes()) {
-            return false;
-        }
-
-        // reflection does not resolve it yet
-        if ($callLike instanceof NullsafeMethodCall) {
-            return true;
-        }
-
-        $functionLikeReflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($callLike);
-        if ($functionLikeReflection === null) {
-            return true;
-        }
-
-        return ! $functionLikeReflection->hasSideEffects()->no();
     }
 }

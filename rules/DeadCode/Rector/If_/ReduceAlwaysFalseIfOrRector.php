@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\If_;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Reflection\Native\NativeFunctionReflection;
+use Rector\DeadCode\NodeAnalyzer\RememberedCallAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
@@ -29,7 +30,8 @@ final class ReduceAlwaysFalseIfOrRector extends AbstractRector
     public function __construct(
         private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
-        private readonly ReflectionResolver $reflectionResolver
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly RememberedCallAnalyzer $rememberedCallAnalyzer
     ) {
     }
 
@@ -94,6 +96,10 @@ CODE_SAMPLE
         }
 
         if (! $this->safeLeftTypeBooleanAndOrAnalyzer->isSafe($booleanOr)) {
+            return null;
+        }
+
+        if ($this->rememberedCallAnalyzer->hasVariableOfRememberedCall($node, $booleanOr->left)) {
             return null;
         }
 
