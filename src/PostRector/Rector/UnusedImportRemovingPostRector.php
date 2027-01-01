@@ -8,6 +8,8 @@ use Nette\Utils\Strings;
 use PhpParser\Comment;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
@@ -28,7 +30,7 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
     private ?File $usedNamesFile = null;
 
     /**
-     * @var array<int, array{version: int, names: string[]}>
+     * @var array<int, array{version: int, names: array{string[], string[]}}>
      */
     private array $usedNamesCache = [];
 
@@ -53,8 +55,10 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
         $namespaceOriginalCase = $node instanceof Namespace_ && $node->name instanceof Name
             ? $node->name->toString()
             : null;
-        $namesInOriginalCase = $this->resolveUsedPhpAndDocNames($node);
-        $namesInLowerCase = array_map(strtolower(...), $namesInOriginalCase);
+        [$classNames, $functionAndConstNames] = $this->resolveUsedPhpAndDocNames($node);
+        $allNames = [...$classNames, ...$functionAndConstNames];
+        $classNamesInLowerCase = array_map(strtolower(...), $classNames);
+        $allNamesInLowerCase = array_map(strtolower(...), $allNames);
 
         $firstStmtKey = 0;
         foreach ($node->stmts as $key => $stmt) {
@@ -66,7 +70,7 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
                 continue;
             }
 
-            if ($stmt->uses === [] || $namesInOriginalCase === []) {
+            if ($stmt->uses === [] || $allNames === []) {
                 unset($node->stmts[$key]);
                 $hasChanged = true;
 
@@ -74,7 +78,12 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
             }
 
             $isCaseSensitive = $stmt->type === Use_::TYPE_CONSTANT;
-            $names = $isCaseSensitive ? $namesInOriginalCase : $namesInLowerCase;
+            $names = match ($stmt->type) {
+                Use_::TYPE_CONSTANT => $allNames,
+                // a short function or constant name never resolves through a class import
+                Use_::TYPE_NORMAL => $classNamesInLowerCase,
+                default => $allNamesInLowerCase,
+            };
             $namespaceName = $namespaceOriginalCase === null
                 ? null
                 : ($isCaseSensitive
@@ -123,15 +132,19 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
      * Single walk that collects both the referenced PHP names and the docblock class names,
      * so the file stmts are traversed once instead of twice.
      *
-     * @return string[]
+     * @return array{string[], string[]} class names, then short function and constant names
      */
     private function findUsedNames(Namespace_|FileNode $rootNode): array
     {
         // the root node's own docblock (the former doc walk traversed the root node, not just its stmts)
         $names = $this->resolveDocBlockNames($rootNode);
+        $functionAndConstNames = [];
+        $functionOrConstName = null;
 
         $this->simpleCallableNodeTraverser->traverseNodesWithCallable($rootNode->stmts, function (Node $node) use (
-            &$names
+            &$names,
+            &$functionAndConstNames,
+            &$functionOrConstName
         ): int|null {
             // collect the node's docblock first, so a Use_ node's own doc is still read before we stop descending
             $names = [...$names, ...$this->resolveDocBlockNames($node)];
@@ -140,25 +153,35 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
                 return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
             }
 
+            if ($node instanceof FuncCall || $node instanceof ConstFetch) {
+                $functionOrConstName = $node->name;
+                return null;
+            }
+
             if (! $node instanceof Name) {
                 return null;
             }
 
+            $usedName = $node;
             if ($node instanceof FullyQualified) {
                 $originalName = $node->getAttribute(AttributeKey::ORIGINAL_NAME);
 
                 if ($originalName instanceof Name) {
                     // collect original Name as cover namespaced used
-                    $names[] = $originalName->toString();
-                    return null;
+                    $usedName = $originalName;
                 }
             }
 
-            $names[] = $node->toString();
+            if ($node === $functionOrConstName && count($usedName->getParts()) === 1) {
+                $functionAndConstNames[] = $usedName->toString();
+                return null;
+            }
+
+            $names[] = $usedName->toString();
             return null;
         });
 
-        return $names;
+        return [$names, $functionAndConstNames];
     }
 
     /**
@@ -204,7 +227,7 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
     }
 
     /**
-     * @return string[]
+     * @return array{string[], string[]}
      */
     private function resolveUsedPhpAndDocNames(Namespace_|FileNode $rootNode): array
     {
@@ -224,7 +247,7 @@ final class UnusedImportRemovingPostRector extends AbstractPostRector
             return $cached['names'];
         }
 
-        $names = array_unique($this->findUsedNames($rootNode));
+        $names = array_map(array_unique(...), $this->findUsedNames($rootNode));
         $this->usedNamesCache[$objectId] = [
             'version' => $version,
             'names' => $names,
