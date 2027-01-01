@@ -42,9 +42,9 @@ final readonly class RememberedCallAnalyzer
      */
     public function hasVariableOfRememberedCall(If_ $if, Expr $expr): bool
     {
-        /** @var array<string, CallLike> $assignedCalls */
-        $assignedCalls = $if->getAttribute(AttributeKey::ASSIGNED_CALLS_BY_VARIABLE_NAME, []);
-        if ($assignedCalls === []) {
+        /** @var array<string, Expr> $assignedExprs */
+        $assignedExprs = $if->getAttribute(AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME, []);
+        if ($assignedExprs === []) {
             return false;
         }
 
@@ -52,8 +52,8 @@ final readonly class RememberedCallAnalyzer
             $expr,
             fn (Node $node): bool => $node instanceof Variable
                 && is_string($node->name)
-                && isset($assignedCalls[$node->name])
-                && $this->isRememberedResultOfImpureCall($assignedCalls[$node->name])
+                && isset($assignedExprs[$node->name])
+                && $this->hasRememberedResultOfImpureCall($assignedExprs[$node->name])
         ) instanceof Node;
     }
 
@@ -84,5 +84,13 @@ final readonly class RememberedCallAnalyzer
         }
 
         return ! $functionLikeReflection->hasSideEffects()->no();
+    }
+
+    private function hasRememberedResultOfImpureCall(Expr $expr): bool
+    {
+        return $this->betterNodeFinder->findFirst(
+            $expr,
+            fn (Node $node): bool => $node instanceof CallLike && $this->isRememberedResultOfImpureCall($node)
+        ) instanceof Node;
     }
 }

@@ -123,9 +123,9 @@ final class AttributeKey
     public const string LOOP_ASSIGNED_VARIABLE_NAMES = 'loop_assigned_variable_names';
 
     /**
-     * Calls assigned to variables above the if, the last one per variable
+     * Exprs assigned to variables above the if, the last one per variable
      */
-    public const string ASSIGNED_CALLS_BY_VARIABLE_NAME = 'assigned_calls_by_variable_name';
+    public const string ASSIGNED_EXPRS_BY_VARIABLE_NAME = 'assigned_exprs_by_variable_name';
 
     public const string IS_IN_IF = 'is_in_if';
 
