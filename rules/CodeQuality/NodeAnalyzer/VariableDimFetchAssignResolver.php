@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rector\CodeQuality\NodeAnalyzer;
 
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Stmt;
@@ -30,8 +29,6 @@ final readonly class VariableDimFetchAssignResolver
     public function resolveFromStmtsAndVariable(array $stmts, ?Assign $emptyArrayAssign): array
     {
         $exprs = [];
-
-        $key = 0;
 
         foreach ($stmts as $stmt) {
             if ($stmt instanceof Expression && $stmt->expr === $emptyArrayAssign) {
@@ -61,14 +58,13 @@ final readonly class VariableDimFetchAssignResolver
                     return [];
                 }
 
-                $dimValues[] = $arrayDimFetch->dim instanceof Expr ? $this->valueResolver->getValue(
-                    $arrayDimFetch->dim
-                ) : $key;
+                // null for an appended item, its key depends on the keys already used in the same array
+                $dimValues[] = $arrayDimFetch->dim instanceof Expr
+                    ? $this->valueResolver->getValue($arrayDimFetch->dim) ?? ''
+                    : null;
 
                 $arrayDimFetch = $arrayDimFetch->var;
             }
-
-            ++$key;
 
             $this->setNestedKeysExpr($exprs, $dimValues, $assign->expr);
         }
@@ -78,7 +74,7 @@ final readonly class VariableDimFetchAssignResolver
 
     /**
      * @param mixed[] $exprsByKeys
-     * @param array<string|int> $keys
+     * @param array<string|int|null> $keys
      */
     private function setNestedKeysExpr(array &$exprsByKeys, array $keys, Expr $expr): void
     {
@@ -87,12 +83,16 @@ final readonly class VariableDimFetchAssignResolver
         $keys = array_reverse($keys);
 
         foreach ($keys as $key) {
-            if ($reference instanceof Array_) {
+            if ($reference instanceof Expr) {
                 // currently it fails here with Cannot use object of type PhpParser\Node\Expr\Array_ as array
                 throw new NotImplementedYetException();
             }
 
-            $reference = &$reference[$key];
+            if ($key === null) {
+                $reference = &$reference[];
+            } else {
+                $reference = &$reference[$key];
+            }
         }
 
         $reference = $expr;

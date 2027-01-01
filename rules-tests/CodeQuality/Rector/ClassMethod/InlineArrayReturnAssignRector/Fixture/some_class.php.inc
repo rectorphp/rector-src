@@ -19,7 +19,10 @@ namespace Rector\Tests\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRec
 
 function getPerson()
 {
-    return ['name' => 'Timmy', 'surname' => 'Back'];
+    return [
+        'name' => 'Timmy',
+        'surname' => 'Back',
+    ];
 }
 
 ?>

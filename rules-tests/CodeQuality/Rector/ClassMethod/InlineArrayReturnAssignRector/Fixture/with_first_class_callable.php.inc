@@ -28,7 +28,9 @@ final class WithFirstClassCallable
 {
     public function run()
     {
-        return [new SomeAssignedObject(...)];
+        return [
+            new SomeAssignedObject(...),
+        ];
     }
 }
 

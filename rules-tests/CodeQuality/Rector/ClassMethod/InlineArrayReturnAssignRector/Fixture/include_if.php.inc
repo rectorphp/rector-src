@@ -30,7 +30,10 @@ final class IncludeIf
     public function run()
     {
         if (mt_rand(0, 1)) {
-            return ['name' => 'Timmy', 'surname' => 'Back'];
+            return [
+                'name' => 'Timmy',
+                'surname' => 'Back',
+            ];
         }
 
         return null;

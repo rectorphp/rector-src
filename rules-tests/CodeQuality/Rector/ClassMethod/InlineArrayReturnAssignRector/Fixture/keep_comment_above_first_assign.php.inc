@@ -26,7 +26,10 @@ final class KeepCommentAboveFirstAssign
     public function run()
     {
         // default values
-        return ['name' => 'Timmy', 'surname' => 'Back'];
+        return [
+            'name' => 'Timmy',
+            'surname' => 'Back',
+        ];
     }
 }
 

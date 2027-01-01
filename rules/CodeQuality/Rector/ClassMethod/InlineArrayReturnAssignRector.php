@@ -155,6 +155,8 @@ CODE_SAMPLE
         }
 
         $array = $this->nodeFactory->createArray($keysAndExprsByKey);
+        $array->setAttribute(AttributeKey::NEWLINED_ARRAY_PRINT, true);
+
         $return = new Return_($array);
 
         // the @var of the variable would describe a variable that is gone
