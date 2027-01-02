@@ -9,6 +9,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
@@ -88,6 +89,11 @@ final readonly class RememberedCallAnalyzer
 
     private function hasRememberedResultOfImpureCall(Expr $expr): bool
     {
+        // always an object of the class, whatever the args are
+        if ($expr instanceof New_) {
+            return false;
+        }
+
         return $this->betterNodeFinder->findFirst(
             $expr,
             fn (Node $node): bool => $node instanceof CallLike && $this->isRememberedResultOfImpureCall($node)

@@ -43,6 +43,20 @@ final class VariableOfCall
         return null;
     }
 
+    public function newWithRememberedCallInArg(string $name)
+    {
+        if ($this->findUser($name) !== null) {
+            return null;
+        }
+
+        $users = new \ArrayObject([$this->findUser($name)]);
+        if ($users instanceof \ArrayObject) {
+            return $users;
+        }
+
+        return null;
+    }
+
     private function createUser(): \stdClass
     {
         return new \stdClass();
@@ -91,6 +105,18 @@ final class VariableOfCall
         $user = $this->findUser($name);
         $user = new \stdClass();
         return $user;
+
+        return null;
+    }
+
+    public function newWithRememberedCallInArg(string $name)
+    {
+        if ($this->findUser($name) !== null) {
+            return null;
+        }
+
+        $users = new \ArrayObject([$this->findUser($name)]);
+        return $users;
 
         return null;
     }

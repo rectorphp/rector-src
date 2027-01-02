@@ -38,6 +38,38 @@ final class SkipWrappedRememberedCall
         return $userData;
     }
 
+    public function isCreated(string $name)
+    {
+        if ($this->getUserData($name) !== false) {
+            return 'exists';
+        }
+
+        $this->query('INSERT INTO user');
+
+        $isCreated = is_object($this->getUserData($name));
+        if ($isCreated === false) {
+            throw new \RuntimeException('User was not created');
+        }
+
+        return $isCreated;
+    }
+
+    public function resolveStatus(string $name)
+    {
+        if ($this->getUserData($name) !== false) {
+            return 'exists';
+        }
+
+        $this->query('INSERT INTO user');
+
+        $status = $this->getUserData($name) === false ? 'failed' : 'created';
+        if ($status === 'failed') {
+            throw new \RuntimeException('User was not created');
+        }
+
+        return $status;
+    }
+
     public function getUserData(string $name)
     {
         return $this->query('SELECT * FROM user');
