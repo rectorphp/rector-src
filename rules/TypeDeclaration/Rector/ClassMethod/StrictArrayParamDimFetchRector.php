@@ -55,6 +55,7 @@ use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeVisitor;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
@@ -210,8 +211,8 @@ CODE_SAMPLE
             }
 
             // a private method is only reachable from inside the class, so all its callers are visible here;
-            // skip if any of them passes an ArrayAccess object, which also supports dim fetch
-            if ($node instanceof ClassMethod && $class instanceof Class_ && $node->isPrivate() && $this->isCalledWithArrayAccessArg(
+            // skip if any of them passes other value than array, e.g. a string, false or an ArrayAccess object
+            if ($node instanceof ClassMethod && $class instanceof Class_ && $node->isPrivate() && $this->isCalledWithNonArrayArg(
                 $class,
                 $node,
                 $position
@@ -646,7 +647,7 @@ CODE_SAMPLE
         });
     }
 
-    private function isCalledWithArrayAccessArg(Class_ $class, ClassMethod $classMethod, int $position): bool
+    private function isCalledWithNonArrayArg(Class_ $class, ClassMethod $classMethod, int $position): bool
     {
         $methodName = $this->getName($classMethod);
 
@@ -668,7 +669,10 @@ CODE_SAMPLE
                     return false;
                 }
 
-                return $this->isArrayAccess($this->getType($args[$position]->value));
+                $argType = $this->getType($args[$position]->value);
+
+                return ! $argType instanceof MixedType && ! $argType->isArray()
+                    ->yes();
             }
         );
     }
