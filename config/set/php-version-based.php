@@ -30,7 +30,6 @@ use Rector\Php55\Rector\FuncCall\GetCalledClassToSelfClassRector;
 use Rector\Php55\Rector\FuncCall\GetCalledClassToStaticClassRector;
 use Rector\Php55\Rector\FuncCall\PregReplaceEModifierRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
-use Rector\Php56\Rector\FuncCall\PowToExpRector;
 use Rector\Php70\Rector\Assign\ListSplitStringRector;
 use Rector\Php70\Rector\Break_\BreakNotInLoopOrSwitchToReturnRector;
 use Rector\Php70\Rector\ClassMethod\Php4ConstructorRector;
@@ -182,9 +181,6 @@ return static function (RectorConfig $rectorConfig): void {
         GetCalledClassToSelfClassRector::class,
         GetCalledClassToStaticClassRector::class,
         StaticToSelfOnFinalClassRector::class,
-
-        // PHP 5.6
-        PowToExpRector::class,
 
         // PHP 7.0
         Php4ConstructorRector::class,
