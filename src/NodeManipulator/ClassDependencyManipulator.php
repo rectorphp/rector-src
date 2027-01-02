@@ -86,10 +86,9 @@ final readonly class ClassDependencyManipulator
 
         }
 
-        $constructClassMethod = $this->resolveConstruct($class);
-
         // add PHP 8.0 promoted property
         if ($this->shouldAddPromotedProperty($class, $propertyMetadata)) {
+            $constructClassMethod = $this->resolveConstruct($class);
             $this->addPromotedProperty($class, $propertyMetadata, $constructClassMethod);
             return;
         }

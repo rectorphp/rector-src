@@ -17,8 +17,6 @@ final class RectorContainerFactory
     {
         $rectorConfig = $this->createFromConfigs($bootstrapConfigs->getConfigFiles());
 
-        $mainConfigFile = $bootstrapConfigs->getMainConfigFile();
-
         // only the main process clears the cache and checks the configuration: the parallel workers share its
         // cache directory, and a worker that clears the cache would delete files the other workers are writing
         if (! self::isWorkerRun()) {
@@ -31,6 +29,7 @@ final class RectorContainerFactory
                 $changedFilesDetector->clear();
             }
 
+            $mainConfigFile = $bootstrapConfigs->getMainConfigFile();
             if ($mainConfigFile !== null) {
                 $changedFilesDetector->setFirstResolvedConfigFileInfo($mainConfigFile);
             }
