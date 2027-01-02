@@ -34,8 +34,6 @@ final readonly class NoPhpFileInFixturesDetector
      */
     public function run(array $ruleTestDirectories, array $testDirectories): int
     {
-        $allFixtureFiles = $this->findFixtureFiles($ruleTestDirectories);
-
         $invalidFiles = [
             ...$this->findPhpFiles($ruleTestDirectories),
             // ".inc" alone is never picked up, only "*.php.inc" is
@@ -55,6 +53,7 @@ final readonly class NoPhpFileInFixturesDetector
         }
 
         if ($relativeInvalidFilePaths === []) {
+            $allFixtureFiles = $this->findFixtureFiles($ruleTestDirectories);
             $this->outputPrinter->success(sprintf('All %d fixtures are valid', count($allFixtureFiles)));
             return ExitCode::SUCCESS;
         }
