@@ -36,9 +36,9 @@ final readonly class ConfigDumper
      */
     public function dump(): array
     {
-        $ruleClasses = array_values(array_unique(
+        $ruleClasses = array_unique(
             SimpleParameterProvider::provideArrayParameter(Option::REGISTERED_RECTOR_RULES)
-        ));
+        );
 
         return [
             'php_version' => SimpleParameterProvider::hasParameter(Option::PHP_VERSION_FEATURES)
