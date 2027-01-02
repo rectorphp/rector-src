@@ -122,6 +122,11 @@ final class AttributeKey
      */
     public const string LOOP_ASSIGNED_VARIABLE_NAMES = 'loop_assigned_variable_names';
 
+    /**
+     * Exprs assigned to variables above the if, the last one per variable
+     */
+    public const string ASSIGNED_EXPRS_BY_VARIABLE_NAME = 'assigned_exprs_by_variable_name';
+
     public const string IS_IN_IF = 'is_in_if';
 
     public const string IS_UNSET_VAR = 'is_unset_var';

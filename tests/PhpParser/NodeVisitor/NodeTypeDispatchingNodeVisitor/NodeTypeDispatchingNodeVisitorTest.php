@@ -100,6 +100,13 @@ final class NodeTypeDispatchingNodeVisitorTest extends AbstractLazyTestCase
             unset($attributes[AttributeKey::IS_IN_TRY_BLOCK]);
         }
 
+        // holds nodes of the tree before cloning, compare the variable names only
+        if (isset($attributes[AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME])) {
+            $attributes[AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME] = array_keys(
+                $attributes[AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME]
+            );
+        }
+
         return $attributes;
     }
 }

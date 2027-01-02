@@ -24,6 +24,7 @@ use PhpParser\NodeVisitor;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\IntersectionType;
+use Rector\DeadCode\NodeAnalyzer\RememberedCallAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
 use Rector\NodeAnalyzer\ExprAnalyzer;
 use Rector\NodeAnalyzer\VariableAnalyzer;
@@ -70,7 +71,8 @@ final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
         private readonly ExprAnalyzer $exprAnalyzer,
         private readonly BetterNodeFinder $betterNodeFinder,
         private readonly SafeLeftTypeBooleanAndOrAnalyzer $safeLeftTypeBooleanAndOrAnalyzer,
-        private readonly VariableAnalyzer $variableAnalyzer
+        private readonly VariableAnalyzer $variableAnalyzer,
+        private readonly RememberedCallAnalyzer $rememberedCallAnalyzer
     ) {
     }
 
@@ -179,6 +181,10 @@ CODE_SAMPLE
         }
 
         if ($this->isVariableChangedInLoop($node, $node->cond)) {
+            return null;
+        }
+
+        if ($this->rememberedCallAnalyzer->hasVariableOfRememberedCall($node, $node->cond)) {
             return null;
         }
 
@@ -310,6 +316,10 @@ CODE_SAMPLE
         }
 
         if ($this->isVariableChangedInLoop($if, $booleanAnd->left)) {
+            return null;
+        }
+
+        if ($this->rememberedCallAnalyzer->hasVariableOfRememberedCall($if, $booleanAnd->left)) {
             return null;
         }
 
