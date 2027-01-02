@@ -7,6 +7,7 @@ namespace Rector\Privatization\Rector\Class_;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
 use PHPStan\Reflection\ReflectionProvider;
+use Rector\Privatization\Guard\ExtendedTestClassGuard;
 use Rector\Privatization\NodeManipulator\VisibilityManipulator;
 use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\CodeSample;
@@ -19,7 +20,8 @@ final class FinalizeTestCaseClassRector extends AbstractRector
 {
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
-        private readonly VisibilityManipulator $visibilityManipulator
+        private readonly VisibilityManipulator $visibilityManipulator,
+        private readonly ExtendedTestClassGuard $extendedTestClassGuard
     ) {
     }
 
@@ -85,6 +87,10 @@ CODE_SAMPLE
 
         $classReflection = $this->reflectionProvider->getClass($className);
         if (! $classReflection->is('PHPUnit\Framework\TestCase')) {
+            return null;
+        }
+
+        if ($this->extendedTestClassGuard->isExtended($className)) {
             return null;
         }
 
