@@ -387,7 +387,12 @@ CODE_SAMPLE
      */
     private function refactorMethodReference(String_ $string): ?Concat
     {
-        $parts = explode('::', ltrim($string->value, '\\'));
+        // ::class has no leading slash, that can be required, e.g. by a router
+        if (str_starts_with($string->value, '\\')) {
+            return null;
+        }
+
+        $parts = explode('::', $string->value);
         if (count($parts) !== 2) {
             return null;
         }
@@ -409,7 +414,12 @@ CODE_SAMPLE
             return null;
         }
 
-        $value = ltrim($concat->left->value, '\\');
+        // ::class has no leading slash, that can be required, e.g. by a router
+        $value = $concat->left->value;
+        if (str_starts_with($value, '\\')) {
+            return null;
+        }
+
         if (! str_ends_with($value, '::') || substr_count($value, '::') !== 1) {
             return null;
         }
