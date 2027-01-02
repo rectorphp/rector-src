@@ -42,6 +42,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Break_;
+use PhpParser\Node\Stmt\Case_;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -112,14 +113,21 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
     private array $outerLoopAssigns = [];
 
     /**
-     * @var array<string, Expr>
+     * @var list<array{Assign|AssignOp, bool}>
      */
-    private array $assignedExprs = [];
+    private array $variableAssigns = [];
 
     /**
-     * @var array<array<string, Expr>>
+     * Number of variable assigns above each of the open ifs, loops, switches and tries
+     *
+     * @var int[]
      */
-    private array $outerAssignedExprs = [];
+    private array $branchAssignOffsets = [];
+
+    /**
+     * @var array<array{list<array{Assign|AssignOp, bool}>, int[]}>
+     */
+    private array $outerVariableAssigns = [];
 
     /**
      * Node owning the current constant expression: property or param default, constant or static var
@@ -192,8 +200,9 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
         $this->loopAssignedVariableNames = [];
         $this->loopIfs = [];
         $this->outerLoopAssigns = [];
-        $this->assignedExprs = [];
-        $this->outerAssignedExprs = [];
+        $this->variableAssigns = [];
+        $this->branchAssignOffsets = [];
+        $this->outerVariableAssigns = [];
         $this->constExprOwner = null;
         $this->outerConstExprOwners = [];
         $this->outerLoopAndTryDepths = [];
@@ -211,11 +220,12 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
             $this->collectLoopAssignedVariable($node);
         }
 
-        $this->processAssignedExpr($node);
+        $this->processVariableAssign($node);
 
         if ($node instanceof For_ || $node instanceof Foreach_ || $node instanceof While_ || $node instanceof Do_ || $node instanceof Switch_) {
             $this->processContextInLoop($node);
             ++$this->loopDepth;
+            $this->branchAssignOffsets[] = count($this->variableAssigns);
 
             if (! $node instanceof Switch_) {
                 ++$this->realLoopDepth;
@@ -266,6 +276,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
 
         if ($node instanceof TryCatch) {
             ++$this->tryDepth;
+            $this->branchAssignOffsets[] = count($this->variableAssigns);
             return null;
         }
 
@@ -337,6 +348,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
     {
         if ($node instanceof For_ || $node instanceof Foreach_ || $node instanceof While_ || $node instanceof Do_ || $node instanceof Switch_) {
             --$this->loopDepth;
+            $this->markAssignsInBranch(array_pop($this->branchAssignOffsets));
 
             if (! $node instanceof Switch_) {
                 --$this->realLoopDepth;
@@ -348,6 +360,12 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
 
         if ($node instanceof TryCatch) {
             --$this->tryDepth;
+            $this->markAssignsInBranch(array_pop($this->branchAssignOffsets));
+            return null;
+        }
+
+        if ($node instanceof If_) {
+            $this->markAssignsInBranch(array_pop($this->branchAssignOffsets));
             return null;
         }
 
@@ -377,7 +395,7 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
             [$this->realLoopDepth, $this->loopAssignedVariableNames, $this->loopIfs] = array_pop(
                 $this->outerLoopAssigns
             ) ?? [0, [], []];
-            $this->assignedExprs = array_pop($this->outerAssignedExprs) ?? [];
+            [$this->variableAssigns, $this->branchAssignOffsets] = array_pop($this->outerVariableAssigns) ?? [[], []];
         }
 
         return null;
@@ -401,8 +419,13 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
             $this->loopAssignedVariableNames = [];
             $this->loopIfs = [];
 
-            $this->outerAssignedExprs[] = $this->assignedExprs;
-            $this->assignedExprs = [];
+            $this->outerVariableAssigns[] = [$this->variableAssigns, $this->branchAssignOffsets];
+            $this->branchAssignOffsets = [];
+
+            // these can read variables of the outer scope
+            if (! $node instanceof ArrowFunction && (! $node instanceof Closure || $node->uses === [])) {
+                $this->variableAssigns = [];
+            }
         } elseif ($this->tryDepth > 0) {
             $node->setAttribute(AttributeKey::IS_IN_TRY_BLOCK, true);
         }
@@ -430,18 +453,41 @@ final class ContextNodeVisitor extends NodeVisitorAbstract implements NodeTypeDe
         }
     }
 
-    private function processAssignedExpr(Node $node): void
+    private function processVariableAssign(Node $node): void
     {
-        if ($node instanceof If_ && $this->assignedExprs !== []) {
-            $node->setAttribute(AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME, $this->assignedExprs);
+        if ($node instanceof Assign || $node instanceof AssignOp) {
+            if ($node->var instanceof Variable && is_string($node->var->name)) {
+                $this->variableAssigns[] = [$node, false];
+            }
+
             return;
         }
 
-        if (! $node instanceof Assign || ! $node->var instanceof Variable || ! is_string($node->var->name)) {
+        if (! $node instanceof Stmt) {
             return;
         }
 
-        $this->assignedExprs[$node->var->name] = $node->expr;
+        if ($node instanceof If_) {
+            if ($this->variableAssigns !== []) {
+                $node->setAttribute(AttributeKey::ASSIGNS_ABOVE_IF, $this->variableAssigns);
+            }
+
+            $this->branchAssignOffsets[] = count($this->variableAssigns);
+            return;
+        }
+
+        // the previous branch of the same if, switch or try might not be run
+        if ($node instanceof Else_ || $node instanceof ElseIf_ || $node instanceof Case_ || $node instanceof Catch_ || $node instanceof Finally_) {
+            $this->markAssignsInBranch(end($this->branchAssignOffsets));
+        }
+    }
+
+    private function markAssignsInBranch(int|false|null $offset): void
+    {
+        $assignCount = count($this->variableAssigns);
+        for ($i = (int) $offset; $i < $assignCount; ++$i) {
+            $this->variableAssigns[$i][1] = true;
+        }
     }
 
     private function processReturnType(FunctionLike $functionLike): void

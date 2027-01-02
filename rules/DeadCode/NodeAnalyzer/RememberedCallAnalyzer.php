@@ -6,7 +6,11 @@ namespace Rector\DeadCode\NodeAnalyzer;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -14,8 +18,10 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\NodeVisitor;
 use PHPStan\Analyser\Scope;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpDocParser\NodeTraverser\SimpleCallableNodeTraverser;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Reflection\ReflectionResolver;
 
@@ -27,6 +33,7 @@ final readonly class RememberedCallAnalyzer
     public function __construct(
         private BetterNodeFinder $betterNodeFinder,
         private ReflectionResolver $reflectionResolver,
+        private SimpleCallableNodeTraverser $simpleCallableNodeTraverser,
     ) {
     }
 
@@ -43,18 +50,31 @@ final readonly class RememberedCallAnalyzer
      */
     public function hasVariableOfRememberedCall(If_ $if, Expr $expr): bool
     {
-        /** @var array<string, Expr> $assignedExprs */
-        $assignedExprs = $if->getAttribute(AttributeKey::ASSIGNED_EXPRS_BY_VARIABLE_NAME, []);
-        if ($assignedExprs === []) {
+        /** @var list<array{Assign|AssignOp, bool}> $assigns */
+        $assigns = $if->getAttribute(AttributeKey::ASSIGNS_ABOVE_IF, []);
+
+        $outdatedVariableNames = [];
+        foreach ($assigns as [$assign, $isInBranch]) {
+            /** @var Variable $variable */
+            $variable = $assign->var;
+
+            /** @var string $variableName */
+            $variableName = $variable->name;
+
+            if ($this->isOutdated($assign->expr, $outdatedVariableNames)) {
+                $outdatedVariableNames[$variableName] = true;
+            } elseif ($assign instanceof Assign && ! $isInBranch) {
+                unset($outdatedVariableNames[$variableName]);
+            }
+        }
+
+        if ($outdatedVariableNames === []) {
             return false;
         }
 
         return $this->betterNodeFinder->findFirst(
             $expr,
-            fn (Node $node): bool => $node instanceof Variable
-                && is_string($node->name)
-                && isset($assignedExprs[$node->name])
-                && $this->hasRememberedResultOfImpureCall($assignedExprs[$node->name])
+            fn (Node $node): bool => $this->isOutdatedVariable($node, $outdatedVariableNames)
         ) instanceof Node;
     }
 
@@ -87,16 +107,49 @@ final readonly class RememberedCallAnalyzer
         return ! $functionLikeReflection->hasSideEffects()->no();
     }
 
-    private function hasRememberedResultOfImpureCall(Expr $expr): bool
+    /**
+     * @param array<string, true> $outdatedVariableNames
+     */
+    private function isOutdated(Expr $expr, array $outdatedVariableNames): bool
     {
-        // always an object of the class, whatever the args are
-        if ($expr instanceof New_) {
-            return false;
-        }
+        $isOutdated = false;
 
-        return $this->betterNodeFinder->findFirst(
+        $this->simpleCallableNodeTraverser->traverseNodesWithCallable(
             $expr,
-            fn (Node $node): bool => $node instanceof CallLike && $this->isRememberedResultOfImpureCall($node)
-        ) instanceof Node;
+            function (Node $node) use ($outdatedVariableNames, &$isOutdated): ?int {
+                // always an object of the same class, whatever is inside
+                if ($node instanceof New_ || $node instanceof Closure || $node instanceof ArrowFunction) {
+                    return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+                }
+
+                if ($this->isOutdatedVariable($node, $outdatedVariableNames)
+                    || ($node instanceof CallLike && $this->isRememberedResultOfImpureCall($node))) {
+                    $isOutdated = true;
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+
+                // native return type of a fresh method call does not depend on its args
+                if ($node instanceof MethodCall || $node instanceof StaticCall) {
+                    if ($node instanceof MethodCall && $this->isOutdated($node->var, $outdatedVariableNames)) {
+                        $isOutdated = true;
+                        return NodeVisitor::STOP_TRAVERSAL;
+                    }
+
+                    return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+                }
+
+                return null;
+            }
+        );
+
+        return $isOutdated;
+    }
+
+    /**
+     * @param array<string, true> $outdatedVariableNames
+     */
+    private function isOutdatedVariable(Node $node, array $outdatedVariableNames): bool
+    {
+        return $node instanceof Variable && is_string($node->name) && isset($outdatedVariableNames[$node->name]);
     }
 }
