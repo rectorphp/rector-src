@@ -152,8 +152,8 @@ CODE_SAMPLE
             return true;
         }
 
-        // anonymous class instance escapes, e.g. as argument or callable, so its public methods are called from outside
-        if ($class->isAnonymous() && $classMethod->isPublic() && ! $classMethod->isMagic()) {
+        // public methods can be called from outside, e.g. by another class, an event dispatcher or a template
+        if ($classMethod->isPublic() && ! $classMethod->isMagic()) {
             return true;
         }
 

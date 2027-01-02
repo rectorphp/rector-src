@@ -3,7 +3,7 @@
 namespace Rector\Tests\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector\Fixture;
 
 #[\Attribute()]
-final class NonConstructorAttribute
+final class SkipNonConstructorAttribute
 {
     /**
      * @param class-string $className
@@ -12,16 +12,3 @@ final class NonConstructorAttribute
     {
     }
 }
-
-?>
------
-<?php
-
-namespace Rector\Tests\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector\Fixture;
-
-#[\Attribute()]
-final class NonConstructorAttribute
-{
-}
-
-?>
