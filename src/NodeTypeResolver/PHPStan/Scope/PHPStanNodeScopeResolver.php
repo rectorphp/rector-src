@@ -112,10 +112,10 @@ final readonly class PHPStanNodeScopeResolver
         private PrivatesAccessor $privatesAccessor,
         private CalledMethodProcessor $calledMethodProcessor
     ) {
-        $nodeTypeNodeVisitors = array_values(array_filter(
+        $nodeTypeNodeVisitors = array_filter(
             $decoratingNodeVisitors,
             static fn (DecoratingNodeVisitorInterface $decoratingNodeVisitor): bool => $decoratingNodeVisitor instanceof NodeTypeDecoratingNodeVisitorInterface
-        ));
+        );
 
         $everyNodeVisitors = array_filter(
             $decoratingNodeVisitors,
