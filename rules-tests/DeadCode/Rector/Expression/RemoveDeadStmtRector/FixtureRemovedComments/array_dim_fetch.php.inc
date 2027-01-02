@@ -31,10 +31,9 @@ function wrapToPreventPhpStanCallingMethods()
     methodCall();
 
     //comment 2
-    methodCall();
+    ${methodCall()}[0];
 
     //comment 3
-    methodCall1();
-    methodCall2();
+    ${methodCall1()}[methodCall2()];
 }
 ?>
