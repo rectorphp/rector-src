@@ -2,7 +2,7 @@
 
 namespace Rector\Tests\DeadCode\Rector\Expression\RemoveDeadStmtRector\Fixture;
 
-function wrapToPreventPhpStanCallingMethods ($object)
+function wrapToPreventPhpStanCallingMethods ($object, array $c, array $d)
 {
     $a = isset($a);
     $b = isset($b, $c, $d);
@@ -17,7 +17,7 @@ function wrapToPreventPhpStanCallingMethods ($object)
 
 namespace Rector\Tests\DeadCode\Rector\Expression\RemoveDeadStmtRector\Fixture;
 
-function wrapToPreventPhpStanCallingMethods ($object)
+function wrapToPreventPhpStanCallingMethods ($object, array $c, array $d)
 {
     $a = isset($a);
     $b = isset($b, $c, $d);
