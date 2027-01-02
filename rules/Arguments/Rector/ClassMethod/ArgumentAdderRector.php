@@ -160,12 +160,10 @@ CODE_SAMPLE
             return;
         }
 
-        $argumentType = $argumentAdder->getArgumentType();
-
         $position = $argumentAdder->getPosition();
 
         if ($node instanceof ClassMethod) {
-            $this->addClassMethodParam($node, $argumentAdder, $argumentType, $position);
+            $this->addClassMethodParam($node, $argumentAdder, $argumentAdder->getArgumentType(), $position);
             return;
         }
 

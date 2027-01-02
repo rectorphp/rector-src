@@ -36,8 +36,6 @@ final readonly class PropertyPromotionDocBlockMerger
         Param $param,
         ?ParamTagValueNode $paramTagValueNode
     ): void {
-        $paramComments = $param->getComments();
-
         // already has @param tag → give it priority over @var and remove @var
         if ($paramTagValueNode instanceof ParamTagValueNode) {
             $propertyDocInfo = $this->phpDocInfoFactory->createFromNodeOrEmpty($property);
@@ -48,7 +46,7 @@ final readonly class PropertyPromotionDocBlockMerger
                 $propertyComments = $this->phpDocInfoPrinter->printToComments($propertyDocInfo);
 
                 /** @var Comment[] $mergedComments */
-                $mergedComments = [...$paramComments, ...$propertyComments];
+                $mergedComments = [...$param->getComments(), ...$propertyComments];
 
                 $mergedComments = $this->removeEmptyComments($mergedComments);
 
